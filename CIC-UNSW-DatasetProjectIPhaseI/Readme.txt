@@ -1,12 +1,12 @@
-Class           ID    Weights
+Class           ID
 
-Benign          0     1.0
-Analysis        1     1.0
-Backdoor        2     2.0
-DoS             3     1.5
-Exploits        4     2.5
-Fuzzers         5     1.5
-Generic         6     1.0
-Reconnaissance  7     1.0
-Shellcode       8     2.0
-Worms           9     2.0
+Benign          0
+Analysis        1
+Backdoor        2
+DoS             3
+Exploits        4
+Fuzzers         5
+Generic         6
+Reconnaissance  7
+Shellcode       8
+Worms           9
