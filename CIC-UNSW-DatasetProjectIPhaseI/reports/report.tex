@@ -1,0 +1,231 @@
+\documentclass[en]{ifreport}
+\usepackage{booktabs}
+\usepackage{amsmath}
+
+\begin{document}
+
+\title{Project I -- Phase I: Network-Attack Detection on CIC-UNSW-NB15}
+\author{Jorge Ar\'evalo \and Jon Gonz\'alez}
+
+\name{Jorge Ar\'evalo, Jon Gonz\'alez}
+\tel{}
+\mail{jarevalo004@ikasle.ehu.eus, jgonzalez363@ikasle.ehu.eus}
+\web{https://www.ehu.eus/informatica-fakultatea}
+
+\maketitle
+
+\begin{abstract}
+We build two supervised models that detect network attacks from flow
+metadata, using a 403\,124-flow subset of the CIC UNSW-NB15 dataset: a
+decision tree and a multilayer perceptron. We only use techniques from the
+course. On a stratified 15\,000-flow sample with 3-fold cross-validation,
+the tree (max depth 10) gets 0.913 accuracy and 0.420 macro-F1, and the
+MLP (100, 50) gets 0.905 accuracy and 0.413 macro-F1. Accuracy looks high
+only because 80\% of the traffic is benign, so we use macro-F1 as our main
+metric. Both pipelines are saved and a command-line tool turns a feature
+CSV into a label CSV for the blind test.
+\end{abstract}
+
+\section{Introduction and problem description}
+Nobody can check thousands of network packets by hand. For this reason,
+threat detection works with flow metadata instead of raw packets: numbers
+such as flow duration, time between packets and byte ratios. Different
+attacks leave different patterns in these numbers, and machine learning
+can learn those patterns.
+
+Our tasks in this phase are: (1) study the case and define clear goals,
+(2) design two machine-learning models with code to train and test them,
+and save the trained models for validation on new data, (3) explain our
+preprocessing and hyper-parameter choices, and (4) measure and discuss
+the results. All code is in \texttt{src/} next to the dataset:
+\texttt{preprocess.py}, \texttt{train.py}, \texttt{predict.py} and
+\texttt{evaluate.py}. Everything runs with
+\texttt{source ../.venv/bin/activate} (scikit-learn 1.9.1).
+
+\section{Exploratory data analysis}
+Each row of the data is one network flow with 76 numeric features, in the
+style of CICFlowMeter. Labels are in a separate file. There are ten
+classes, shown in Table~\ref{tab:classes} with the descriptions from
+\texttt{Readme.txt}. Figure~\ref{fig:balance} shows the classes on a log
+scale: 80\% of the traffic is benign, while Analysis (346 flows) and Worms
+(221 flows) are very rare.
+
+\begin{table}[h]
+\centering
+\caption{Classes and counts.}
+\label{tab:classes}
+\begin{tabular}{rlr}
+\toprule
+ID & Class & Flows \\
+\midrule
+0 & Benign & 322\,499 \\
+1 & Analysis & 346 \\
+2 & Backdoor & 407 \\
+3 & DoS & 4\,020 \\
+4 & Exploits & 27\,856 \\
+5 & Fuzzers & 26\,652 \\
+6 & Generic & 4\,169 \\
+7 & Reconnaissance & 15\,062 \\
+8 & Shellcode & 1\,892 \\
+9 & Worms & 221 \\
+\midrule
+& Total & 403\,124 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.9\linewidth]{figs/class_balance.png}
+\caption{Class distribution (log scale).}
+\label{fig:balance}
+\end{figure}
+
+Three facts from this first look shape all later choices. First, the file
+is ordered: the first 300\,000 rows are 100\% benign and all attacks are
+in the last 103\,124 rows (we counted labels in blocks of 50\,000). So
+taking the first rows would drop every attack, and we always use
+stratified sampling (\texttt{StratifiedShuffleSplit}, seed 0). Second, all
+columns are numeric and a full scan shows zero missing and zero infinite
+values. Unlike the Titanic exercise, there is nothing to fill in and no
+text to convert to numbers. Third, the scales are very different: flags go
+from 0 to 8, but \texttt{Flow Duration} reaches $1.2\times10^8$, with
+extreme outliers (Figure~\ref{fig:box}). The correlation heatmap of the
+top-12 attack-linked features (Figure~\ref{fig:corr}) and a small pair
+plot (1\,500 flows, 4 variables, Figure~\ref{fig:pair}) confirm that no
+single feature separates the classes on its own.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.9\linewidth]{figs/boxplot_flowbytes.png}
+\caption{\texttt{Flow Bytes/s} boxplot (20\,000-flow sample). Most mass is
+near zero with a long tail: the IQR rule flags a large share as outliers.}
+\label{fig:box}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.7\linewidth]{figs/corr_top12.png}
+\caption{Correlation of the top-12 attack-linked features plus the
+attack flag (20\,000-flow sample).}
+\label{fig:corr}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.9\linewidth]{figs/pairplot.png}
+\caption{Pair plot of 4 flow features (1\,500-flow sample). Benign and
+attack overlap in every pair.}
+\label{fig:pair}
+\end{figure}
+
+\section{Data preprocessing}
+Each model is one scikit-learn \texttt{Pipeline}: imputer $\rightarrow$
+scaler $\rightarrow$ classifier, inside a \texttt{ColumnTransformer}. We
+keep a median imputer even with 0 missing values, only as protection for
+the blind test set. A full \texttt{nunique} scan finds nine constant
+columns, which we drop (Bwd PSH Flags, Fwd/Bwd URG Flags, URG/CWR/ECE Flag
+Count, Fwd Bytes/Packet/Bulk Avg). Following the Titanic IQR analysis,
+\texttt{Flow Duration}, \texttt{Flow Bytes/s}, \texttt{Flow Packets/s} and
+both IAT totals are cut at their 99.9th percentile: these outliers are real
+traffic, so we limit them instead of deleting rows. Our own test shows the
+clip leaves the tree result unchanged (0.913/0.420 with and without it), so
+we keep it only as a bounded-domain guard, mostly for the MLP.
+
+For the scaler we ran our own comparison on the 15k sample: with
+\texttt{StandardScaler} the MLP (100,) gets 0.908/0.382, with
+\texttt{RobustScaler} only 0.891/0.311, while the tree is unchanged
+(0.913/0.420 both ways). So both final models use \texttt{StandardScaler}.
+
+We left out two studied methods for measured reasons. KNN, tested with our
+exact protocol (15k sample, 3-fold CV), scores only 0.890 accuracy and
+0.328 macro-F1 with $k=5$ (0.279 with $k=15$), below both our models, while
+needing the whole training set on every prediction: its cost per flow grows
+with $n$, against constant time for our models. RBF-SVM needs a
+$403\mathrm{k}\times403\mathrm{k}$ kernel matrix that cannot fit in memory,
+so it was never an option at this scale. Logistic regression and gradient
+boosting were not taught in this course, so we do not use them at all.
+
+\section{ML models, evaluation metrics, and hyper-parameter tuning}
+Model 1 (baseline) is a \texttt{DecisionTreeClassifier}. It handles the
+ten classes directly, needs no scaling, and its complexity control is the
+\texttt{max\_depth} parameter studied in class. We try depths 5, 10 and 20.
+Model 2 (advanced) is an \texttt{MLPClassifier} with hidden layers (100,)
+versus (100, 50) and \texttt{max\_iter}=300. Unlike the tree, the MLP needs
+scaled inputs. Both models train on the same stratified 15\,000-flow
+sample (12,000 benign down to 8 Worms; full split in Table 1) with 3-fold
+\texttt{cross\_val\_predict}.
+
+A plain accuracy score is not enough here: predicting always benign already
+gives 0.80. Our main metric is macro-F1, which punishes models that ignore
+the small classes. We also report weighted F1. The 10\% performance
+ranking is decided by the organisers on the blind test; our guiding
+metric during development is macro-F1. Log-scale
+confusion matrices show errors per class.
+
+\section{Experiments and performance results}
+Table~\ref{tab:results} shows the 3-fold results (full numbers in
+\texttt{reports/metrics.json}). Depth 10 is the best tree: 0.913 accuracy
+and 0.420 macro-F1. Depth 20 is slightly worse (0.903/0.405), a sign of
+overfitting. The MLPs are close: (100,) gets 0.908/0.403 and (100, 50)
+gets 0.905/0.413. The saved files are the depth-10 tree
+(\texttt{models/tree.pkl}) and the (100, 50) MLP (\texttt{models/mlp.pkl}).
+
+\begin{table}[h]
+\centering
+\caption{3-fold cross-validation on the stratified 15k sample.}
+\label{tab:results}
+\begin{tabular}{lccc}
+\toprule
+Model & Accuracy & F1-macro & F1-weighted \\
+\midrule
+Tree, depth 5 & 0.881 & 0.281 & 0.873 \\
+Tree, depth 10 & 0.913 & 0.420 & 0.911 \\
+Tree, depth 20 & 0.903 & 0.405 & 0.903 \\
+MLP (100,) & 0.908 & 0.403 & 0.905 \\
+MLP (100, 50) & 0.905 & 0.413 & 0.903 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.48\linewidth]{figs/cm_tree_depth_10.png}
+\includegraphics[width=0.48\linewidth]{figs/cm_mlp_100x50.png}
+\caption{Confusion matrices (log scale): depth-10 tree (left) and
+MLP (100, 50) (right).}
+\label{fig:cm}
+\end{figure}
+
+Figure~\ref{fig:cm} shows that both models find the large attack groups
+(Exploits, Fuzzers, Reconnaissance) but miss Analysis and Worms, which have
+only about a dozen samples each. That is an honest limit of the data, not a
+bug in the models. A depth-3 tree plot (\texttt{figs/tree\_depth3.png}) is
+included to show how the tree decides.
+
+For the blind test, \texttt{predict.py} loads either pipeline and writes a
+one-column \texttt{Label} CSV:
+\begin{center}
+\texttt{python src/predict.py --model models/tree.pkl} \\
+\texttt{--input hidden.csv --output pred.csv}
+\end{center}
+We tested both models end to end on 500 flows (format
+check plus label range 0--9).
+
+\section{Conclusions}
+With course-only methods we reach 0.91 accuracy and 0.42 macro-F1. The
+tree with depth 10 is our best model, closely followed by the MLP. The
+main problem is the rare classes: with 8--15 samples they cannot be
+learned or even validated well. Next steps, still inside the syllabus, are
+a PCA or top-features simplification and a longer MLP training budget. No
+new model families are needed before the presentation.
+
+\section{AI tools reflection}
+We used a coding assistant for routine code (pipeline structure, plotting
+helpers, LaTeX formatting) after we had decided the design ourselves:
+models, sample sizes, metrics and exclusions were our own course-based
+choices. We re-ran every number and figure locally before using it. No
+part of this report is auto-written text; the analysis and conclusions are
+ours.
+
+\end{document}
