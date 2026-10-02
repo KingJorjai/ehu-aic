@@ -1,0 +1,10 @@
+# Entorno del proyecto (generado desde .venv funcional: Python 3.14.7)
+# Uso: /usr/bin/python -m venv .venv && .venv/bin/python -m pip install -r requirements.txt
+joblib==1.6.0
+matplotlib==3.11.2
+numpy==2.5.3
+pandas==3.0.6
+scikit-learn==1.9.1
+scipy==1.18.1
+seaborn==0.13.2
+ipykernel==7.3.0
