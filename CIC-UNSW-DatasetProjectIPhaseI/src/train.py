@@ -11,6 +11,7 @@ from sklearn.model_selection import StratifiedShuffleSplit
 from sklearn.neural_network import MLPClassifier
 from sklearn.pipeline import Pipeline
 from sklearn.tree import DecisionTreeClassifier
+from sklearn.ensemble import RandomForestClassifier
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from evaluate import evaluate_cv, save_confusion_matrix, save_metrics  # noqa: E402
@@ -59,6 +60,18 @@ def run(sample_n, cv, seed, max_iter):
     )
     best_tree.fit(X, y)
     joblib.dump(best_tree, MODELS / "tree.pkl")
+
+    rf = Pipeline(
+        [("pre", pre), ("clf", RandomForestClassifier(n_estimators=200, max_depth=20,
+                                                      class_weight="balanced", random_state=seed,
+                                                      n_jobs=-1))]
+    )
+    metrics, cm, _ = evaluate_cv(rf, X, y, cv=cv)
+    all_metrics["rf_200_d20_bal"] = metrics
+    save_confusion_matrix(cm, labels, FIGS / "cm_rf_200_d20_bal.png", "RF (200, d=20, balanced)")
+    print(f"rf (200, d=20, balanced): acc={metrics['accuracy']:.4f} f1_macro={metrics['f1_macro']:.4f}")
+    rf.fit(X, y)
+    joblib.dump(rf, MODELS / "rf.pkl")
 
     viz = Pipeline(
         [
