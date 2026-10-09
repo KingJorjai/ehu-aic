@@ -19,8 +19,10 @@ We build two supervised models that detect network attacks from flow
 metadata, using a 403\,124-flow subset of the CIC UNSW-NB15 dataset: a
 decision tree and a multilayer perceptron. We only use techniques from the
 course. On a stratified 15\,000-flow sample with 3-fold cross-validation,
-the tree (max depth 10) gets 0.913 accuracy and 0.420 macro-F1, and the
-MLP (100, 50) gets 0.905 accuracy and 0.413 macro-F1. Accuracy looks high
+the tree (max depth 10) gets 0.913 accuracy and 0.420 macro-F1, the
+MLP (100, 50) gets 0.903 accuracy and 0.418 macro-F1, and a balanced
+random forest (200 trees, depth 20) gets 0.909 accuracy and 0.424
+macro-F1. Accuracy looks high
 only because 80\% of the traffic is benign, so we use macro-F1 as our main
 metric. Both pipelines are saved and a command-line tool turns a feature
 CSV into a label CSV for the blind test.
@@ -130,7 +132,11 @@ Count, Fwd Bytes/Packet/Bulk Avg). Following the Titanic IQR analysis,
 both IAT totals are cut at their 99.9th percentile: these outliers are real
 traffic, so we limit them instead of deleting rows. Our own test shows the
 clip leaves the tree result unchanged (0.913/0.420 with and without it), so
-we keep it only as a bounded-domain guard, mostly for the MLP.
+we keep it only as a bounded-domain guard, mostly for the MLP. A sweep
+over clip percentiles (none, 99, 99.5, 99.9, 99.99) confirms it: the tree
+stays flat (0.419--0.420) while the MLP moves in a narrow band
+(0.401--0.431), and rare-class recall is never erased by clipping, so
+99.9 stays as a conservative default rather than a tuned optimum.
 
 For the scaler we ran our own comparison on the 15k sample: with
 \texttt{StandardScaler} the MLP (100,) gets 0.908/0.382, with
@@ -171,11 +177,18 @@ confusion matrices show errors per class.
 
 \section{Experiments and performance results}
 Table~\ref{tab:results} shows the 3-fold results (full numbers in
-\texttt{reports/metrics.json}). Depth 10 is the best tree: 0.913 accuracy
-and 0.420 macro-F1. Depth 20 is slightly worse (0.903/0.405), a sign of
-overfitting. The MLPs are close: (100,) gets 0.908/0.403 and (100, 50)
-gets 0.905/0.413. The saved files are the depth-10 tree
-(\texttt{models/tree.pkl}) and the (100, 50) MLP (\texttt{models/mlp.pkl}).
+\texttt{reports/metrics.json}). Depth 10 is the best single tree: 0.913
+accuracy and 0.420 macro-F1. Depth 20 is slightly worse (0.903/0.405), a
+sign of overfitting. The MLPs are close: (100,) gets 0.909/0.408 and
+(100, 50) gets 0.903/0.418. With the teacher's permission to try models
+outside the course, we added a random forest and gradient boosting with
+the same protocol (15k sample, 3-fold CV, macro-F1): the forest (200
+trees, depth 20, balanced) reaches 0.909/0.424, our best macro-F1,
+clearly helped by \texttt{class\_weight} on the rare classes, while
+histogram gradient boosting only reaches 0.831/0.227 out of the box and
+was not adopted. The saved files are the depth-10 tree
+(\texttt{models/tree.pkl}), the (100, 50) MLP (\texttt{models/mlp.pkl})
+and the balanced forest (\texttt{models/rf.pkl}).
 
 \begin{table}[h]
 \centering
@@ -188,8 +201,9 @@ Model & Accuracy & F1-macro & F1-weighted \\
 Tree, depth 5 & 0.881 & 0.281 & 0.873 \\
 Tree, depth 10 & 0.913 & 0.420 & 0.911 \\
 Tree, depth 20 & 0.903 & 0.405 & 0.903 \\
-MLP (100,) & 0.908 & 0.403 & 0.905 \\
-MLP (100, 50) & 0.905 & 0.413 & 0.903 \\
+RF (200, depth 20, balanced) & 0.909 & 0.424 & 0.912 \\
+MLP (100,) & 0.909 & 0.408 & 0.906 \\
+MLP (100, 50) & 0.903 & 0.418 & 0.900 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -215,12 +229,13 @@ one-column \texttt{Label} CSV:
 \texttt{python src/predict.py --model models/tree.pkl} \\
 \texttt{--input hidden.csv --output pred.csv}
 \end{center}
-We tested both models end to end on 500 flows (format
-check plus label range 0--9).
+We tested all three models end to end on 500 flows (format
+check plus label range 0--9, under 3 seconds each).
 
 \section{Conclusions}
 With course-only methods we reach 0.91 accuracy and 0.42 macro-F1. The
-tree with depth 10 is our best model, closely followed by the MLP. The
+depth-10 tree is our best single model, closely followed by the MLP, and
+the balanced random forest reaches the best macro-F1 overall (0.424). The
 main problem is the rare classes: with 8--15 samples they cannot be
 learned or even validated well. Next steps, still inside the syllabus, are
 a PCA or top-features simplification and a longer MLP training budget. No
