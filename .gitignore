@@ -4,3 +4,5 @@ CIC-UNSW-DatasetProjectIPhaseI/data/*
 __pycache__/
 .ipynb_checkpoints/
 *.pyc
+*.aux
+*.log
