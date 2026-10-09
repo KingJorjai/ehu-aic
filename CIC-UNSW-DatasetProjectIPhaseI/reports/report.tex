@@ -137,6 +137,12 @@ For the scaler we ran our own comparison on the 15k sample: with
 \texttt{RobustScaler} only 0.891/0.311, while the tree is unchanged
 (0.913/0.420 both ways). So both final models use \texttt{StandardScaler}.
 
+We also tested whether compensating the imbalance inside the model helps:
+a depth-10 tree with \texttt{class\_weight='balanced'} drops from 0.913/0.420
+to 0.882/0.392 on the same 15k sample and CV, and depth 5 also gets worse
+(0.881/0.281 down to 0.731/0.242), so the final pipelines use no class
+weights and handle imbalance only through stratified sampling and macro-F1.
+
 We left out two studied methods for measured reasons. KNN, tested with our
 exact protocol (15k sample, 3-fold CV), scores only 0.890 accuracy and
 0.328 macro-F1 with $k=5$ (0.279 with $k=15$), below both our models, while
