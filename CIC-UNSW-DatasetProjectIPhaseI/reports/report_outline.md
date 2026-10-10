@@ -26,27 +26,32 @@ OOM warning from the reference notebook). No LogReg/HGB: outside the
 course syllabus.
 
 ## 4. Models
-Model 1: DecisionTreeClassifier, max_depth in {5, 10, 20} (complexity
+Model 1: DecisionTreeClassifier, max_depth in {5, 10, 12, 20} (complexity
 control from Supervised_Learning cells 42-48, tree plot depth=3 in
 `figs/tree_depth3.png`). Model 2: MLPClassifier, hidden (100,) vs
-(100,50), max_iter=300 (cell 38; scaling mandatory). Sample 15k
-stratified, seed 0, CV=3 with cross_val_predict.
+(100,50), max_iter=300 (scaling mandatory). Model 3 (teacher-approved):
+RandomForestClassifier (200, depth 20, leaf 2, balanced). Sample 15k
+stratified, seed 0, CV=3 with in-fold jitter augmentation for tree/RF
+(see Decision 8); HGB tried out-of-box, discarded (0.227).
 
-## 5. Results (from reports/metrics.json, 15k sample, CV=3)
+## 5. Results (from reports/metrics.json, 15k sample, CV=3, jitter protocol)
 | model | acc | F1-macro | F1-weighted |
-| tree d=5 | 0.881 | 0.281 | 0.873 |
-| tree d=10 (saved) | 0.913 | 0.420 | 0.911 |
-| tree d=20 | 0.903 | 0.405 | 0.903 |
-| MLP (100,) | 0.908 | 0.403 | 0.905 |
-| MLP (100,50) (saved) | 0.905 | 0.413 | 0.903 |
+| tree d=5 | 0.861 | 0.240 | 0.855 |
+| tree d=10 | 0.912 | 0.386 | 0.910 |
+| tree d=12 | 0.916 | 0.417 | 0.914 |
+| tree d=20 (saved) | 0.903 | 0.426 | 0.903 |
+| RF (200,d20,leaf2,bal) (saved) | 0.913 | 0.490 | 0.915 |
+| MLP (100,) | 0.906 | 0.389 | 0.902 |
+| MLP (100,50) (saved) | 0.908 | 0.417 | 0.905 |
 Accuracy is inflated by 80% benign: guide metric is F1-macro
 (+ weighted). Confusion matrices
 (log) in figs/cm_*.png. Minority classes (Analysis 13, Worms 8 in sample)
 below CV support: report per-class recall honestly.
 
 ## 6. Issues and next steps
-MLP convergence budget, minority-class recall, Standard vs Robust rerun,
-possible PCA/top-k simplification (temario Part 6).
+Preset `l` overnight refit on 403k + 90/10 holdout (`models/*_full.pkl`,
+`metrics_full.json`); minority-class recall; PCA/top-k already discarded
+(k40 0.406, PCA 0.312).
 
 ## 7. AI tools reflection
 State tools used, purpose, deliberated vs compulsive use (required by

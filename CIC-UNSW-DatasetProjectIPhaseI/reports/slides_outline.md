@@ -18,7 +18,7 @@ Tiempo total: ~8 min + preguntas. Cada slide: título + 3 balas máximo + figura
 - Clip insensible en [99, 99.99]; 99.9 por defecto conservador.
 
 ## 4. Models + results (2.5 min)
-- Tree d=10 (0.913/0.420), MLP(100,50) (0.903/0.418), RF(200,d20,balanced) (0.909/0.424, mejor F1).
+- Tree d=20 (0.903/0.426), MLP(100,50) (0.908/0.417), RF(200,d20,leaf2,balanced) (0.913/0.490, mejor F1).
 - Tabla + 1 matriz de confusión (`figs/cm_rf_200_d20_bal.png` o tree).
 - Límite honesto: Analysis/Worms con ~10 muestras no se aprenden.
 
