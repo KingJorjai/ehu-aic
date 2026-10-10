@@ -14,13 +14,14 @@ from sklearn.tree import DecisionTreeClassifier
 from sklearn.ensemble import RandomForestClassifier
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from evaluate import evaluate_cv, save_confusion_matrix, save_metrics  # noqa: E402
+from evaluate import evaluate_cv, evaluate_cv_aug, save_confusion_matrix, save_metrics  # noqa: E402
 from preprocess import (  # noqa: E402
     CLASS_NAMES,
-    clean_noise,
-    drop_constant_columns,
+    jitter_minority,
     load_data,
     make_preprocessor,
+    model_pipeline,
+    prepare_features,
 )
 
 BASE = Path(__file__).resolve().parents[1]
@@ -29,110 +30,177 @@ REPORTS = BASE / "reports"
 FIGS = REPORTS / "figs"
 
 
-def run(sample_n, cv, seed, max_iter):
+PRESETS = {
+    # s: seconds, iterate ideas (tree only, small sample, 2 folds).
+    "s": {"sample": 4000, "cv": 2, "models": ["tree"]},
+    # m: ~10 min, official numbers (15k sample, 3 folds, all models).
+    "m": {"sample": 15000, "cv": 3, "models": ["tree", "rf", "mlp"]},
+    # l: overnight, refit winners on all 403k + 90/10 holdout numbers.
+    "l": {"sample": 0, "models": ["tree", "rf", "mlp"]},
+}
+
+TREE_DEPTHS = [5, 10, 12, 20]
+RF_CFG = {"n_estimators": 200, "max_depth": 20, "min_samples_leaf": 2,
+          "class_weight": "balanced"}
+MLP_GRIDS = [(100,), (100, 50)]
+
+
+def run(sample_n, cv, seed, max_iter, models):
     MODELS.mkdir(parents=True, exist_ok=True)
     FIGS.mkdir(parents=True, exist_ok=True)
 
     X_full, y_full = load_data()
     sss = StratifiedShuffleSplit(n_splits=1, train_size=sample_n, random_state=seed)
     idx, _ = next(sss.split(X_full, y_full))
-    X = drop_constant_columns(X_full.iloc[idx]).reset_index(drop=True)
-    y = y_full.iloc[idx].reset_index(drop=True)
-    X = clean_noise(X)
+    Xs = X_full.iloc[idx].reset_index(drop=True)
+    ys = y_full.iloc[idx].reset_index(drop=True)
 
-    pre = make_preprocessor(X.columns.tolist())
-    labels = sorted(y.unique())
+    Xb, _ = prepare_features(Xs, with_ratios=False)  # ratios are created INSIDE pipelines
+    cols = Xb.columns.tolist()
+    labels = sorted(ys.unique())
     all_metrics = {}
 
-    tree_depths = [5, 10, 20]
-    for depth in tree_depths:
-        pipe = Pipeline(
-            [("pre", pre), ("clf", DecisionTreeClassifier(max_depth=depth, random_state=seed))]
-        )
-        metrics, cm, _ = evaluate_cv(pipe, X, y, cv=cv)
-        all_metrics[f"tree_depth_{depth}"] = metrics
-        save_confusion_matrix(cm, labels, FIGS / f"cm_tree_depth_{depth}.png", f"Tree depth={depth}")
-        print(f"tree depth={depth}: acc={metrics['accuracy']:.4f} f1_macro={metrics['f1_macro']:.4f}")
+    if "tree" in models:
+        for depth in TREE_DEPTHS:
+            def build_tree(d=depth):
+                return model_pipeline(DecisionTreeClassifier(max_depth=d, random_state=seed),
+                                      cols, with_ratios=True)
+            metrics, cm, _ = evaluate_cv_aug(build_tree, Xb, ys, cv=cv, seed=seed, aug="jitter")
+            all_metrics[f"tree_depth_{depth}"] = metrics
+            save_confusion_matrix(cm, labels, FIGS / f"cm_tree_depth_{depth}.png",
+                                  f"Tree depth={depth} + jitter")
+            print(f"tree depth={depth}: acc={metrics['accuracy']:.4f} f1_macro={metrics['f1_macro']:.4f}")
 
-    best_depth = max(tree_depths, key=lambda d: all_metrics[f"tree_depth_{d}"]["f1_macro"])
-    best_tree = Pipeline(
-        [("pre", pre), ("clf", DecisionTreeClassifier(max_depth=best_depth, random_state=seed))]
-    )
-    best_tree.fit(X, y)
-    joblib.dump(best_tree, MODELS / "tree.pkl")
+        best_depth = max(TREE_DEPTHS, key=lambda d: all_metrics[f"tree_depth_{d}"]["f1_macro"])
+        Xj, yj = jitter_minority(Xb, ys, seed=seed)
+        best_tree = model_pipeline(DecisionTreeClassifier(max_depth=best_depth, random_state=seed),
+                                   cols, with_ratios=True)
+        best_tree.fit(Xj, yj)
+        joblib.dump(best_tree, MODELS / "tree.pkl")
 
-    rf = Pipeline(
-        [("pre", pre), ("clf", RandomForestClassifier(n_estimators=200, max_depth=20,
-                                                      class_weight="balanced", random_state=seed,
-                                                      n_jobs=-1))]
-    )
-    metrics, cm, _ = evaluate_cv(rf, X, y, cv=cv)
-    all_metrics["rf_200_d20_bal"] = metrics
-    save_confusion_matrix(cm, labels, FIGS / "cm_rf_200_d20_bal.png", "RF (200, d=20, balanced)")
-    print(f"rf (200, d=20, balanced): acc={metrics['accuracy']:.4f} f1_macro={metrics['f1_macro']:.4f}")
-    rf.fit(X, y)
-    joblib.dump(rf, MODELS / "rf.pkl")
+    if "rf" in models:
+        def build_rf():
+            return model_pipeline(RandomForestClassifier(random_state=seed, n_jobs=-1, **RF_CFG),
+                                  cols, with_ratios=True)
+        metrics, cm, _ = evaluate_cv_aug(build_rf, Xb, ys, cv=cv, seed=seed, aug="jitter")
+        all_metrics["rf_200_d20_l2_bal"] = metrics
+        save_confusion_matrix(cm, labels, FIGS / "cm_rf_200_d20_l2_bal.png",
+                              "RF (200, d=20, leaf2, balanced) + jitter")
+        print(f"rf (200, d=20, leaf2, balanced): acc={metrics['accuracy']:.4f} f1_macro={metrics['f1_macro']:.4f}")
+        Xj, yj = jitter_minority(Xb, ys, seed=seed)
+        rf_final = build_rf()
+        rf_final.fit(Xj, yj)
+        joblib.dump(rf_final, MODELS / "rf.pkl")
 
-    viz = Pipeline(
-        [
-            ("pre", make_preprocessor(X.columns.tolist())),
-            ("clf", DecisionTreeClassifier(max_depth=3, random_state=seed)),
-        ]
-    )
-    viz.fit(X, y)
-    fig, ax = plt.subplots(figsize=(20, 8))
-    tree.plot_tree(
-        viz.named_steps["clf"],
-        feature_names=X.columns.tolist(),
-        class_names=[CLASS_NAMES.get(i, str(i)) for i in viz.named_steps["clf"].classes_],
-        filled=True,
-        max_depth=3,
-        fontsize=7,
-        ax=ax,
-    )
-    fig.tight_layout()
-    fig.savefig(FIGS / "tree_depth3.png")
-    plt.close(fig)
-
-    hidden_options = [(100,), (100, 50)]
-    for hidden in hidden_options:
-        tag = "x".join(str(h) for h in hidden)
-        pipe = Pipeline(
+    if "mlp" in models:
+        viz = Pipeline(
             [
-                ("pre", pre),
-                ("clf", MLPClassifier(hidden_layer_sizes=hidden, max_iter=max_iter, random_state=seed)),
+                ("pre", make_preprocessor(cols)),
+                ("clf", DecisionTreeClassifier(max_depth=3, random_state=seed)),
             ]
         )
-        metrics, cm, _ = evaluate_cv(pipe, X, y, cv=cv)
-        all_metrics[f"mlp_{tag}"] = metrics
-        save_confusion_matrix(cm, labels, FIGS / f"cm_mlp_{tag}.png", f"MLP {hidden}")
-        print(f"mlp {hidden}: acc={metrics['accuracy']:.4f} f1_macro={metrics['f1_macro']:.4f}")
+        viz.fit(Xb, ys)
+        fig, ax = plt.subplots(figsize=(20, 8))
+        tree.plot_tree(
+            viz.named_steps["clf"],
+            feature_names=cols,
+            class_names=[CLASS_NAMES.get(i, str(i)) for i in viz.named_steps["clf"].classes_],
+            filled=True,
+            max_depth=3,
+            fontsize=7,
+            ax=ax,
+        )
+        fig.tight_layout()
+        fig.savefig(FIGS / "tree_depth3.png")
+        plt.close(fig)
 
-    best_hidden = max(hidden_options, key=lambda h: all_metrics[f"mlp_{'x'.join(str(x) for x in h)}"]["f1_macro"])
-    best_tag = "x".join(str(h) for h in best_hidden)
-    best_mlp = Pipeline(
-        [
-            ("pre", pre),
-            ("clf", MLPClassifier(hidden_layer_sizes=best_hidden, max_iter=max_iter, random_state=seed)),
-        ]
-    )
-    best_mlp.fit(X, y)
-    joblib.dump(best_mlp, MODELS / "mlp.pkl")
+        for hidden in MLP_GRIDS:
+            tag = "x".join(str(h) for h in hidden)
+            pipe = model_pipeline(
+                MLPClassifier(hidden_layer_sizes=hidden, max_iter=max_iter, random_state=seed),
+                cols, with_ratios=False)
+            metrics, cm, _ = evaluate_cv(pipe, Xb, ys, cv=cv)
+            all_metrics[f"mlp_{tag}"] = metrics
+            save_confusion_matrix(cm, labels, FIGS / f"cm_mlp_{tag}.png", f"MLP {hidden}")
+            print(f"mlp {hidden}: acc={metrics['accuracy']:.4f} f1_macro={metrics['f1_macro']:.4f}")
 
-    save_metrics(all_metrics, REPORTS / "metrics.json")
-    print(f"Best tree depth={best_depth}, best MLP hidden={best_hidden}")
-    print(f"Class counts: {y.value_counts().sort_index().to_dict()}")
+        best_hidden = max(MLP_GRIDS, key=lambda h: all_metrics[f"mlp_{'x'.join(str(x) for x in h)}"]["f1_macro"])
+        best_mlp = model_pipeline(
+            MLPClassifier(hidden_layer_sizes=best_hidden, max_iter=max_iter, random_state=seed),
+            cols, with_ratios=False)
+        best_mlp.fit(Xb, ys)
+        joblib.dump(best_mlp, MODELS / "mlp.pkl")
+
+    if set(models) == {"tree", "rf", "mlp"}:
+        save_metrics(all_metrics, REPORTS / "metrics.json")
+        print(f"Best tree depth={best_depth}, best MLP hidden={best_hidden}")
+    print(f"Class counts: {ys.value_counts().sort_index().to_dict()}")
     return all_metrics
 
 
+def run_long(seed, max_iter, jitter_target=2000):
+    """Overnight: refit winners on all 403k flows + honest 90/10 holdout."""
+    from sklearn.model_selection import train_test_split
+    from sklearn.metrics import accuracy_score, f1_score
+
+    MODELS.mkdir(parents=True, exist_ok=True)
+    X_full, y_full = load_data()
+    Xb, _ = prepare_features(X_full, with_ratios=False)
+    cols = Xb.columns.tolist()
+
+    Xtr, Xte, ytr, yte = train_test_split(
+        Xb, y_full, test_size=0.10, stratify=y_full, random_state=seed)
+    holdout = {}
+
+    Xj, yj = jitter_minority(Xtr.reset_index(drop=True), ytr.reset_index(drop=True),
+                             target=jitter_target, seed=seed)
+    tree = model_pipeline(DecisionTreeClassifier(max_depth=12, random_state=seed),
+                          cols, with_ratios=True)
+    tree.fit(Xj, yj)
+    joblib.dump(tree, MODELS / "tree_full.pkl")
+    p = tree.predict(Xte)
+    holdout["tree_full"] = {"accuracy": float(accuracy_score(yte, p)),
+                            "f1_macro": float(f1_score(yte, p, average="macro", zero_division=0))}
+
+    rf = model_pipeline(RandomForestClassifier(random_state=seed, n_jobs=-1, **RF_CFG),
+                        cols, with_ratios=True)
+    rf.fit(Xj, yj)
+    joblib.dump(rf, MODELS / "rf_full.pkl")
+    p = rf.predict(Xte)
+    holdout["rf_full"] = {"accuracy": float(accuracy_score(yte, p)),
+                          "f1_macro": float(f1_score(yte, p, average="macro", zero_division=0))}
+
+    mlp = model_pipeline(MLPClassifier(hidden_layer_sizes=(100, 50), max_iter=max_iter, random_state=seed),
+                         cols, with_ratios=False)
+    mlp.fit(Xtr.reset_index(drop=True), ytr.reset_index(drop=True))
+    joblib.dump(mlp, MODELS / "mlp_full.pkl")
+    p = mlp.predict(Xte)
+    holdout["mlp_full"] = {"accuracy": float(accuracy_score(yte, p)),
+                           "f1_macro": float(f1_score(yte, p, average="macro", zero_division=0))}
+
+    save_metrics(holdout, REPORTS / "metrics_full.json")
+    for k, v in holdout.items():
+        print(f"{k}: acc={v['accuracy']:.4f} f1_macro={v['f1_macro']:.4f}")
+    return holdout
+
+
 def main():
-    parser = argparse.ArgumentParser(description="Train tree and MLP NIDS models.")
-    parser.add_argument("--sample", type=int, default=15000)
-    parser.add_argument("--cv", type=int, default=3)
+    parser = argparse.ArgumentParser(description="Train NIDS models (tree, RF, MLP).")
+    parser.add_argument("--preset", choices=["s", "m", "l"], default="m",
+                        help="s=seconds (tree, 4k, cv2); m=official (15k, cv3, all); l=overnight full refit + holdout")
+    parser.add_argument("--sample", type=int, default=None,
+                        help="override preset sample size (s/m only)")
+    parser.add_argument("--cv", type=int, default=None)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--max-iter", type=int, default=300)
     args = parser.parse_args()
-    run(args.sample, args.cv, args.seed, args.max_iter)
+    if args.preset == "l":
+        run_long(args.seed, args.max_iter)
+        return
+    cfg = PRESETS[args.preset]
+    sample_n = args.sample or cfg["sample"]
+    cv = args.cv or cfg["cv"]
+    run(sample_n, cv, args.seed, args.max_iter, cfg["models"])
 
 
 if __name__ == "__main__":

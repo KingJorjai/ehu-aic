@@ -10,6 +10,8 @@ from sklearn.metrics import (
     recall_score,
 )
 from sklearn.model_selection import cross_val_predict
+from sklearn.model_selection import StratifiedKFold
+import numpy as np
 
 
 def evaluate_cv(pipe, X, y, cv=3):
@@ -23,6 +25,36 @@ def evaluate_cv(pipe, X, y, cv=3):
     }
     cm = confusion_matrix(y, pred, labels=sorted(y.unique()))
     return metrics, cm, pred
+
+
+def evaluate_cv_aug(build_pipe, X, y, cv=3, seed=0, aug=None):
+    """Manual CV where augmentation (jitter) is applied INSIDE each train
+    fold. Augmenting before splitting would leak test information."""
+    from preprocess import jitter_minority
+
+    skf = StratifiedKFold(n_splits=cv, shuffle=True, random_state=seed)
+    P, T = [], []
+    for tri, tei in skf.split(X, y):
+        Xtr, ytr = X.iloc[tri], y.iloc[tri]
+        Xte, yte = X.iloc[tei], y.iloc[tei]
+        if aug == "jitter":
+            Xtr, ytr = jitter_minority(Xtr.reset_index(drop=True),
+                                      ytr.reset_index(drop=True), seed=seed)
+        pipe = build_pipe()
+        pipe.fit(Xtr, ytr)
+        P.append(pipe.predict(Xte))
+        T.append(yte.to_numpy())
+    P = np.concatenate(P)
+    T = np.concatenate(T)
+    metrics = {
+        "accuracy": float(accuracy_score(T, P)),
+        "precision_macro": float(precision_score(T, P, average="macro", zero_division=0)),
+        "recall_macro": float(recall_score(T, P, average="macro", zero_division=0)),
+        "f1_macro": float(f1_score(T, P, average="macro", zero_division=0)),
+        "f1_weighted": float(f1_score(T, P, average="weighted", zero_division=0)),
+    }
+    cm = confusion_matrix(T, P, labels=sorted(y.unique()))
+    return metrics, cm, P
 
 
 def save_confusion_matrix(cm, labels, path, title):
