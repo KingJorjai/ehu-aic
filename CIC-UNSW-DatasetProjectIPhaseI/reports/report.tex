@@ -235,6 +235,13 @@ one-column \texttt{Label} CSV:
 We tested all three models end to end on 500 flows (format
 check plus label range 0--9, under 3 seconds each).
 
+Refitting the three winners on all 403k flows (90/10 stratified holdout)
+lifts every metric: tree 0.929/0.466, forest 0.928/0.636 and MLP
+0.932/0.541 (full numbers in \texttt{reports/metrics\_full.json}). The rare
+classes finally have support (221 Worms instead of 8), which explains most
+of the macro-F1 gain. These refits (\texttt{models/*\_full.pkl}) are our
+blind-test candidates.
+
 \section{Conclusions}
 With course-only methods we reach 0.91 accuracy and 0.43 macro-F1. The
 depth-20 tree is our best single model, closely followed by the MLP, and
