@@ -58,12 +58,12 @@ def evaluate_cv_aug(build_pipe, X, y, cv=3, seed=0, aug=None):
 
 
 def save_confusion_matrix(cm, labels, path, title):
-    fig, ax = plt.subplots(figsize=(6, 5))
+    fig, ax = plt.subplots(figsize=(7, 5.5))
     ax.imshow(cm, cmap="Blues", norm="log")
     ax.set_xticks(range(len(labels)))
     ax.set_yticks(range(len(labels)))
-    ax.set_xticklabels(labels)
-    ax.set_yticklabels(labels)
+    ax.set_xticklabels(labels, rotation=30, ha="right", fontsize=7)
+    ax.set_yticklabels(labels, fontsize=7)
     ax.set_xlabel("Predicted")
     ax.set_ylabel("True")
     ax.set_title(title)

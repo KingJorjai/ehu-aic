@@ -90,8 +90,8 @@ in the last 103\,124 rows (we counted labels in blocks of 50\,000). So
 taking the first rows would drop every attack, and we always use
 stratified sampling (\texttt{StratifiedShuffleSplit}, seed 0). Second, all
 columns are numeric and a full scan shows zero missing and zero infinite
-values. Unlike the Titanic exercise, there is nothing to fill in and no
-text to convert to numbers. Third, the scales are very different: flags go
+values. There are no missing values to fill in and no text to convert
+to numbers. Third, the scales are very different: flags go
 from 0 to 8, but \texttt{Flow Duration} reaches $1.2\times10^8$, with
 extreme outliers (Figure~\ref{fig:box}). The correlation heatmap of the
 top-12 attack-linked features (Figure~\ref{fig:corr}) and a small pair
@@ -128,7 +128,7 @@ scaler $\rightarrow$ classifier, inside a \texttt{ColumnTransformer}. We
 keep a median imputer even with 0 missing values, only as protection for
 the blind test set. A full \texttt{nunique} scan finds nine constant
 columns, which we drop (Bwd PSH Flags, Fwd/Bwd URG Flags, URG/CWR/ECE Flag
-Count, Fwd Bytes/Packet/Bulk Avg). Following the Titanic IQR analysis,
+ Count, Fwd Bytes/Packet/Bulk Avg). Using the IQR rule,
 \texttt{Flow Duration}, \texttt{Flow Bytes/s}, \texttt{Flow Packets/s} and
 both IAT totals are cut at their 99.9th percentile: these outliers are real
 traffic, so we limit them instead of deleting rows. Our own test shows the
@@ -141,12 +141,12 @@ stays flat (0.419--0.420) while the MLP moves in a narrow band
 99.9 stays as a conservative default rather than a tuned optimum.
 
 For the scaler we ran our own comparison on the 15k sample: with
-\texttt{StandardScaler} the MLP (100,) gets 0.908/0.382, with
-\texttt{RobustScaler} only 0.891/0.311, while the tree is unchanged
+\texttt{StandardScaler} the MLP (100,) gets 0.906/0.389, with
+\texttt{RobustScaler} only 0.900/0.320, while the tree is unchanged
 (0.913/0.420 both ways). So both final models use \texttt{StandardScaler}.
 
 We also tested whether compensating the imbalance inside the model helps:
-a depth-10 tree with \texttt{class\_weight='balanced'} drops from 0.913/0.420
+a depth-10 tree with balanced class weights drops from 0.913/0.420
 to 0.882/0.392 on the same 15k sample and CV, and depth 5 also gets worse
 (0.881/0.281 down to 0.731/0.242), so the final pipelines use no class
 weights and handle imbalance only through stratified sampling and macro-F1.
@@ -184,9 +184,7 @@ accuracy and 0.426 macro-F1, with jitter augmentation of the rare classes
 applied inside each validation fold (augmenting before splitting would
 leak). Depth 12 is close (0.916/0.417) with higher accuracy but lower
 macro-F1. The MLPs are close: (100,) gets 0.906/0.389 and
-(100, 50) gets 0.908/0.417. With the teacher's permission to try models
-outside the course, we added a random forest and gradient boosting with
-the same protocol (15k sample, 3-fold CV, macro-F1): the forest (200
+(100, 50) gets 0.908/0.417. We also tested two models outside the course syllabus, with the same protocol: the forest (200
 trees, depth 20, leaf 2, balanced, plus jitter) reaches 0.913/0.490, our
 best macro-F1, clearly helped by \texttt{class\_weight} on the rare classes, while
 histogram gradient boosting only reaches 0.831/0.227 out of the box and

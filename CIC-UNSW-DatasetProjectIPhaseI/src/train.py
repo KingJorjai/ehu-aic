@@ -58,6 +58,7 @@ def run(sample_n, cv, seed, max_iter, models):
     Xb, _ = prepare_features(Xs, with_ratios=False)  # ratios are created INSIDE pipelines
     cols = Xb.columns.tolist()
     labels = sorted(ys.unique())
+    names = [CLASS_NAMES.get(i, str(i)) for i in labels]
     all_metrics = {}
 
     if "tree" in models:
@@ -67,7 +68,7 @@ def run(sample_n, cv, seed, max_iter, models):
                                       cols, with_ratios=True)
             metrics, cm, _ = evaluate_cv_aug(build_tree, Xb, ys, cv=cv, seed=seed, aug="jitter")
             all_metrics[f"tree_depth_{depth}"] = metrics
-            save_confusion_matrix(cm, labels, FIGS / f"cm_tree_depth_{depth}.png",
+            save_confusion_matrix(cm, names, FIGS / f"cm_tree_depth_{depth}.png",
                                   f"Tree depth={depth} + jitter")
             print(f"tree depth={depth}: acc={metrics['accuracy']:.4f} f1_macro={metrics['f1_macro']:.4f}")
 
@@ -84,7 +85,7 @@ def run(sample_n, cv, seed, max_iter, models):
                                   cols, with_ratios=True)
         metrics, cm, _ = evaluate_cv_aug(build_rf, Xb, ys, cv=cv, seed=seed, aug="jitter")
         all_metrics["rf_200_d20_l2_bal"] = metrics
-        save_confusion_matrix(cm, labels, FIGS / "cm_rf_200_d20_l2_bal.png",
+        save_confusion_matrix(cm, names, FIGS / "cm_rf_200_d20_l2_bal.png",
                               "RF (200, d=20, leaf2, balanced) + jitter")
         print(f"rf (200, d=20, leaf2, balanced): acc={metrics['accuracy']:.4f} f1_macro={metrics['f1_macro']:.4f}")
         Xj, yj = jitter_minority(Xb, ys, seed=seed)
@@ -121,7 +122,7 @@ def run(sample_n, cv, seed, max_iter, models):
                 cols, with_ratios=False)
             metrics, cm, _ = evaluate_cv(pipe, Xb, ys, cv=cv)
             all_metrics[f"mlp_{tag}"] = metrics
-            save_confusion_matrix(cm, labels, FIGS / f"cm_mlp_{tag}.png", f"MLP {hidden}")
+            save_confusion_matrix(cm, names, FIGS / f"cm_mlp_{tag}.png", f"MLP {hidden}")
             print(f"mlp {hidden}: acc={metrics['accuracy']:.4f} f1_macro={metrics['f1_macro']:.4f}")
 
         best_hidden = max(MLP_GRIDS, key=lambda h: all_metrics[f"mlp_{'x'.join(str(x) for x in h)}"]["f1_macro"])
