@@ -40,8 +40,8 @@ PRESETS = {
 }
 
 TREE_DEPTHS = [5, 10, 12, 20]
-RF_CFG = {"n_estimators": 200, "max_depth": 20, "min_samples_leaf": 2,
-          "class_weight": "balanced"}
+RF_CFG = {"n_estimators": 200, "max_depth": 20, "min_samples_leaf": 3,
+          "max_features": 0.3, "class_weight": "balanced_subsample"}
 MLP_GRIDS = [(100,), (100, 50)]
 
 
@@ -84,10 +84,10 @@ def run(sample_n, cv, seed, max_iter, models):
             return model_pipeline(RandomForestClassifier(random_state=seed, n_jobs=-1, **RF_CFG),
                                   cols, with_ratios=True)
         metrics, cm, _ = evaluate_cv_aug(build_rf, Xb, ys, cv=cv, seed=seed, aug="jitter")
-        all_metrics["rf_200_d20_l2_bal"] = metrics
-        save_confusion_matrix(cm, names, FIGS / "cm_rf_200_d20_l2_bal.png",
-                              "RF (200, d=20, leaf2, balanced) + jitter")
-        print(f"rf (200, d=20, leaf2, balanced): acc={metrics['accuracy']:.4f} f1_macro={metrics['f1_macro']:.4f}")
+        all_metrics["rf_tuned"] = metrics
+        save_confusion_matrix(cm, names, FIGS / "cm_rf_tuned.png",
+                              "RF (200, d=20, leaf3, mf0.3, balanced_subsample) + jitter")
+        print(f"rf (200, d=20, leaf3, mf0.3, balanced_subsample): acc={metrics['accuracy']:.4f} f1_macro={metrics['f1_macro']:.4f}")
         Xj, yj = jitter_minority(Xb, ys, seed=seed)
         rf_final = build_rf()
         rf_final.fit(Xj, yj)
@@ -139,7 +139,7 @@ def run(sample_n, cv, seed, max_iter, models):
     return all_metrics
 
 
-def run_long(seed, max_iter, jitter_target=2000):
+def run_long(seed, max_iter, jitter_target=4000):
     """Overnight: refit winners on all 403k flows + honest 90/10 holdout."""
     from sklearn.model_selection import train_test_split
     from sklearn.metrics import accuracy_score, f1_score
@@ -185,10 +185,47 @@ def run_long(seed, max_iter, jitter_target=2000):
     return holdout
 
 
+def run_holdout(seed, max_iter, jitter_target=4000):
+    """Honest evaluation: drop exact-duplicate rows first, then a stratified
+    80/20 holdout. Without deduplication ~36% of the test rows are exact
+    copies of training rows, which inflates the scores."""
+    from sklearn.model_selection import train_test_split
+    from sklearn.metrics import accuracy_score, f1_score
+
+    X_full, y_full = load_data()
+    Xb, _ = prepare_features(X_full, with_ratios=False)
+    Xb["Label"] = y_full.values
+    uni = Xb.drop_duplicates(subset=[c for c in Xb.columns if c != "Label"]).reset_index(drop=True)
+    print(f"unique rows: {len(uni)} of {len(Xb)}", flush=True)
+    cols = [c for c in uni.columns if c != "Label"]
+    Xtr, Xte, ytr, yte = train_test_split(uni[cols], uni.Label, test_size=0.20,
+                                          stratify=uni.Label, random_state=seed)
+    Xj, yj = jitter_minority(Xtr.reset_index(drop=True), ytr.reset_index(drop=True),
+                             target=jitter_target, seed=seed)
+    out = {}
+
+    def record(name, clf, aug=True):
+        Xa, ya = (Xj, yj) if aug else (Xtr.reset_index(drop=True), ytr.reset_index(drop=True))
+        pipe = model_pipeline(clf, cols, with_ratios=True)
+        pipe.fit(Xa, ya)
+        pred = pipe.predict(Xte)
+        out[name] = {"accuracy": float(accuracy_score(yte, pred)),
+                     "f1_macro": float(f1_score(yte, pred, average="macro", zero_division=0))}
+        print(f"{name}: acc={out[name]['accuracy']:.4f} f1_macro={out[name]['f1_macro']:.4f}", flush=True)
+
+    record("tree_depth_20", DecisionTreeClassifier(max_depth=20, random_state=seed))
+    record("rf_tuned", RandomForestClassifier(random_state=seed, n_jobs=-1, **RF_CFG))
+    record("mlp_100x50", MLPClassifier(hidden_layer_sizes=(100, 50), max_iter=max_iter, random_state=seed), aug=False)
+
+    save_metrics(out, REPORTS / "metrics_holdout.json")
+    return out
+
+
 def main():
-    parser = argparse.ArgumentParser(description="Train NIDS models (tree, RF, MLP).")
-    parser.add_argument("--preset", choices=["s", "m", "l"], default="m",
-                        help="s=seconds (tree, 4k, cv2); m=official (15k, cv3, all); l=overnight full refit + holdout")
+    parser = argparse.ArgumentParser(description="Train NIDS models (tree, RF, MLP, ensemble).")
+    parser.add_argument("--preset", choices=["s", "m", "h", "l"], default="m",
+                        help="s=seconds (tree, 4k, cv2); m=official (15k, cv3, all); "
+                             "h=honest dedup 80/20 holdout; l=full refit on all data + holdout")
     parser.add_argument("--sample", type=int, default=None,
                         help="override preset sample size (s/m only)")
     parser.add_argument("--cv", type=int, default=None)
@@ -197,6 +234,9 @@ def main():
     args = parser.parse_args()
     if args.preset == "l":
         run_long(args.seed, args.max_iter)
+        return
+    if args.preset == "h":
+        run_holdout(args.seed, args.max_iter)
         return
     cfg = PRESETS[args.preset]
     sample_n = args.sample or cfg["sample"]

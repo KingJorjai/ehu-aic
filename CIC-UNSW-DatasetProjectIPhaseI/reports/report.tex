@@ -15,18 +15,16 @@
 \maketitle
 
 \begin{abstract}
-We build two supervised models that detect network attacks from flow
-metadata, using a 403\,124-flow subset of the CIC UNSW-NB15 dataset: a
-decision tree and a multilayer perceptron. We only use techniques from the
-course. On a stratified 15\,000-flow sample with 3-fold cross-validation
-with in-fold jitter augmentation of the rare classes,
-the tree (max depth 20) gets 0.903 accuracy and 0.426 macro-F1, the
-MLP (100, 50) gets 0.908 accuracy and 0.417 macro-F1, and a balanced
-random forest (200 trees, depth 20) gets 0.913 accuracy and 0.490
-macro-F1. Accuracy looks high
-only because 80\% of the traffic is benign, so we use macro-F1 as our main
-metric. Both pipelines are saved and a command-line tool turns a feature
-CSV into a label CSV for the blind test.
+We build supervised models that detect network attacks from flow metadata,
+using a 403\,124-flow subset of the CIC UNSW-NB15 dataset. We start from a
+decision tree and a multilayer perceptron, then add a balanced random forest.
+We also tried gradient boosting and an ensemble, but neither beat the forest.
+On an honest holdout (exact-duplicate rows removed, 80/20 split) the tree gets
+0.905/0.579 accuracy/macro-F1, the MLP 0.905/0.507 and the tuned forest
+0.908/0.645; refit on all the data the forest reaches 0.933/0.660. Accuracy
+looks high only because 80\% of the traffic is benign, so we use macro-F1 as
+our main metric. A command-line tool turns a feature CSV into a label CSV for
+the blind test.
 \end{abstract}
 
 \section{Introduction and problem description}
@@ -184,13 +182,14 @@ accuracy and 0.426 macro-F1, with jitter augmentation of the rare classes
 applied inside each validation fold (augmenting before splitting would
 leak). Depth 12 is close (0.916/0.417) with higher accuracy but lower
 macro-F1. The MLPs are close: (100,) gets 0.906/0.389 and
-(100, 50) gets 0.908/0.417. We also tested two models outside the course syllabus, with the same protocol: the forest (200
-trees, depth 20, leaf 2, balanced, plus jitter) reaches 0.913/0.490, our
-best macro-F1, clearly helped by \texttt{class\_weight} on the rare classes, while
-histogram gradient boosting only reaches 0.831/0.227 out of the box and
-was not adopted. The saved files are the depth-20 tree
-(\texttt{models/tree.pkl}), the (100, 50) MLP (\texttt{models/mlp.pkl})
-and the balanced forest (\texttt{models/rf.pkl}).
+(100, 50) gets 0.908/0.417. Outside the course syllabus we also tried a
+balanced forest (200 trees, depth 20, leaf 3, max\_features 0.3,
+\texttt{balanced\_subsample}, plus jitter), tuned gradient boosting and a
+soft-voting ensemble; the forest wins. The 15k sample is too small to rank
+these variants, because its rare classes have single digits (Worms appears 8
+times), so we select the final model on the larger honest holdout. The saved
+files are the depth-20 tree (\texttt{models/tree.pkl}), the (100, 50) MLP
+(\texttt{models/mlp.pkl}) and the tuned forest (\texttt{models/rf.pkl}).
 
 \begin{table}[h]
 \centering
@@ -204,7 +203,7 @@ Tree, depth 5 & 0.861 & 0.240 & 0.855 \\
 Tree, depth 10 & 0.912 & 0.386 & 0.910 \\
 Tree, depth 12 & 0.916 & 0.417 & 0.914 \\
 Tree, depth 20 & 0.903 & 0.426 & 0.903 \\
-RF (200, depth 20, leaf 2, balanced) & 0.913 & 0.490 & 0.915 \\
+RF (200, depth 20, leaf 3, mf0.3, balanced\_subsample) & 0.916 & 0.467 & 0.917 \\
 MLP (100,) & 0.906 & 0.389 & 0.902 \\
 MLP (100, 50) & 0.908 & 0.417 & 0.905 \\
 \bottomrule
@@ -213,7 +212,7 @@ MLP (100, 50) & 0.908 & 0.417 & 0.905 \\
 
 \begin{figure}[h]
 \centering
-\includegraphics[width=0.48\linewidth]{figs/cm_rf_200_d20_l2_bal.png}
+\includegraphics[width=0.48\linewidth]{figs/cm_rf_tuned.png}
 \includegraphics[width=0.48\linewidth]{figs/cm_mlp_100x50.png}
 \caption{Confusion matrices (log scale): balanced RF (left) and
 MLP (100, 50) (right).}
@@ -229,27 +228,45 @@ included to show how the tree decides.
 For the blind test, \texttt{predict.py} loads either pipeline and writes a
 one-column \texttt{Label} CSV:
 \begin{center}
-\texttt{python src/predict.py --model models/tree.pkl} \\
-\texttt{--input hidden.csv --output pred.csv}
+\texttt{python src/predict.py -{}-model models/tree.pkl} \\
+\texttt{-{}-input hidden.csv -{}-output pred.csv}
 \end{center}
 We tested all three models end to end on 500 flows (format
 check plus label range 0--9, under 3 seconds each).
 
-Refitting the three winners on all 403k flows (90/10 stratified holdout)
-lifts every metric: tree 0.929/0.466, forest 0.928/0.636 and MLP
-0.932/0.541 (full numbers in \texttt{reports/metrics\_full.json}). The rare
-classes finally have support (221 Worms instead of 8), which explains most
-of the macro-F1 gain. These refits (\texttt{models/*\_full.pkl}) are our
-blind-test candidates.
+Honest evaluation. The dataset contains 125\,861 exact duplicate rows
+(31\%), almost all benign; in a random split 36\% of the test rows are
+exact copies of training rows. To measure generalisation we removed the
+duplicates first (277\,263 unique rows) and used an 80/20 stratified
+holdout. There the tree gets 0.905/0.579, the MLP 0.905/0.507 and the tuned
+forest 0.908/0.645 (numbers in
+\texttt{reports/metrics\_holdout.json}). The duplicate leakage inflates
+accuracy but barely changes macro-F1, because the duplicated rows are
+mostly benign and the rare attack classes have almost no duplicates. For
+the blind test we still train on all the data, in case the hidden set
+shares the same duplicates.
+
+Refitting the winners on all 403k flows (90/10 stratified holdout) lifts
+every metric: tree 0.927/0.500, tuned forest 0.933/0.660 and MLP
+0.932/0.542 (full numbers in
+\texttt{metrics\_full.json}). The rare classes finally have support
+(221 Worms instead of 8), which explains most of the macro-F1 gain. These
+refits (\texttt{models/*\_full.pkl}) are our blind-test candidates, with the
+forest first.
 
 \section{Conclusions}
-With course-only methods we reach 0.91 accuracy and 0.43 macro-F1. The
-depth-20 tree is our best single model, closely followed by the MLP, and
-the balanced random forest with jitter augmentation reaches the best macro-F1 overall (0.490). The
-main problem is the rare classes: with 8--15 samples they cannot be
-learned or even validated well. Next steps, still inside the syllabus, are
-a PCA or top-features simplification and a longer MLP training budget. No
-new model families are needed before the presentation.
+The tuned, balanced random forest is our best model: 0.645 macro-F1 on the
+honest holdout and 0.660 when refit on all the data, against 0.579 for the
+single decision tree. We also tried gradient boosting and an ensemble, but
+neither beat the forest, so we keep the simpler model. The main
+problem is still the rare classes: Analysis, Backdoor and Worms have a few
+hundred samples each and no duplicates, so their recall stays low and
+bounds macro-F1. Our honest protocol shows that the exact duplicates in the
+file inflate accuracy but not macro-F1. As a post-processing experiment we
+tuned per-class probability multipliers on a validation split: macro-F1
+rose from 0.601 to 0.620 on a held-out split ($+0.019$). It is a small gain
+we keep as an option for the blind test rather than bake into the model. A
+longer MLP budget remains as future work.
 
 \section{AI tools reflection}
 We used a coding assistant for routine code (pipeline structure, plotting

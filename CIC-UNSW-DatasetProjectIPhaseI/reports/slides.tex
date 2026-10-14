@@ -1,0 +1,140 @@
+\documentclass[aspectratio=169]{beamer}
+\usetheme{metropolis}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usefonttheme{professionalfonts}
+
+\definecolor{ehu}{HTML}{1B3A5B}
+\definecolor{ehuaccent}{HTML}{5B8DB8}
+\setbeamercolor{palette primary}{bg=ehu, fg=white}
+\setbeamercolor{frametitle}{bg=ehu, fg=white}
+\setbeamercolor{title separator}{fg=ehuaccent}
+\setbeamercolor{progress bar}{fg=ehuaccent, bg=ehu!30}
+\setbeamercolor{alerted text}{fg=ehuaccent}
+\setbeamertemplate{itemize item}{\textbullet}
+\setbeamertemplate{caption}{\raggedright\insertcaption\par}
+
+\title{Network-Attack Detection on CIC-UNSW-NB15}
+\subtitle{Project I --- Phase I}
+\author{Jorge Ar\'evalo \and Jon Gonz\'alez}
+\institute{Artificial Intelligence in Cybersecurity \\ Faculty of Computer Science, UPV/EHU}
+\date{19 October 2026}
+\titlegraphic{%
+  \includegraphics[height=0.85cm]{ehu.pdf}\hspace{3.4cm}%
+  \includegraphics[height=0.85cm]{informatika.pdf}\\[1.5ex]}
+
+\setbeamertemplate{frame footer}{\tiny AI in Cybersecurity --- Project I, Phase I \hfill \insertshortauthor}
+
+\begin{document}
+
+\maketitle
+
+\begin{frame}{Problem and data}
+  \begin{itemize}
+    \item Checking packets by hand does not scale, so we work with \alert{flow metadata} (76 numeric features per flow).
+    \item Dataset: 403{,}124 flows of CIC UNSW-NB15, 10 classes, \alert{80\% benign}.
+    \item The file is class-ordered: the first 300k rows are all benign, so we always sample in a stratified way.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Classes are highly unbalanced}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+      \includegraphics[width=\linewidth]{figs/class_balance.png}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \small
+      \begin{itemize}
+        \item Benign: 322{,}499 flows.
+        \item Analysis 346, Backdoor 407, Worms 221.
+        \item These rare classes set the ceiling of macro-F1.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Preprocessing and pipeline}
+  \begin{itemize}
+    \item Drop 9 constant columns and 3 exact-duplicate columns.
+    \item Clip heavy tails at the 99.9th percentile (IQR rule): real traffic, not deleted.
+    \item Add three IAT-variability ratios inside the pipeline.
+    \item One scikit-learn \texttt{Pipeline} per model: \textbf{impute $\rightarrow$ scale $\rightarrow$ classify}, saved with \texttt{joblib}.
+  \end{itemize}
+  \vfill
+  \centering
+  \small raw CSV $\rightarrow$ \; ratios $\rightarrow$ median impute $\rightarrow$ StandardScaler $\rightarrow$ classifier $\rightarrow$ label CSV
+\end{frame}
+
+\begin{frame}{Models}
+  \begin{itemize}
+    \item \textbf{Baseline:} decision tree (\texttt{max\_depth}=20).
+    \item \textbf{Advanced:} multilayer perceptron (100, 50).
+    \item \textbf{Advanced:} balanced random forest (200 trees, depth 20, \texttt{max\_features}=0.3).
+    \item Imbalance handled with stratified sampling, in-fold jitter and class weights.
+    \item We also tried gradient boosting and an ensemble; neither beat the forest, so we keep the simpler model.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Evaluation protocol}
+  \begin{itemize}
+    \item Screening with 3-fold cross-validation on a stratified 15k sample.
+    \item \alert{Found 125{,}861 exact duplicate rows (31\%)}: a random split puts 36\% of the test rows in train exactly.
+    \item Honest protocol: remove duplicates first (277{,}263 unique rows) $+$ 80/20 holdout.
+    \item Duplicate leakage inflates \emph{accuracy}, but barely changes macro-F1.
+    \item Final models refit on all the data for the blind test.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Results}
+  \begin{center}
+    \includegraphics[width=0.86\linewidth]{figs/slide_results.png}
+  \end{center}
+  \vspace{-2mm}
+  \centering \small Random forest is best: \textbf{0.645} macro-F1 honest, \textbf{0.660} refit on all data.
+\end{frame}
+
+\begin{frame}{Where the errors are}
+  \begin{columns}[T]
+    \begin{column}{0.58\textwidth}
+      \includegraphics[width=\linewidth]{figs/cm_rf_holdout.png}
+    \end{column}
+    \begin{column}{0.40\textwidth}
+      \small
+      \begin{itemize}
+        \item Large families (Exploits, Fuzzers) are detected well.
+        \item Shellcode (0.38), Analysis (0.47), DoS (0.48) stay low.
+        \item Honest limit of the data, not a model bug.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Blind-test readiness}
+  \begin{itemize}
+    \item \texttt{predict.py} maps a feature CSV to a one-column label CSV:
+  \end{itemize}
+  \begin{center}
+    \texttt{src/predict.py -{}-model models/rf\_full.pkl}\\
+    \texttt{\hspace{2.6em}-{}-input hidden.csv -{}-output pred.csv}
+  \end{center}
+  \begin{itemize}
+    \item Validated on 500 flows: format \texttt{Label}, range 0--9, under 3 seconds.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Conclusions}
+  \begin{itemize}
+    \item A balanced, tuned random forest is our best model ($0.66$ macro-F1 refit on all data).
+    \item Duplicates in the file inflate accuracy, not macro-F1: we report both honestly.
+    \item The rare classes (Analysis, Backdoor, Worms) remain the main limitation.
+    \item Next steps: per-class decision thresholds and a longer MLP budget.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[standout]
+  Thank you --- questions?
+\end{frame}
+
+\end{document}

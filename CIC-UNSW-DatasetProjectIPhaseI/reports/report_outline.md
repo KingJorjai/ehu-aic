@@ -1,4 +1,4 @@
-# Project I – Phase I: Report Skeleton (English, max 7 pages)
+# Project I – Phase I: Report Skeleton (English, max 10 pages)
 
 ## 1. Goals and tasks
 Network-attack detection from flow metadata. Tasks: case analysis, two
@@ -21,18 +21,18 @@ test set of Oct 19th).
 Constant-column drop, p99.9 clip on Flow Duration / Flow Bytes/s /
 Flow Packets/s / Fwd+Bwd IAT Total (IQR reasoning from Titanic Part 8:
 genuine outliers, domain fix not deletion). Standard vs Robust comparison
-table. KNN/SVC discarded with reason (quadratic cost on 400k rows,
-OOM warning from the reference notebook). No LogReg/HGB: outside the
-course syllabus.
+table. KNN/SVC discarded with reason (quadratic cost on 400k rows).
+Random forest kept as the advanced model; HGB tried out-of-box and discarded.
 
 ## 4. Models
 Model 1: DecisionTreeClassifier, max_depth in {5, 10, 12, 20} (complexity
 control from Supervised_Learning cells 42-48, tree plot depth=3 in
 `figs/tree_depth3.png`). Model 2: MLPClassifier, hidden (100,) vs
-(100,50), max_iter=300 (scaling mandatory). Model 3 (teacher-approved):
-RandomForestClassifier (200, depth 20, leaf 2, balanced). Sample 15k
-stratified, seed 0, CV=3 with in-fold jitter augmentation for tree/RF
-(see Decision 8); HGB tried out-of-box, discarded (0.227).
+(100,50), max_iter=300 (scaling mandatory). Model 3 (advanced): RandomForestClassifier (200, depth 20, leaf 3,
+max_features 0.3, balanced_subsample). Sample 15k
+stratified, seed 0, CV=3 with in-fold jitter augmentation for tree/RF.
+Also tried HGB and an ensemble; neither beat the forest. Honest dedup
+holdout + full refit in metrics_holdout.json / metrics_full.json.
 
 ## 5. Results (from reports/metrics.json, 15k sample, CV=3, jitter protocol)
 | model | acc | F1-macro | F1-weighted |
@@ -40,7 +40,7 @@ stratified, seed 0, CV=3 with in-fold jitter augmentation for tree/RF
 | tree d=10 | 0.912 | 0.386 | 0.910 |
 | tree d=12 | 0.916 | 0.417 | 0.914 |
 | tree d=20 (saved) | 0.903 | 0.426 | 0.903 |
-| RF (200,d20,leaf2,bal) (saved) | 0.913 | 0.490 | 0.915 |
+| RF (200,d20,leaf3,mf0.3,bal_sub) (saved) | 0.916 | 0.467 | 0.917 |
 | MLP (100,) | 0.906 | 0.389 | 0.902 |
 | MLP (100,50) (saved) | 0.908 | 0.417 | 0.905 |
 Accuracy is inflated by 80% benign: guide metric is F1-macro
