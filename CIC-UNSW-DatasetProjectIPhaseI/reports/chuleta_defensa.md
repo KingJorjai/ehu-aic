@@ -48,7 +48,7 @@ Formato: **SAY** (inglés, para decir) / **ES** (qué significa) / **DATOS** (n�
 - DATOS: `src/predict.py --model models/rf_full.pkl --input hidden.csv --output pred.csv`.
 
 ## 10. Conclusions (Jon, 30s)
-- SAY: "The balanced, tuned random forest is our best model. Duplicates inflate accuracy but not macro-F1 — we report both honestly. The rare classes remain the main limitation. Next: per-class thresholds and a longer MLP budget."
+- SAY: "The balanced, tuned random forest is our best model. We also tried stacking, boosting and voting ensembles, and per-class threshold tuning — none beat the forest. Duplicates inflate accuracy but not macro-F1, so we report both honestly. The rare classes remain the main limitation. Next: a longer MLP budget and more rare-class samples."
 
 ## 11. Cierre (Jon, 15s)
 - SAY: "Thank you — questions?"
