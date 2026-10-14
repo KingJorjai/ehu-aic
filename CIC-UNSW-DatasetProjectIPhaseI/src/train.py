@@ -40,7 +40,7 @@ PRESETS = {
 }
 
 TREE_DEPTHS = [5, 10, 12, 20]
-RF_CFG = {"n_estimators": 200, "max_depth": 20, "min_samples_leaf": 3,
+RF_CFG = {"n_estimators": 200, "max_depth": 30, "min_samples_leaf": 4,
           "max_features": 0.3, "class_weight": "balanced_subsample"}
 MLP_GRIDS = [(100,), (100, 50)]
 
@@ -155,7 +155,7 @@ def run_long(seed, max_iter, jitter_target=4000):
 
     Xj, yj = jitter_minority(Xtr.reset_index(drop=True), ytr.reset_index(drop=True),
                              target=jitter_target, seed=seed)
-    tree = model_pipeline(DecisionTreeClassifier(max_depth=12, random_state=seed),
+    tree = model_pipeline(DecisionTreeClassifier(max_depth=19, random_state=seed),
                           cols, with_ratios=True)
     tree.fit(Xj, yj)
     joblib.dump(tree, MODELS / "tree_full.pkl")
