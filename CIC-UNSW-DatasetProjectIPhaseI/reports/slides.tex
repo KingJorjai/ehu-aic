@@ -22,8 +22,8 @@
 \institute{Artificial Intelligence in Cybersecurity \\ Faculty of Computer Science, UPV/EHU}
 \date{19 October 2026}
 \titlegraphic{%
-  \includegraphics[height=0.85cm]{ehu.pdf}\hspace{3.4cm}%
-  \includegraphics[height=0.85cm]{informatika.pdf}\\[1.5ex]}
+  \includegraphics[height=0.8cm]{ehu.pdf}\hspace{3.4cm}%
+  \includegraphics[height=0.8cm]{informatika.pdf}}
 
 \setbeamertemplate{frame footer}{\tiny AI in Cybersecurity --- Project I, Phase I \hfill \insertshortauthor}
 
@@ -127,9 +127,10 @@
 \begin{frame}{Conclusions}
   \begin{itemize}
     \item A balanced, tuned random forest is our best model ($0.66$ macro-F1 refit on all data).
+    \item We also tried stacking, boosting and voting ensembles; none beat the forest.
     \item Duplicates in the file inflate accuracy, not macro-F1: we report both honestly.
     \item The rare classes (Analysis, Backdoor, Worms) remain the main limitation.
-    \item Next steps: per-class decision thresholds and a longer MLP budget.
+    \item Next steps: a longer MLP budget and more rare-class samples.
   \end{itemize}
 \end{frame}
 

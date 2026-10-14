@@ -257,16 +257,16 @@ forest first.
 \section{Conclusions}
 The tuned, balanced random forest is our best model: 0.645 macro-F1 on the
 honest holdout and 0.660 when refit on all the data, against 0.579 for the
-single decision tree. We also tried gradient boosting and an ensemble, but
-neither beat the forest, so we keep the simpler model. The main
-problem is still the rare classes: Analysis, Backdoor and Worms have a few
-hundred samples each and no duplicates, so their recall stays low and
+single decision tree. We tried several alternatives and none beat the forest
+on the honest holdout: gradient boosting (0.630), a soft-voting ensemble
+(0.640), extra trees (0.616) and stacking four base models with a logistic
+meta-learner (0.612). Tuning per-class probability multipliers on out-of-fold
+predictions was also marginal ($+0.003$), so we keep the plain forest. The
+main problem is still the rare classes: Analysis, Backdoor and Worms have a
+few hundred samples each and no duplicates, so their recall stays low and
 bounds macro-F1. Our honest protocol shows that the exact duplicates in the
-file inflate accuracy but not macro-F1. As a post-processing experiment we
-tuned per-class probability multipliers on a validation split: macro-F1
-rose from 0.601 to 0.620 on a held-out split ($+0.019$). It is a small gain
-we keep as an option for the blind test rather than bake into the model. A
-longer MLP budget remains as future work.
+file inflate accuracy but not macro-F1. A longer MLP training budget remains
+as future work.
 
 \section{AI tools reflection}
 We used a coding assistant for routine code (pipeline structure, plotting
