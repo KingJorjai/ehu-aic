@@ -35,8 +35,8 @@ Formato: **SAY** (inglés, para decir) / **ES** (qué significa) / **DATOS** (n�
 - Q? "Does that change the winner?" → "It barely changes macro-F1 (duplicates are mostly benign); it mainly inflates accuracy."
 
 ## 7. Results (Jon, 1.5 min)
-- SAY: "Macro-F1 on the honest holdout: tree 0.58, MLP 0.51, random forest 0.65. Refit on all data the forest reaches 0.66."
-- DATOS: honesto tree 0.579 / MLP 0.507 / RF 0.645; full: 0.500 / 0.542 / 0.660.
+- SAY: "Macro-F1 on the honest holdout: tree 0.58, MLP 0.51, random forest 0.64. Refit on all data the forest reaches 0.67."
+- DATOS: honesto tree 0.579 / MLP 0.507 / RF 0.638; full: 0.589 / 0.541 / 0.668.
 - Q? "Why is the forest best?" → "Bagging plus balanced weights helps the rare classes; recall 0.2–0.6 instead of zero."
 
 ## 8. Where the errors are (Jon, 1 min)

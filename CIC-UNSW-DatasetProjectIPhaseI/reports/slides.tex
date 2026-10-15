@@ -71,7 +71,7 @@
   \begin{itemize}
     \item \textbf{Baseline:} decision tree (\texttt{max\_depth}=20).
     \item \textbf{Advanced:} multilayer perceptron (100, 50).
-    \item \textbf{Advanced:} balanced random forest (200 trees, depth 20, \texttt{max\_features}=0.3).
+    \item \textbf{Advanced:} balanced random forest (200 trees, depth 30, leaf 4, \texttt{max\_features}=0.3).
     \item Imbalance handled with stratified sampling, in-fold jitter and class weights.
     \item We also tried gradient boosting and an ensemble; neither beat the forest, so we keep the simpler model.
   \end{itemize}
@@ -92,7 +92,7 @@
     \includegraphics[width=0.86\linewidth]{figs/slide_results.png}
   \end{center}
   \vspace{-2mm}
-  \centering \small Random forest is best: \textbf{0.645} macro-F1 honest, \textbf{0.660} refit on all data.
+  \centering \small Random forest is best: \textbf{0.638} macro-F1 honest, \textbf{0.668} refit on all data.
 \end{frame}
 
 \begin{frame}{Where the errors are}
@@ -126,7 +126,7 @@
 
 \begin{frame}{Conclusions}
   \begin{itemize}
-    \item A balanced, tuned random forest is our best model ($0.66$ macro-F1 refit on all data).
+    \item A balanced, tuned random forest is our best model ($0.67$ macro-F1 refit on all data).
     \item We also tried stacking, boosting and voting ensembles; none beat the forest.
     \item Duplicates in the file inflate accuracy, not macro-F1: we report both honestly.
     \item The rare classes (Analysis, Backdoor, Worms) remain the main limitation.

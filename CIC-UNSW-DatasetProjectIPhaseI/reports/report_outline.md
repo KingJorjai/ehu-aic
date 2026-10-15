@@ -28,7 +28,7 @@ Random forest kept as the advanced model; HGB tried out-of-box and discarded.
 Model 1: DecisionTreeClassifier, max_depth in {5, 10, 12, 20} (complexity
 control from Supervised_Learning cells 42-48, tree plot depth=3 in
 `figs/tree_depth3.png`). Model 2: MLPClassifier, hidden (100,) vs
-(100,50), max_iter=300 (scaling mandatory). Model 3 (advanced): RandomForestClassifier (200, depth 20, leaf 3,
+(100,50), max_iter=300 (scaling mandatory). Model 3 (advanced): RandomForestClassifier (200, depth 30, leaf 4,
 max_features 0.3, balanced_subsample). Sample 15k
 stratified, seed 0, CV=3 with in-fold jitter augmentation for tree/RF.
 Also tried HGB and an ensemble; neither beat the forest. Honest dedup
@@ -40,7 +40,7 @@ holdout + full refit in metrics_holdout.json / metrics_full.json.
 | tree d=10 | 0.912 | 0.386 | 0.910 |
 | tree d=12 | 0.916 | 0.417 | 0.914 |
 | tree d=20 (saved) | 0.903 | 0.426 | 0.903 |
-| RF (200,d20,leaf3,mf0.3,bal_sub) (saved) | 0.916 | 0.467 | 0.917 |
+| RF (200,d30,leaf4,mf0.3,bal_sub) (saved) | 0.916 | 0.463 | 0.917 |
 | MLP (100,) | 0.906 | 0.389 | 0.902 |
 | MLP (100,50) (saved) | 0.908 | 0.417 | 0.905 |
 Accuracy is inflated by 80% benign: guide metric is F1-macro

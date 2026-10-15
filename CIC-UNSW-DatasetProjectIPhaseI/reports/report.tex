@@ -21,7 +21,7 @@ decision tree and a multilayer perceptron, then add a balanced random forest.
 We also tried gradient boosting and an ensemble, but neither beat the forest.
 On an honest holdout (exact-duplicate rows removed, 80/20 split) the tree gets
 0.905/0.579 accuracy/macro-F1, the MLP 0.905/0.507 and the tuned forest
-0.908/0.645; refit on all the data the forest reaches 0.933/0.660. Accuracy
+0.910/0.638; refit on all the data the forest reaches 0.936/0.668. Accuracy
 looks high only because 80\% of the traffic is benign, so we use macro-F1 as
 our main metric. A command-line tool turns a feature CSV into a label CSV for
 the blind test.
@@ -183,7 +183,7 @@ applied inside each validation fold (augmenting before splitting would
 leak). Depth 12 is close (0.916/0.417) with higher accuracy but lower
 macro-F1. The MLPs are close: (100,) gets 0.906/0.389 and
 (100, 50) gets 0.908/0.417. Outside the course syllabus we also tried a
-balanced forest (200 trees, depth 20, leaf 3, max\_features 0.3,
+balanced forest (200 trees, depth 30, leaf 4, max\_features 0.3,
 \texttt{balanced\_subsample}, plus jitter), tuned gradient boosting and a
 soft-voting ensemble; the forest wins. The 15k sample is too small to rank
 these variants, because its rare classes have single digits (Worms appears 8
@@ -203,7 +203,7 @@ Tree, depth 5 & 0.861 & 0.240 & 0.855 \\
 Tree, depth 10 & 0.912 & 0.386 & 0.910 \\
 Tree, depth 12 & 0.916 & 0.417 & 0.914 \\
 Tree, depth 20 & 0.903 & 0.426 & 0.903 \\
-RF (200, depth 20, leaf 3, mf0.3, balanced\_subsample) & 0.916 & 0.467 & 0.917 \\
+RF (200, depth 30, leaf 4, mf0.3, balanced\_subsample) & 0.916 & 0.463 & 0.917 \\
 MLP (100,) & 0.906 & 0.389 & 0.902 \\
 MLP (100, 50) & 0.908 & 0.417 & 0.905 \\
 \bottomrule
@@ -239,7 +239,7 @@ Honest evaluation. The dataset contains 125\,861 exact duplicate rows
 exact copies of training rows. To measure generalisation we removed the
 duplicates first (277\,263 unique rows) and used an 80/20 stratified
 holdout. There the tree gets 0.905/0.579, the MLP 0.905/0.507 and the tuned
-forest 0.908/0.645 (numbers in
+forest 0.910/0.638 (numbers in
 \texttt{reports/metrics\_holdout.json}). The duplicate leakage inflates
 accuracy but barely changes macro-F1, because the duplicated rows are
 mostly benign and the rare attack classes have almost no duplicates. For
@@ -247,16 +247,16 @@ the blind test we still train on all the data, in case the hidden set
 shares the same duplicates.
 
 Refitting the winners on all 403k flows (90/10 stratified holdout) lifts
-every metric: tree 0.927/0.500, tuned forest 0.933/0.660 and MLP
-0.932/0.542 (full numbers in
+every metric: tree 0.933/0.589, tuned forest 0.936/0.668 and MLP
+0.932/0.541 (full numbers in
 \texttt{metrics\_full.json}). The rare classes finally have support
 (221 Worms instead of 8), which explains most of the macro-F1 gain. These
 refits (\texttt{models/*\_full.pkl}) are our blind-test candidates, with the
 forest first.
 
 \section{Conclusions}
-The tuned, balanced random forest is our best model: 0.645 macro-F1 on the
-honest holdout and 0.660 when refit on all the data, against 0.579 for the
+The tuned, balanced random forest is our best model: 0.638 macro-F1 on the
+honest holdout and 0.668 when refit on all the data, against 0.579 for the
 single decision tree. We tried several alternatives and none beat the forest
 on the honest holdout: gradient boosting (0.630), a soft-voting ensemble
 (0.640), extra trees (0.616) and stacking four base models with a logistic

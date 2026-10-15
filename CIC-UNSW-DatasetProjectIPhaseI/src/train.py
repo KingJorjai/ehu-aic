@@ -85,9 +85,10 @@ def run(sample_n, cv, seed, max_iter, models):
                                   cols, with_ratios=True)
         metrics, cm, _ = evaluate_cv_aug(build_rf, Xb, ys, cv=cv, seed=seed, aug="jitter")
         all_metrics["rf_tuned"] = metrics
-        save_confusion_matrix(cm, names, FIGS / "cm_rf_tuned.png",
-                              "RF (200, d=20, leaf3, mf0.3, balanced_subsample) + jitter")
-        print(f"rf (200, d=20, leaf3, mf0.3, balanced_subsample): acc={metrics['accuracy']:.4f} f1_macro={metrics['f1_macro']:.4f}")
+        rf_desc = (f"RF (n={RF_CFG['n_estimators']}, d={RF_CFG['max_depth']}, "
+                   f"leaf{RF_CFG['min_samples_leaf']}, mf{RF_CFG['max_features']}, {RF_CFG['class_weight']})")
+        save_confusion_matrix(cm, names, FIGS / "cm_rf_tuned.png", rf_desc + " + jitter")
+        print(f"{rf_desc}: acc={metrics['accuracy']:.4f} f1_macro={metrics['f1_macro']:.4f}")
         Xj, yj = jitter_minority(Xb, ys, seed=seed)
         rf_final = build_rf()
         rf_final.fit(Xj, yj)
