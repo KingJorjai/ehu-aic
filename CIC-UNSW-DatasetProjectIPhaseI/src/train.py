@@ -14,7 +14,8 @@ from sklearn.tree import DecisionTreeClassifier
 from sklearn.ensemble import RandomForestClassifier
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from evaluate import evaluate_cv, evaluate_cv_aug, save_confusion_matrix, save_metrics  # noqa: E402
+from evaluate import (evaluate_cv, evaluate_cv_aug, evaluate_cv_grouped,  # noqa: E402
+                      save_confusion_matrix, save_metrics)
 from preprocess import (  # noqa: E402
     CLASS_NAMES,
     jitter_minority,
@@ -34,7 +35,7 @@ PRESETS = {
     # s: seconds, iterate ideas (tree only, small sample, 2 folds).
     "s": {"sample": 4000, "cv": 2, "models": ["tree"]},
     # m: ~10 min, official numbers (15k sample, 3 folds, all models).
-    "m": {"sample": 15000, "cv": 3, "models": ["tree", "rf", "mlp"]},
+    "m": {"sample": 15000, "cv": 5, "models": ["tree", "rf", "mlp"]},
     # l: overnight, refit winners on all 403k + 90/10 holdout numbers.
     "l": {"sample": 0, "models": ["tree", "rf", "mlp"]},
 }
@@ -121,7 +122,7 @@ def run(sample_n, cv, seed, max_iter, models):
             pipe = model_pipeline(
                 MLPClassifier(hidden_layer_sizes=hidden, max_iter=max_iter, random_state=seed),
                 cols, with_ratios=False)
-            metrics, cm, _ = evaluate_cv(pipe, Xb, ys, cv=cv)
+            metrics, cm, _ = evaluate_cv(pipe, Xb, ys, cv=cv, seed=seed)
             all_metrics[f"mlp_{tag}"] = metrics
             save_confusion_matrix(cm, names, FIGS / f"cm_mlp_{tag}.png", f"MLP {hidden}")
             print(f"mlp {hidden}: acc={metrics['accuracy']:.4f} f1_macro={metrics['f1_macro']:.4f}")
@@ -222,11 +223,37 @@ def run_holdout(seed, max_iter, jitter_target=4000):
     return out
 
 
+def run_cv(cv, seed):
+    """Honest k-fold cross-validation grouped by duplicate signature
+    (StratifiedGroupKFold): identical rows never fall in different folds."""
+    X_full, y_full = load_data()
+    Xb, _ = prepare_features(X_full, with_ratios=False)
+    Xb = Xb.reset_index(drop=True)
+    y = y_full.reset_index(drop=True)
+    cols = Xb.columns.tolist()
+    out = {}
+
+    def build_tree():
+        return model_pipeline(DecisionTreeClassifier(max_depth=20, random_state=seed), cols, with_ratios=True)
+
+    def build_rf():
+        return model_pipeline(RandomForestClassifier(random_state=seed, n_jobs=-1, **RF_CFG), cols, with_ratios=True)
+
+    for name, builder in [("tree_depth_20", build_tree), ("rf_tuned", build_rf)]:
+        sc = evaluate_cv_grouped(builder, Xb, y, cv=cv, seed=seed, aug="jitter")
+        out[name] = {"f1_macro_mean": float(sc.mean()), "f1_macro_std": float(sc.std()), "folds": cv}
+        print(f"{name}: macro-F1 {sc.mean():.4f} +/- {sc.std():.4f} ({cv}-fold grouped, honest)", flush=True)
+
+    save_metrics(out, REPORTS / "metrics_cv.json")
+    return out
+
+
 def main():
     parser = argparse.ArgumentParser(description="Train NIDS models (tree, RF, MLP).")
-    parser.add_argument("--preset", choices=["s", "m", "h", "l"], default="m",
-                        help="s=seconds (tree, 4k, cv2); m=official (15k, cv3, all); "
-                             "h=honest dedup 80/20 holdout; l=full refit on all data + holdout")
+    parser.add_argument("--preset", choices=["s", "m", "h", "c", "l"], default="m",
+                        help="s=seconds (tree, 4k, cv2); m=official (15k, cv5, all); "
+                             "h=honest dedup 80/20 holdout; c=honest grouped 5-fold CV; "
+                             "l=full refit on all data + holdout")
     parser.add_argument("--sample", type=int, default=None,
                         help="override preset sample size (s/m only)")
     parser.add_argument("--cv", type=int, default=None)
@@ -238,6 +265,9 @@ def main():
         return
     if args.preset == "h":
         run_holdout(args.seed, args.max_iter)
+        return
+    if args.preset == "c":
+        run_cv(args.cv or 5, args.seed)
         return
     cfg = PRESETS[args.preset]
     sample_n = args.sample or cfg["sample"]

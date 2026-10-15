@@ -1,0 +1,6 @@
+{
+  "model": "random_forest_d30_leaf4 (honest holdout)",
+  "recall": {"Benign":0.972,"Analysis":0.681,"Backdoor":0.580,"DoS":0.404,"Exploits":0.733,"Fuzzers":0.862,"Generic":0.806,"Recon":0.634,"Shellcode":0.333,"Worms":0.452},
+  "f1": {"Benign":0.985,"Analysis":0.465,"Backdoor":0.657,"DoS":0.479,"Exploits":0.784,"Fuzzers":0.719,"Generic":0.807,"Recon":0.599,"Shellcode":0.374,"Worms":0.507},
+  "detector": {"false_alarm_rate_of_benign":0.028,"missed_attack_rate":0.003}
+}

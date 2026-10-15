@@ -1,0 +1,14 @@
+{
+  "note": "RandomForest k-fold study on CIC-UNSW (dedup sample 120k for the K sweep; full data for the K=5 leakage comparison). Jitter applied inside each train fold.",
+  "k_sweep_dedup_120k": {
+    "2": {"f1_macro_mean": 0.5649, "f1_macro_std": 0.0020, "seconds": 36},
+    "3": {"f1_macro_mean": 0.5733, "f1_macro_std": 0.0122, "seconds": 72},
+    "5": {"f1_macro_mean": 0.5863, "f1_macro_std": 0.0122, "seconds": 138},
+    "10": {"f1_macro_mean": 0.5905, "f1_macro_std": 0.0326, "seconds": 296}
+  },
+  "leakage_k5_full": {
+    "plain_stratified": 0.6612,
+    "grouped_stratified": 0.6560,
+    "deduplicated": 0.6301
+  }
+}

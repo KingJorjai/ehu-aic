@@ -171,7 +171,7 @@ trees, depth 30, leaf 4, \texttt{max\_features}=0.3,
 augmentation of the rare classes. As a course reference we also fit an
 \texttt{MLPClassifier} (hidden layers (100,) versus (100, 50),
 \texttt{max\_iter}=300). All three are screened on the same stratified
-15\,000-flow sample with 3-fold \texttt{cross\_val\_predict}.
+15\,000-flow sample with 5-fold \texttt{cross\_val\_predict}.
 
 A plain accuracy score is not enough here: predicting always benign already
 gives 0.80. Our main metric is macro-F1, which punishes models that ignore
@@ -181,34 +181,36 @@ metric during development is macro-F1. Log-scale
 confusion matrices show errors per class.
 
 \section{Experiments and performance results}
-Table~\ref{tab:results} shows the 3-fold results (full numbers in
-\texttt{reports/metrics.json}). The simple tree is best at depth 20
-(0.903/0.426), with jitter augmentation of the rare classes applied inside
-each validation fold (augmenting before splitting would leak); depth 12 is
-close (0.916/0.417). The course reference MLP gives 0.906/0.389 (100,) and
-0.908/0.417 (100, 50). Our complex forest reaches the best macro-F1 on this
-sample. Outside the course syllabus we also tried tuned gradient boosting, a
-soft-voting ensemble, extra trees and stacking; none beat the forest. The 15k
-sample is too small to rank these variants, because its rare classes have
-single digits (Worms appears 8 times), so we select the final model on the
-larger honest holdout. The saved files are the tree (\texttt{models/tree.pkl}),
-the MLP (\texttt{models/mlp.pkl}) and the forest (\texttt{models/rf.pkl}).
+Table~\ref{tab:results} shows a quick 5-fold stratified screen on a
+15\,000-flow sample (jitter applied inside each fold; full numbers in
+\texttt{reports/metrics.json}). The sample is small and noisy, so we use it
+only to order the options, not to pick the winner. We also tried gradient
+boosting, a soft-voting ensemble, extra trees and stacking; none beat the
+forest. The saved models are \texttt{models/tree.pkl},
+\texttt{models/mlp.pkl} and \texttt{models/rf.pkl}.
+
+We use 5-fold cross-validation. A K sweep (K = 2, 3, 5, 10) showed the
+estimate and its spread stabilise by K = 5, while 10 folds double the training
+time for about $+0.004$ macro-F1 (numbers in
+\texttt{reports/metrics\_kfold.json}). To avoid duplicate leakage the folds
+are built with \texttt{StratifiedGroupKFold} using the exact-row signature as
+the group, so the same flow never appears in training and validation at once.
 
 \begin{table}[h]
 \centering
-\caption{3-fold cross-validation on the stratified 15k sample.}
+\caption{5-fold cross-validation on the stratified 15k sample.}
 \label{tab:results}
 \begin{tabular}{lccc}
 \toprule
 Model & Accuracy & F1-macro & F1-weighted \\
 \midrule
-Tree, depth 5 & 0.861 & 0.240 & 0.855 \\
-Tree, depth 10 & 0.912 & 0.386 & 0.910 \\
-Tree, depth 12 & 0.916 & 0.417 & 0.914 \\
-Tree, depth 20 & 0.903 & 0.426 & 0.903 \\
-RF (200, depth 30, leaf 4, mf0.3, balanced\_subsample) & 0.916 & 0.463 & 0.917 \\
-MLP (100,) & 0.906 & 0.389 & 0.902 \\
-MLP (100, 50) & 0.908 & 0.417 & 0.905 \\
+Tree, depth 5 & 0.819 & 0.247 & 0.830 \\
+Tree, depth 10 & 0.860 & 0.363 & 0.882 \\
+Tree, depth 12 & 0.878 & 0.389 & 0.895 \\
+Tree, depth 20 & 0.893 & 0.394 & 0.901 \\
+RF (200, depth 30, leaf 4, mf0.3, balanced\_subsample) & 0.910 & 0.442 & 0.914 \\
+MLP (100,) & 0.906 & 0.401 & 0.904 \\
+MLP (100, 50) & 0.903 & 0.410 & 0.901 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -243,7 +245,11 @@ exact copies of training rows. To measure generalisation we removed the
 duplicates first (277\,263 unique rows) and used an 80/20 stratified
 holdout. There the tree gets 0.905/0.579, the MLP 0.905/0.507 and the tuned
 forest 0.910/0.638 (numbers in
-\texttt{reports/metrics\_holdout.json}). The duplicate leakage inflates
+\texttt{reports/metrics\_holdout.json}). As a second honest estimate, 5-fold
+\texttt{StratifiedGroupKFold} grouped by exact-row signature gives tree
+0.586$\pm$0.011 and forest 0.657$\pm$0.011 macro-F1
+(\texttt{reports/metrics\_cv.json}); grouping keeps identical rows in the same
+fold. The duplicate leakage inflates
 accuracy but barely changes macro-F1, because the duplicated rows are
 mostly benign and the rare attack classes have almost no duplicates. For
 the blind test we still train on all the data, in case the hidden set

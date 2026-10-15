@@ -129,7 +129,7 @@ def prepare_features(df, with_ratios=False):
     return df, df.columns.tolist()
 
 
-def jitter_minority(df, y, target=300, noise=0.01, seed=0):
+def jitter_minority(df, y, target=4000, noise=0.01, seed=0):
     """Top up rare classes with Gaussian-jittered copies (1% of feature
     std). No new dependency. MUST be applied inside CV folds / before the
     final fit, never before splitting (that would leak)."""

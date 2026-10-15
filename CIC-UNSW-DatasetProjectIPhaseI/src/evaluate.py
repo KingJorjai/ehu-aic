@@ -2,6 +2,7 @@ import json
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import pandas as pd
 from sklearn.metrics import (
     accuracy_score,
     confusion_matrix,
@@ -10,12 +11,13 @@ from sklearn.metrics import (
     recall_score,
 )
 from sklearn.model_selection import cross_val_predict
-from sklearn.model_selection import StratifiedKFold
+from sklearn.model_selection import StratifiedKFold, StratifiedGroupKFold
 import numpy as np
 
 
-def evaluate_cv(pipe, X, y, cv=3):
-    pred = cross_val_predict(pipe, X, y, cv=cv)
+def evaluate_cv(pipe, X, y, cv=5, seed=0):
+    splitter = StratifiedKFold(n_splits=cv, shuffle=True, random_state=seed)
+    pred = cross_val_predict(pipe, X, y, cv=splitter)
     metrics = {
         "accuracy": float(accuracy_score(y, pred)),
         "precision_macro": float(precision_score(y, pred, average="macro", zero_division=0)),
@@ -79,3 +81,28 @@ def save_confusion_matrix(cm, labels, path, title):
 def save_metrics(metrics, path):
     with open(path, "w") as f:
         json.dump(metrics, f, indent=2)
+
+
+def row_groups(df):
+    """Group id per row by exact feature-vector signature, so identical rows
+    never fall in different folds (avoids duplicate leakage)."""
+    return np.asarray(pd.util.hash_pandas_object(df, index=False))
+
+
+def evaluate_cv_grouped(build_pipe, X, y, cv=5, seed=0, aug=None):
+    """Honest k-fold CV with StratifiedGroupKFold using duplicate signature as
+    group. Returns per-fold macro-F1 (mean/std in the caller)."""
+    from preprocess import jitter_minority
+    from sklearn.metrics import f1_score
+
+    groups = row_groups(X)
+    splitter = StratifiedGroupKFold(n_splits=cv, shuffle=True, random_state=seed)
+    scores = []
+    for tri, tei in splitter.split(X, y, groups):
+        Xtr, ytr = X.iloc[tri], y.iloc[tri]
+        if aug == "jitter":
+            Xtr, ytr = jitter_minority(Xtr.reset_index(drop=True), ytr.reset_index(drop=True), seed=seed)
+        pipe = build_pipe()
+        pipe.fit(Xtr, ytr)
+        scores.append(float(f1_score(y.iloc[tei], pipe.predict(X.iloc[tei]), average="macro", zero_division=0)))
+    return np.array(scores)

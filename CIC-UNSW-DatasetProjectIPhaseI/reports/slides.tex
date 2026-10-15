@@ -4,6 +4,8 @@
 \usepackage{lmodern}
 \usepackage{booktabs}
 \usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning}
 \usefonttheme{professionalfonts}
 
 \definecolor{ehu}{HTML}{1B3A5B}
@@ -13,11 +15,10 @@
 \setbeamercolor{title separator}{fg=ehuaccent}
 \setbeamercolor{progress bar}{fg=ehuaccent, bg=ehu!30}
 \setbeamercolor{alerted text}{fg=ehuaccent}
-\setbeamertemplate{itemize item}{\textbullet}
 \setbeamertemplate{caption}{\raggedright\insertcaption\par}
 
 \title{Network-Attack Detection on CIC-UNSW-NB15}
-\subtitle{Project I --- Phase I}
+\subtitle{Project I, Phase I}
 \author{Jorge Ar\'evalo \and Jon Gonz\'alez}
 \institute{Artificial Intelligence in Cybersecurity \\ Faculty of Computer Science, UPV/EHU}
 \date{19 October 2026}
@@ -25,21 +26,20 @@
   \includegraphics[height=0.8cm]{ehu.pdf}\hspace{3.4cm}%
   \includegraphics[height=0.8cm]{informatika.pdf}}
 
-\setbeamertemplate{frame footer}{\tiny AI in Cybersecurity --- Project I, Phase I \hfill \insertshortauthor}
+\setbeamertemplate{frame footer}{\tiny AI in Cybersecurity, Project I, Phase I \hfill \insertshortauthor}
 
 \begin{document}
 
 \maketitle
 
-\begin{frame}{Problem and data}
+\begin{frame}{The problem}
   \begin{itemize}
-    \item Checking packets by hand does not scale, so we work with \alert{flow metadata} (76 numeric features per flow).
-    \item Dataset: 403{,}124 flows of CIC UNSW-NB15, 10 classes, \alert{80\% benign}.
-    \item The file is class-ordered: the first 300k rows are all benign, so we always sample in a stratified way.
+    \item Checking packets by hand does not scale, so we use flow metadata (76 numeric features per flow).
+    \item 403{,}124 flows of CIC UNSW-NB15, 10 classes, 80\% benign.
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Classes are highly unbalanced}
+\begin{frame}{Classes are very unbalanced}
   \begin{columns}[T]
     \begin{column}{0.56\textwidth}
       \includegraphics[width=\linewidth]{figs/class_balance.png}
@@ -48,94 +48,111 @@
       \small
       \begin{itemize}
         \item Benign: 322{,}499 flows.
-        \item Analysis 346, Backdoor 407, Worms 221.
-        \item These rare classes set the ceiling of macro-F1.
+        \item Rare: Worms 221, Analysis 346, Backdoor 407.
+        \item The rare classes cap the macro-F1.
       \end{itemize}
     \end{column}
   \end{columns}
 \end{frame}
 
-\begin{frame}{Preprocessing and pipeline}
-  \begin{itemize}
-    \item Drop 9 constant columns and 3 exact-duplicate columns.
-    \item Clip heavy tails at the 99.9th percentile (IQR rule): real traffic, not deleted.
-    \item Add three IAT-variability ratios inside the pipeline.
-    \item One scikit-learn \texttt{Pipeline} per model: \textbf{impute $\rightarrow$ scale $\rightarrow$ classify}, saved with \texttt{joblib}.
-  \end{itemize}
-  \vfill
+\begin{frame}{Pipeline}
   \centering
-  \small raw CSV $\rightarrow$ \; ratios $\rightarrow$ median impute $\rightarrow$ StandardScaler $\rightarrow$ classifier $\rightarrow$ label CSV
+  \begin{tikzpicture}[node distance=5mm, every node/.style={font=\scriptsize},
+      box/.style={draw=ehu, rounded corners, fill=ehu!7, inner sep=3.5pt}]
+    \node[box] (a) {CSV};
+    \node[box, right=of a] (b) {+ratios};
+    \node[box, right=of b] (c) {impute};
+    \node[box, right=of c] (d) {scale};
+    \node[box, right=of d] (e) {model};
+    \node[box, right=of e] (f) {labels};
+    \foreach \x/\y in {a/b,b/c,c/d,d/e,e/f}
+      \draw[-{Latex[length=1.6mm]}, ehuaccent] (\x) -- (\y);
+  \end{tikzpicture}
+  \vfill
+  \begin{itemize}
+    \item Drop 9 constant and 3 duplicate columns; clip heavy tails at the 99.9th percentile (rows are kept).
+    \item One scikit-learn Pipeline per model, saved with joblib.
+  \end{itemize}
 \end{frame}
 
 \begin{frame}{Models: one simple, one complex}
   \begin{itemize}
-    \item \textbf{Simple:} decision tree (\texttt{max\_depth}=20).
-    \item \textbf{Complex:} balanced random forest (200 trees, depth 30, leaf 4, \texttt{max\_features}=0.3) with in-fold jitter.
+    \item \textbf{Simple:} decision tree (depth 20).
+    \item \textbf{Complex:} balanced random forest (200 trees, depth 30, leaf 4, \texttt{max\_features} 0.3) with in-fold jitter.
     \item \textbf{Course reference:} multilayer perceptron (100, 50).
-    \item Imbalance handled with stratified sampling, in-fold jitter and class weights.
-    \item We also tried boosting, voting and stacking; none beat the forest.
+    \item Boosting, voting and stacking were tried; none beat the forest.
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Evaluation protocol}
-  \begin{itemize}
-    \item Screening with 3-fold cross-validation on a stratified 15k sample.
-    \item \alert{Found 125{,}861 exact duplicate rows (31\%)}: a random split puts 36\% of the test rows in train exactly.
-    \item Honest protocol: remove duplicates first (277{,}263 unique rows) $+$ 80/20 holdout.
-    \item Duplicate leakage inflates \emph{accuracy}, but barely changes macro-F1.
-    \item Final models refit on all the data for the blind test.
-  \end{itemize}
-\end{frame}
-
-\begin{frame}{Results}
-  \begin{center}
-    \includegraphics[width=0.86\linewidth]{figs/slide_results.png}
-  \end{center}
-  \vspace{-2mm}
-  \centering \small Random forest is best: \textbf{0.638} macro-F1 honest, \textbf{0.668} refit on all data.
-\end{frame}
-
-\begin{frame}{Where the errors are}
+\begin{frame}{Why 5-fold cross-validation}
   \begin{columns}[T]
     \begin{column}{0.58\textwidth}
-      \includegraphics[width=\linewidth]{figs/cm_rf_holdout.png}
+      \includegraphics[width=\linewidth]{figs/k_sweep.png}
     \end{column}
     \begin{column}{0.40\textwidth}
       \small
       \begin{itemize}
-        \item Large families (Exploits, Fuzzers) are detected well.
-        \item Shellcode (0.38), Analysis (0.47), DoS (0.48) stay low.
-        \item Honest limit of the data, not a model bug.
+        \item More folds: more reliable estimate, more time.
+        \item K=5 is the elbow; 10 folds double the time for about +0.004 macro-F1.
+        \item Folds are grouped by exact row, so duplicates do not leak.
       \end{itemize}
     \end{column}
   \end{columns}
 \end{frame}
 
-\begin{frame}[fragile]{Blind-test readiness}
-  \begin{itemize}
-    \item \texttt{predict.py} maps a feature CSV to a one-column label CSV:
-  \end{itemize}
-  \begin{center}
-    \texttt{src/predict.py -{}-model models/rf\_full.pkl}\\
-    \texttt{\hspace{2.6em}-{}-input hidden.csv -{}-output pred.csv}
-  \end{center}
-  \begin{itemize}
-    \item Validated on 500 flows: format \texttt{Label}, range 0--9, under 3 seconds.
-  \end{itemize}
+\begin{frame}{Results}
+  \centering
+  \includegraphics[width=0.82\linewidth]{figs/slide_results.png}
 \end{frame}
 
-\begin{frame}{Conclusions}
+\begin{frame}{Recall by attack class}
+  \begin{columns}[T]
+    \begin{column}{0.62\textwidth}
+      \includegraphics[width=\linewidth]{figs/per_class_recall.png}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \small
+      \begin{itemize}
+        \item Large families are detected well.
+        \item DoS, Shellcode and Worms stay below 0.5.
+        \item They are confused with other families, not with benign.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Is the detector useful?}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+      \includegraphics[width=\linewidth]{figs/detector_summary.png}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \small
+      \begin{itemize}
+        \item As a filter: 2.8\% false alarms and 0.3\% missed attacks.
+        \item Attack type is unreliable for the rare classes.
+        \item Use with human review, not on its own.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Blind test}
   \begin{itemize}
-    \item A balanced, tuned random forest is our best model ($0.67$ macro-F1 refit on all data).
-    \item As a detector: $2.8\%$ false alarms and $0.3\%$ attacks missed (honest holdout) --- usable as triage.
-    \item Attack type is unreliable for DoS, Shellcode and Worms (recall $0.33$--$0.45$).
-    \item Duplicates inflate accuracy, not macro-F1: we report both honestly.
-    \item Needs human review, not autonomous; more rare-class data is the next step.
+    \item \texttt{predict.py} turns a feature CSV into a one-column \texttt{Label} CSV.
+  \end{itemize}
+  \begin{center}
+    \ttfamily\small
+    src/predict.py --model models/rf\_full.pkl\\
+    \hspace{2.6em}--input hidden.csv --output pred.csv
+  \end{center}
+  \begin{itemize}
+    \item Checked on 500 flows: correct format, labels 0 to 9, under 3 seconds.
   \end{itemize}
 \end{frame}
 
 \begin{frame}[standout]
-  Thank you --- questions?
+  Thank you. Questions?
 \end{frame}
 
 \end{document}
