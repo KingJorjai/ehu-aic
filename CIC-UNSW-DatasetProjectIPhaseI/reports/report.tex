@@ -196,6 +196,14 @@ time for about $+0.004$ macro-F1 (numbers in
 are built with \texttt{StratifiedGroupKFold} using the exact-row signature as
 the group, so the same flow never appears in training and validation at once.
 
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.6\linewidth]{figs/k_sweep.png}
+\caption{Choosing K: macro-F1 (mean $\pm$ std) and training time versus the
+number of folds. K=5 is the elbow.}
+\label{fig:k}
+\end{figure}
+
 \begin{table}[h]
 \centering
 \caption{5-fold cross-validation on the stratified 15k sample.}
@@ -229,6 +237,14 @@ Figure~\ref{fig:cm} shows that all models find the large attack groups
 only about a dozen samples each. That is an honest limit of the data, not a
 bug in the models. A depth-3 tree plot (\texttt{figs/tree\_depth3.png}) is
 included to show how the tree decides.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.62\linewidth]{figs/per_class_recall.png}
+\caption{Recall by class for the tuned forest (honest holdout). The rare
+classes stay below 0.5.}
+\label{fig:recall}
+\end{figure}
 
 For the blind test, \texttt{predict.py} loads either pipeline and writes a
 one-column \texttt{Label} CSV:
@@ -279,9 +295,11 @@ hidden units, 300 iterations without early stopping) raised its honest
 macro-F1 from 0.507 to 0.536, but it still trails the forest and costs far
 more to train, so we keep the lighter (100, 50) reference.
 
-\textbf{Is the model useful in practice?} On the honest holdout the forest
+\subsection*{Is the model useful in practice?}
+On the honest holdout the forest
 flags 2.8\% of benign flows as attacks (false alarms) and lets only 0.3\% of
-attacks slip through as benign, so as a \emph{detector} it is usable as a
+attacks slip through as benign (Figure~\ref{fig:detector}), so as a
+\emph{detector} it is usable as a
 first-pass filter. Its weakness is the attack type: recall is low for DoS
 (0.40), Shellcode (0.33), Worms (0.45), Backdoor (0.58) and Reconnaissance
 (0.63), which are frequently confused with other families, so the predicted
@@ -290,6 +308,14 @@ in our sample, so even a small false-alarm rate yields many alerts per real
 attack; we therefore see the model as a triage aid that needs human review
 and per-class thresholds, not an autonomous detector. More rare-class data
 or features specific to these families are the natural next step.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.6\linewidth]{figs/detector_summary.png}
+\caption{Detector errors on the honest holdout: false-alarm rate over benign
+flows and missed-attack rate.}
+\label{fig:detector}
+\end{figure}
 
 \section{AI tools reflection}
 We used a coding assistant for routine code (pipeline structure, plotting

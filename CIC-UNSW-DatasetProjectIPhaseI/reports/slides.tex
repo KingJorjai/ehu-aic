@@ -36,6 +36,7 @@
   \begin{itemize}
     \item Checking packets by hand does not scale, so we use flow metadata (76 numeric features per flow).
     \item 403{,}124 flows of CIC UNSW-NB15, 10 classes, 80\% benign.
+    \item We deliver a \textbf{simple} model and a \textbf{complex} model.
   \end{itemize}
 \end{frame}
 
@@ -49,7 +50,25 @@
       \begin{itemize}
         \item Benign: 322{,}499 flows.
         \item Rare: Worms 221, Analysis 346, Backdoor 407.
-        \item The rare classes cap the macro-F1.
+        \item \alert{Decision:} use macro-F1. Always-benign already scores 0.80 accuracy, so accuracy lies.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Preprocessing decisions}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \includegraphics[width=\linewidth]{figs/boxplot_flowbytes.png}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \small
+      \begin{itemize}
+        \item Dropped 9 constant and 3 duplicate columns (no signal).
+        \item \alert{Clip} heavy tails at the 99.9th percentile; we keep the rows (real traffic).
+        \item Keep a median imputer although there are 0 missing values (blind-test safety).
+        \item No one-hot: the 76 features are already numeric.
+        \item StandardScaler beats RobustScaler for the MLP.
       \end{itemize}
     \end{column}
   \end{columns}
@@ -70,31 +89,31 @@
   \end{tikzpicture}
   \vfill
   \begin{itemize}
-    \item Drop 9 constant and 3 duplicate columns; clip heavy tails at the 99.9th percentile (rows are kept).
-    \item One scikit-learn Pipeline per model, saved with joblib.
+    \item One scikit-learn Pipeline per model (impute, scale, classify), saved with joblib, so the blind test gets the same treatment as training.
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Models: one simple, one complex}
+\begin{frame}{Model decisions}
   \begin{itemize}
-    \item \textbf{Simple:} decision tree (depth 20).
+    \item \textbf{Simple:} decision tree (depth 20). No scaling needed; easy to explain.
     \item \textbf{Complex:} balanced random forest (200 trees, depth 30, leaf 4, \texttt{max\_features} 0.3) with in-fold jitter.
     \item \textbf{Course reference:} multilayer perceptron (100, 50).
-    \item Boosting, voting and stacking were tried; none beat the forest.
+    \item Alternatives discarded \emph{with numbers}: KNN (0.33 macro-F1, slow per flow), SVM (kernel too large), gradient boosting, voting and stacking (none beat the forest), per-class thresholds (+0.003).
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Why 5-fold cross-validation}
+\begin{frame}{Evaluation decisions}
   \begin{columns}[T]
-    \begin{column}{0.58\textwidth}
+    \begin{column}{0.54\textwidth}
       \includegraphics[width=\linewidth]{figs/k_sweep.png}
     \end{column}
-    \begin{column}{0.40\textwidth}
+    \begin{column}{0.44\textwidth}
       \small
       \begin{itemize}
-        \item More folds: more reliable estimate, more time.
-        \item K=5 is the elbow; 10 folds double the time for about +0.004 macro-F1.
-        \item Folds are grouped by exact row, so duplicates do not leak.
+        \item Always sample \alert{stratified}: the file is class-ordered.
+        \item 5-fold cross-validation: K=5 is the elbow (10 folds double the time for +0.004).
+        \item Folds grouped by exact row: no duplicate leakage (125{,}861 duplicates found).
+        \item Honest deduplicated holdout, then refit on all data for the blind test.
       \end{itemize}
     \end{column}
   \end{columns}
@@ -137,6 +156,23 @@
   \end{columns}
 \end{frame}
 
+\begin{frame}{What we learned}
+  \small
+  \begin{tabular}{@{}p{0.42\textwidth}p{0.5\textwidth}@{}}
+    \toprule
+    Decision & Evidence \\
+    \midrule
+    Macro-F1, not accuracy & always-benign scores 0.80 \\
+    Always stratify & file is class-ordered \\
+    Clip, do not delete & real traffic; tree is flat \\
+    Measure the scaler & Standard wins on the MLP \\
+    Jitter inside folds & avoids leakage \\
+    Group folds by row & 31\% duplicate rows \\
+    Simple can be enough & forest only modestly better \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
 \begin{frame}[fragile]{Blind test}
   \begin{itemize}
     \item \texttt{predict.py} turns a feature CSV into a one-column \texttt{Label} CSV.
@@ -153,6 +189,51 @@
 
 \begin{frame}[standout]
   Thank you. Questions?
+\end{frame}
+
+\appendix
+
+\begin{frame}{Backup: preprocessing details}
+  \small
+  \begin{itemize}
+    \item Clip sweep (none, 99, 99.5, 99.9, 99.99): tree flat at 0.419--0.420; MLP in a narrow 0.401--0.431 band; rare-class recall never erased.
+    \item Standard vs Robust scaler (MLP): 0.906 vs 0.900 accuracy; tree identical either way.
+    \item We drop exactly 9 constant columns and 3 exact-duplicate columns (correlation 1.0).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Backup: alternatives tried}
+  \small
+  \begin{tabular}{@{}lr@{}}
+    \toprule
+    Alternative & macro-F1 (honest) \\
+    \midrule
+    KNN ($k=5$) & 0.33 \\
+    Extra trees & 0.62 \\
+    Gradient boosting & 0.63 \\
+    Voting (RF + ET + HGB) & 0.64 \\
+    Stacking (RF + ET + HGB, logreg meta) & 0.61 \\
+    \midrule
+    Tuned random forest (kept) & 0.64 \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{Backup: MLP budget}
+  \small
+  \begin{itemize}
+    \item Early stopping hurt; more iterations without it raised the MLP from 0.507 to 0.536 honest macro-F1.
+    \item Still below the forest and far more expensive, so we keep the lighter (100, 50) reference.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Backup: data quality}
+  \small
+  \begin{itemize}
+    \item 125{,}861 exact duplicate rows (31\%); a random split puts 36\% of the test in training.
+    \item Duplicates are mostly benign, so leakage inflates accuracy but barely changes macro-F1.
+    \item K=5 leakage check: plain 0.661, grouped 0.656, deduplicated 0.630.
+  \end{itemize}
 \end{frame}
 
 \end{document}
