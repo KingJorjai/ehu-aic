@@ -127,10 +127,10 @@
 \begin{frame}{Conclusions}
   \begin{itemize}
     \item A balanced, tuned random forest is our best model ($0.67$ macro-F1 refit on all data).
-    \item We also tried stacking, boosting and voting ensembles; none beat the forest.
-    \item Duplicates in the file inflate accuracy, not macro-F1: we report both honestly.
-    \item The rare classes (Analysis, Backdoor, Worms) remain the main limitation.
-    \item Next steps: a longer MLP budget and more rare-class samples.
+    \item As a detector: $2.8\%$ false alarms and $0.3\%$ attacks missed (honest holdout) --- usable as triage.
+    \item Attack type is unreliable for DoS, Shellcode and Worms (recall $0.33$--$0.45$).
+    \item Duplicates inflate accuracy, not macro-F1: we report both honestly.
+    \item Needs human review, not autonomous; more rare-class data is the next step.
   \end{itemize}
 \end{frame}
 

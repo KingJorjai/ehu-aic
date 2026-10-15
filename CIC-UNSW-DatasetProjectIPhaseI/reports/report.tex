@@ -268,8 +268,22 @@ predictions was also marginal ($+0.003$), so we keep the plain forest. The
 main problem is still the rare classes: Analysis, Backdoor and Worms have a
 few hundred samples each and no duplicates, so their recall stays low and
 bounds macro-F1. Our honest protocol shows that the exact duplicates in the
-file inflate accuracy but not macro-F1. A longer MLP training budget remains
-as future work.
+file inflate accuracy but not macro-F1. Giving the MLP more budget (200, 100
+hidden units, 300 iterations without early stopping) raised its honest
+macro-F1 from 0.507 to 0.536, but it still trails the forest and costs far
+more to train, so we keep the lighter (100, 50) reference.
+
+\textbf{Is the model useful in practice?} On the honest holdout the forest
+flags 2.8\% of benign flows as attacks (false alarms) and lets only 0.3\% of
+attacks slip through as benign, so as a \emph{detector} it is usable as a
+first-pass filter. Its weakness is the attack type: recall is low for DoS
+(0.40), Shellcode (0.33), Worms (0.45), Backdoor (0.58) and Reconnaissance
+(0.63), which are frequently confused with other families, so the predicted
+class is unreliable for these. In a real network attacks are far rarer than
+in our sample, so even a small false-alarm rate yields many alerts per real
+attack; we therefore see the model as a triage aid that needs human review
+and per-class thresholds, not an autonomous detector. More rare-class data
+or features specific to these families are the natural next step.
 
 \section{AI tools reflection}
 We used a coding assistant for routine code (pipeline structure, plotting
