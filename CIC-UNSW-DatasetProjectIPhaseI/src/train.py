@@ -223,7 +223,7 @@ def run_holdout(seed, max_iter, jitter_target=4000):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Train NIDS models (tree, RF, MLP, ensemble).")
+    parser = argparse.ArgumentParser(description="Train NIDS models (tree, RF, MLP).")
     parser.add_argument("--preset", choices=["s", "m", "h", "l"], default="m",
                         help="s=seconds (tree, 4k, cv2); m=official (15k, cv3, all); "
                              "h=honest dedup 80/20 holdout; l=full refit on all data + holdout")

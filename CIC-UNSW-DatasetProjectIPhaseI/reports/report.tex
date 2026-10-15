@@ -15,16 +15,16 @@
 \maketitle
 
 \begin{abstract}
-We build supervised models that detect network attacks from flow metadata,
-using a 403\,124-flow subset of the CIC UNSW-NB15 dataset. We start from a
-decision tree and a multilayer perceptron, then add a balanced random forest.
-We also tried gradient boosting and an ensemble, but neither beat the forest.
-On an honest holdout (exact-duplicate rows removed, 80/20 split) the tree gets
-0.905/0.579 accuracy/macro-F1, the MLP 0.905/0.507 and the tuned forest
-0.910/0.638; refit on all the data the forest reaches 0.936/0.668. Accuracy
-looks high only because 80\% of the traffic is benign, so we use macro-F1 as
-our main metric. A command-line tool turns a feature CSV into a label CSV for
-the blind test.
+We deliver two network-attack detection models on a 403\,124-flow subset of
+the CIC UNSW-NB15 dataset: a simple decision tree and a complex, balanced
+random forest, with a multilayer perceptron as a course reference. On an
+honest holdout (exact-duplicate rows removed, 80/20 split) the tree gets
+0.905/0.579 accuracy/macro-F1, the MLP 0.905/0.507 and the forest 0.910/0.638;
+refit on all the data the forest reaches 0.936/0.668. We also tried gradient
+boosting, voting and stacking, but none beat the forest. Accuracy looks high
+only because 80\% of the traffic is benign, so we use macro-F1 as our main
+metric. A command-line tool turns a feature CSV into a label CSV for the
+blind test.
 \end{abstract}
 
 \section{Introduction and problem description}
@@ -159,14 +159,19 @@ so it was never an option at this scale. Logistic regression and gradient
 boosting were not taught in this course, so we do not use them at all.
 
 \section{ML models, evaluation metrics, and hyper-parameter tuning}
-Model 1 (baseline) is a \texttt{DecisionTreeClassifier}. It handles the
-ten classes directly, needs no scaling, and its complexity control is the
-\texttt{max\_depth} parameter studied in class. We try depths 5, 10 and 20.
-Model 2 (advanced) is an \texttt{MLPClassifier} with hidden layers (100,)
-versus (100, 50) and \texttt{max\_iter}=300. Unlike the tree, the MLP needs
-scaled inputs. Both models train on the same stratified 15\,000-flow
-sample (12,000 benign down to 8 Worms; full split in Table 1) with 3-fold
-\texttt{cross\_val\_predict}.
+We deliver a simple model and a complex model.
+
+\textbf{Simple model:} a \texttt{DecisionTreeClassifier}. It handles the ten
+classes directly, needs no scaling, and its complexity control is the
+\texttt{max\_depth} parameter studied in class; we use depth 20.
+
+\textbf{Complex model:} a balanced \texttt{RandomForestClassifier} (200
+trees, depth 30, leaf 4, \texttt{max\_features}=0.3,
+\texttt{class\_weight="balanced\_subsample"}), trained with in-fold jitter
+augmentation of the rare classes. As a course reference we also fit an
+\texttt{MLPClassifier} (hidden layers (100,) versus (100, 50),
+\texttt{max\_iter}=300). All three are screened on the same stratified
+15\,000-flow sample with 3-fold \texttt{cross\_val\_predict}.
 
 A plain accuracy score is not enough here: predicting always benign already
 gives 0.80. Our main metric is macro-F1, which punishes models that ignore
@@ -177,19 +182,17 @@ confusion matrices show errors per class.
 
 \section{Experiments and performance results}
 Table~\ref{tab:results} shows the 3-fold results (full numbers in
-\texttt{reports/metrics.json}). Depth 20 is the best single tree: 0.903
-accuracy and 0.426 macro-F1, with jitter augmentation of the rare classes
-applied inside each validation fold (augmenting before splitting would
-leak). Depth 12 is close (0.916/0.417) with higher accuracy but lower
-macro-F1. The MLPs are close: (100,) gets 0.906/0.389 and
-(100, 50) gets 0.908/0.417. Outside the course syllabus we also tried a
-balanced forest (200 trees, depth 30, leaf 4, max\_features 0.3,
-\texttt{balanced\_subsample}, plus jitter), tuned gradient boosting and a
-soft-voting ensemble; the forest wins. The 15k sample is too small to rank
-these variants, because its rare classes have single digits (Worms appears 8
-times), so we select the final model on the larger honest holdout. The saved
-files are the depth-20 tree (\texttt{models/tree.pkl}), the (100, 50) MLP
-(\texttt{models/mlp.pkl}) and the tuned forest (\texttt{models/rf.pkl}).
+\texttt{reports/metrics.json}). The simple tree is best at depth 20
+(0.903/0.426), with jitter augmentation of the rare classes applied inside
+each validation fold (augmenting before splitting would leak); depth 12 is
+close (0.916/0.417). The course reference MLP gives 0.906/0.389 (100,) and
+0.908/0.417 (100, 50). Our complex forest reaches the best macro-F1 on this
+sample. Outside the course syllabus we also tried tuned gradient boosting, a
+soft-voting ensemble, extra trees and stacking; none beat the forest. The 15k
+sample is too small to rank these variants, because its rare classes have
+single digits (Worms appears 8 times), so we select the final model on the
+larger honest holdout. The saved files are the tree (\texttt{models/tree.pkl}),
+the MLP (\texttt{models/mlp.pkl}) and the forest (\texttt{models/rf.pkl}).
 
 \begin{table}[h]
 \centering
