@@ -95,7 +95,7 @@
 
 \begin{frame}{Model decisions}
   \begin{itemize}
-    \item \textbf{Simple:} decision tree (depth 20). No scaling needed; easy to explain.
+    \item \textbf{Simple:} decision tree (depth 19). No scaling needed; easy to explain.
     \item \textbf{Complex:} balanced random forest (200 trees, depth 30, leaf 4, \texttt{max\_features} 0.3) with in-fold jitter.
     \item \textbf{Course reference:} multilayer perceptron (100, 50).
     \item Alternatives discarded \emph{with numbers}: KNN (0.33 macro-F1, slow per flow), SVM (kernel too large), gradient boosting, voting and stacking (none beat the forest), per-class thresholds (+0.003).
@@ -113,7 +113,7 @@
         \item Always sample \alert{stratified}: the file is class-ordered.
         \item 5-fold cross-validation: K=5 is the elbow (10 folds double the time for +0.004).
         \item Folds grouped by exact row: no duplicate leakage (125{,}861 duplicates found).
-        \item Honest deduplicated holdout, then refit on all data for the blind test.
+        \item Final models trained on the whole dataset (90/10 split).
       \end{itemize}
     \end{column}
   \end{columns}

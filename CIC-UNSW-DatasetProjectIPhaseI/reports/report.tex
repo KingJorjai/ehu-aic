@@ -20,11 +20,11 @@ the CIC UNSW-NB15 dataset: a simple decision tree and a complex, balanced
 random forest, with a multilayer perceptron as a course reference. On an
 honest holdout (exact-duplicate rows removed, 80/20 split) the tree gets
 0.905/0.579 accuracy/macro-F1, the MLP 0.905/0.507 and the forest 0.910/0.638;
-refit on all the data the forest reaches 0.936/0.668. We also tried gradient
+on the whole dataset (90/10 split) the forest reaches 0.936/0.668. We also
+tried gradient
 boosting, voting and stacking, but none beat the forest. Accuracy looks high
 only because 80\% of the traffic is benign, so we use macro-F1 as our main
-metric. A command-line tool turns a feature CSV into a label CSV for the
-blind test.
+metric.
 \end{abstract}
 
 \section{Introduction and problem description}
@@ -44,8 +44,8 @@ the results. All code is in \texttt{src/} next to the dataset:
 \texttt{source ../.venv/bin/activate} (scikit-learn 1.9.1).
 
 \section{Exploratory data analysis}
-Each row of the data is one network flow with 76 numeric features, in the
-style of CICFlowMeter. Labels are in a separate file. There are ten
+Each row of the data is one network flow with 76 numeric features. Labels
+are in a separate file. There are ten
 classes, shown in Table~\ref{tab:classes} with the descriptions from
 \texttt{Readme.txt}. Figure~\ref{fig:balance} shows the classes on a log
 scale: 80\% of the traffic is benign, while Analysis (346 flows) and Worms
@@ -86,7 +86,7 @@ Three facts from this first look shape all later choices. First, the file
 is ordered: the first 300\,000 rows are 100\% benign and all attacks are
 in the last 103\,124 rows (we counted labels in blocks of 50\,000). So
 taking the first rows would drop every attack, and we always use
-stratified sampling (\texttt{StratifiedShuffleSplit}, seed 0). Second, all
+stratified sampling (\texttt{StratifiedShuffleSplit}). Second, all
 columns are numeric and a full scan shows zero missing and zero infinite
 values. There are no missing values to fill in and no text to convert
 to numbers. Third, the scales are very different: flags go
@@ -124,7 +124,7 @@ attack overlap in every pair.}
 Each model is one scikit-learn \texttt{Pipeline}: imputer $\rightarrow$
 scaler $\rightarrow$ classifier, inside a \texttt{ColumnTransformer}. We
 keep a median imputer even with 0 missing values, only as protection for
-the blind test set. A full \texttt{nunique} scan finds nine constant
+future data. A full \texttt{nunique} scan finds nine constant
 columns, which we drop (Bwd PSH Flags, Fwd/Bwd URG Flags, URG/CWR/ECE Flag
  Count, Fwd Bytes/Packet/Bulk Avg). Using the IQR rule,
 \texttt{Flow Duration}, \texttt{Flow Bytes/s}, \texttt{Flow Packets/s} and
@@ -155,23 +155,28 @@ exact protocol (15k sample, 3-fold CV), scores only 0.890 accuracy and
 needing the whole training set on every prediction: its cost per flow grows
 with $n$, against constant time for our models. RBF-SVM needs a
 $403\mathrm{k}\times403\mathrm{k}$ kernel matrix that cannot fit in memory,
-so it was never an option at this scale. Logistic regression and gradient
-boosting were not taught in this course, so we do not use them at all.
+so it was never an option at this scale.
 
 \section{ML models, evaluation metrics, and hyper-parameter tuning}
 We deliver a simple model and a complex model.
 
 \textbf{Simple model:} a \texttt{DecisionTreeClassifier}. It handles the ten
 classes directly, needs no scaling, and its complexity control is the
-\texttt{max\_depth} parameter studied in class; we use depth 20.
+\texttt{max\_depth} parameter studied in class; the final model uses depth 19.
 
 \textbf{Complex model:} a balanced \texttt{RandomForestClassifier} (200
 trees, depth 30, leaf 4, \texttt{max\_features}=0.3,
 \texttt{class\_weight="balanced\_subsample"}), trained with in-fold jitter
 augmentation of the rare classes. As a course reference we also fit an
 \texttt{MLPClassifier} (hidden layers (100,) versus (100, 50),
-\texttt{max\_iter}=300). All three are screened on the same stratified
-15\,000-flow sample with 5-fold \texttt{cross\_val\_predict}.
+\texttt{max\_iter}=300).
+
+The tree depth and the forest depth and leaf size were chosen on the whole
+dataset. We then work in two stages: a quick screening on a stratified
+15\,000-flow sample (Table~\ref{tab:results}) shows how each model family
+behaves, and the final models are trained on the whole dataset with a
+stratified 90/10 split (train 90\%, held-out 10\%). We did not run k-fold
+cross-validation on the full dataset because of its cost.
 
 A plain accuracy score is not enough here: predicting always benign already
 gives 0.80. Our main metric is macro-F1, which punishes models that ignore
@@ -268,20 +273,37 @@ forest 0.910/0.638 (numbers in
 fold. The duplicate leakage inflates
 accuracy but barely changes macro-F1, because the duplicated rows are
 mostly benign and the rare attack classes have almost no duplicates. For
-the blind test we still train on all the data, in case the hidden set
-shares the same duplicates.
+the blind test we train on the whole dataset (90/10 split), in case the hidden
+set shares the same duplicates.
 
-Refitting the winners on all 403k flows (90/10 stratified holdout) lifts
-every metric: tree 0.933/0.589, tuned forest 0.936/0.668 and MLP
-0.932/0.541 (full numbers in
-\texttt{metrics\_full.json}). The rare classes finally have support
-(221 Worms instead of 8), which explains most of the macro-F1 gain. These
-refits (\texttt{models/*\_full.pkl}) are our blind-test candidates, with the
-forest first.
+Final models (whole dataset). Training the three models on the whole dataset
+with a stratified 90/10 split (train 90\%) gives tree 0.933/0.589, tuned
+forest 0.936/0.668 and MLP 0.932/0.541 on the held-out 10\%
+(\texttt{metrics\_full.json}). The rare classes finally have support (221
+Worms instead of 8), which explains most of the macro-F1 gain. The models
+saved from this stage (\texttt{models/*\_full.pkl}) are our blind-test
+candidates, with the forest first.
+
+\begin{table}[h]
+\centering
+\caption{Evaluation stages (macro-F1). Screening and the honest estimates use
+the 15k / deduplicated data; the final models use the whole dataset.}
+\label{tab:summary}
+\begin{tabular}{llcc}
+\toprule
+Stage & Data & Model & macro-F1 \\
+\midrule
+Screening & 15k, 5-fold & tree / forest / MLP & 0.394 / 0.442 / 0.410 \\
+Honest holdout & dedup 80/20 & tree / forest / MLP & 0.579 / 0.638 / 0.507 \\
+Grouped CV & whole, 5-fold & tree / forest & 0.586 / 0.657 \\
+Final & whole, 90/10 & tree / forest / MLP & 0.589 / 0.668 / 0.541 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Conclusions}
 The tuned, balanced random forest is our best model: 0.638 macro-F1 on the
-honest holdout and 0.668 when refit on all the data, against 0.579 for the
+honest holdout and 0.668 on the whole dataset (90/10 split), against 0.579 for the
 single decision tree. We tried several alternatives and none beat the forest
 on the honest holdout: gradient boosting (0.630), a soft-voting ensemble
 (0.640), extra trees (0.616) and stacking four base models with a logistic
