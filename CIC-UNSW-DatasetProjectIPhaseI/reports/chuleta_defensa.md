@@ -12,12 +12,12 @@ Formato: **SAY** (inglés) / **ES** (qué decir, en corto) / **DATOS** / **Q?**.
 - Q? "Why flows?" → "Per-flow behaviour is enough and cheap; packets can't be reviewed by hand."
 
 ## 3. Classes are very unbalanced
-- SAY: "Benign is 322k flows; Worms only 221. So we use macro-F1: always-benign already scores 0.80 accuracy."
+- SAY: "Benign is 322k flows; Worms only 221. So we use macro-F1: always-benign already scores 0.80 accuracy, so accuracy is misleading."
 - DATOS: benign 322.499 · Worms 221 · Analysis 346 · Backdoor 407.
 - Q? "Why macro-F1?" → "It punishes ignoring the small attack classes."
 
 ## 4. Preprocessing decisions
-- SAY: "We dropped 9 constant and 3 duplicate columns, clipped heavy tails at p99.9 (keeping rows, it's real traffic), kept a median imputer for blind-test safety, and StandardScaler beat Robust."
+- SAY: "We dropped 9 constant and 3 duplicate columns, clipped heavy tails at p99.9 (keeping rows, it's real traffic), kept a median imputer for future-data safety, and StandardScaler beat Robust."
 - Q? "Why keep the imputer with 0 missing?" → "The whole pipeline runs at predict time, so if the hidden set has missing values it won't break."
 - Q? "Why p99.9?" → "It touches ~0.08% of cells; the sweep 99–99.99 leaves the tree flat, so it's a guard, not tuning."
 
@@ -42,7 +42,9 @@ Formato: **SAY** (inglés) / **ES** (qué decir, en corto) / **DATOS** / **Q?**.
 - Q? "Why 0.64 now but 0.85 earlier?" → "Different stages: the high value was an optimistic screen; 0.64 is honest."
 
 ## 9. Recall by attack class
-- SAY: "Big families are detected well; DoS, Shellcode and Worms stay below 0.5, confused with other attack families, not with benign."
+- SAY: "Big families are detected well; DoS, Shellcode and Worms stay below 0.5, confused with other attack families, not with benign. The figure is sorted by real training rows (in brackets, before jitter): recall tracks how much real data each class has."
+- DATOS (real training rows): Exploits 22.2k · Fuzzers 18.9k · Recon 8.6k · Generic 3.2k · DoS 3.2k · Shellcode 1.2k · Backdoor 326 · Analysis 277 · Worms 170.
+- Q? "Why do the rare classes fail?" → "Only a few hundred real rows (Worms 170); jitter adds synthetic copies, which is not new information."
 
 ## 10. Is the detector useful?
 - SAY: "As a filter: 2.8% false alarms and 0.3% missed attacks. Attack type is unreliable for rare classes, so use it with human review."

@@ -50,7 +50,7 @@
       \begin{itemize}
         \item Benign: 322{,}499 flows.
         \item Rare: Worms 221, Analysis 346, Backdoor 407.
-        \item \alert{Decision:} use macro-F1. Always-benign already scores 0.80 accuracy, so accuracy lies.
+        \item \alert{Decision:} use macro-F1. Always-benign already scores 0.80 accuracy, so accuracy is misleading.
       \end{itemize}
     \end{column}
   \end{columns}
@@ -66,7 +66,7 @@
       \begin{itemize}
         \item Dropped 9 constant and 3 duplicate columns (no signal).
         \item \alert{Clip} heavy tails at the 99.9th percentile; we keep the rows (real traffic).
-        \item Keep a median imputer although there are 0 missing values (blind-test safety).
+        \item Keep a median imputer although there are 0 missing values (future-data safety).
         \item StandardScaler beats RobustScaler for the MLP.
       \end{itemize}
     \end{column}
