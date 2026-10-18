@@ -94,10 +94,11 @@
 
 \begin{frame}{Model decisions}
   \begin{itemize}
-    \item \textbf{Simple:} decision tree (depth 19). No scaling needed; easy to explain.
-    \item \textbf{Complex:} balanced random forest (200 trees, depth 30, leaf 4, \texttt{max\_features} 0.3) with in-fold jitter.
-    \item Tested and dropped \emph{with numbers}: MLP (0.41, slower), KNN (0.33, slow per flow), SVM (kernel too large), gradient boosting, voting, stacking, per-class thresholds.
-    \item We compared these alternatives; none beat the forest, so the forest is the model we keep.
+    \item \textbf{Simple:} decision tree (depth 19). No scaling; easy to explain.
+    \item \textbf{Complex:} balanced random forest (200 trees, depth 30, leaf 4).
+    \item Both trained with \alert{jitter} (synthetic copies of the rare classes) before fitting.
+    \item Tested and dropped \emph{with numbers}: MLP 0.41, KNN 0.33, SVM, gradient boosting, voting, stacking, thresholds.
+    \item None beat the forest, so we keep the forest.
   \end{itemize}
 \end{frame}
 

@@ -25,9 +25,9 @@ Formato: **SAY** (inglés) / **ES** (qué decir, en corto) / **DATOS** / **Q?**.
 - SAY: "CSV → ratios → impute → scale → model → labels, one scikit-learn Pipeline per model, saved with joblib, so the blind test gets the same treatment as training."
 
 ## 6. Model decisions
-- SAY: "Simple: decision tree. Complex: balanced random forest with in-fold jitter. We tested and dropped MLP (0.41, slower), KNN (0.33), SVM, gradient boosting, voting, stacking, per-class thresholds — none beat the forest."
-- Q? "Why jitter?" → "Augments rare classes inside each fold; augmenting before splitting would leak."
-- Q? "Why not the MLP?" → "Worse and far slower once tuned; the forest wins."
+- SAY: "Simple: decision tree. Complex: balanced random forest. Both are trained with jitter (synthetic copies of the rare classes) before fitting. We tested and dropped MLP (0.41), KNN (0.33), SVM, gradient boosting, voting, stacking, per-class thresholds — none beat the forest."
+- Q? "Why jitter?" → "It tops up the rare classes before fitting; applying it before the split (and inside each CV fold) keeps it out of the test set."
+- Q? "Why not the MLP?" → "Worse and far slower once tuned; and it does not use jitter."
 
 ## 7. Evaluation decisions
 - SAY: "We always stratify (the file is class-ordered). Experiments ran on small samples — a 15k screen and 120k deduplicated rows for the K sweep — because a full-data run costs about one hour."
