@@ -41,7 +41,7 @@
 \end{frame}
 
 \begin{frame}{Classes are very unbalanced}
-  \begin{columns}[T]
+  \begin{columns}[c]
     \begin{column}{0.56\textwidth}
       \includegraphics[width=\linewidth]{figs/class_balance.png}
     \end{column}
@@ -57,7 +57,7 @@
 \end{frame}
 
 \begin{frame}{Preprocessing decisions}
-  \begin{columns}[T]
+  \begin{columns}[c]
     \begin{column}{0.55\textwidth}
       \includegraphics[width=\linewidth]{figs/boxplot_flowbytes.png}
     \end{column}
@@ -67,7 +67,6 @@
         \item Dropped 9 constant and 3 duplicate columns (no signal).
         \item \alert{Clip} heavy tails at the 99.9th percentile; we keep the rows (real traffic).
         \item Keep a median imputer although there are 0 missing values (blind-test safety).
-        \item No one-hot: the 76 features are already numeric.
         \item StandardScaler beats RobustScaler for the MLP.
       \end{itemize}
     \end{column}
@@ -97,23 +96,24 @@
   \begin{itemize}
     \item \textbf{Simple:} decision tree (depth 19). No scaling needed; easy to explain.
     \item \textbf{Complex:} balanced random forest (200 trees, depth 30, leaf 4, \texttt{max\_features} 0.3) with in-fold jitter.
-    \item \textbf{Course reference:} multilayer perceptron (100, 50).
-    \item Alternatives discarded \emph{with numbers}: KNN (0.33 macro-F1, slow per flow), SVM (kernel too large), gradient boosting, voting and stacking (none beat the forest), per-class thresholds (+0.003).
+    \item Tested and dropped \emph{with numbers}: MLP (0.41, slower), KNN (0.33, slow per flow), SVM (kernel too large), gradient boosting, voting, stacking, per-class thresholds.
+    \item We compared these alternatives; none beat the forest, so the forest is the model we keep.
   \end{itemize}
 \end{frame}
 
 \begin{frame}{Evaluation decisions}
-  \begin{columns}[T]
+  \begin{columns}[c]
     \begin{column}{0.54\textwidth}
       \includegraphics[width=\linewidth]{figs/k_sweep.png}
     \end{column}
     \begin{column}{0.44\textwidth}
       \small
       \begin{itemize}
-        \item Always sample \alert{stratified}: the file is class-ordered.
-        \item 5-fold cross-validation: K=5 is the elbow (10 folds double the time for +0.004).
-        \item Folds grouped by exact row: no duplicate leakage (125{,}861 duplicates found).
-        \item Final models trained on the whole dataset (90/10 split).
+        \item \alert{Stratify} always: the file is class-ordered.
+        \item Experiments on small samples (15k; 120k dedup for the K sweep) --- full run $\approx$ 1 h.
+        \item 5-fold CV: K=5 elbow (10 folds: $+$time, $+$0.004).
+        \item Group folds by exact row: no duplicate leakage (125{,}861).
+        \item Final models: whole dataset (90/10).
       \end{itemize}
     \end{column}
   \end{columns}
@@ -125,9 +125,9 @@
 \end{frame}
 
 \begin{frame}{Recall by attack class}
-  \begin{columns}[T]
+  \begin{columns}[c]
     \begin{column}{0.62\textwidth}
-      \includegraphics[width=\linewidth]{figs/per_class_recall.png}
+      \includegraphics[width=\linewidth]{figs/per_class_recall_slide.png}
     \end{column}
     \begin{column}{0.36\textwidth}
       \small
@@ -141,7 +141,7 @@
 \end{frame}
 
 \begin{frame}{Is the detector useful?}
-  \begin{columns}[T]
+  \begin{columns}[c]
     \begin{column}{0.56\textwidth}
       \includegraphics[width=\linewidth]{figs/detector_summary.png}
     \end{column}
@@ -154,37 +154,6 @@
       \end{itemize}
     \end{column}
   \end{columns}
-\end{frame}
-
-\begin{frame}{What we learned}
-  \small
-  \begin{tabular}{@{}p{0.42\textwidth}p{0.5\textwidth}@{}}
-    \toprule
-    Decision & Evidence \\
-    \midrule
-    Macro-F1, not accuracy & always-benign scores 0.80 \\
-    Always stratify & file is class-ordered \\
-    Clip, do not delete & real traffic; tree is flat \\
-    Measure the scaler & Standard wins on the MLP \\
-    Jitter inside folds & avoids leakage \\
-    Group folds by row & 31\% duplicate rows \\
-    Simple can be enough & forest only modestly better \\
-    \bottomrule
-  \end{tabular}
-\end{frame}
-
-\begin{frame}[fragile]{Blind test}
-  \begin{itemize}
-    \item \texttt{predict.py} turns a feature CSV into a one-column \texttt{Label} CSV.
-  \end{itemize}
-  \begin{center}
-    \ttfamily\small
-    src/predict.py --model models/rf\_full.pkl\\
-    \hspace{2.6em}--input hidden.csv --output pred.csv
-  \end{center}
-  \begin{itemize}
-    \item Checked on 500 flows: correct format, labels 0 to 9, under 3 seconds.
-  \end{itemize}
 \end{frame}
 
 \begin{frame}[standout]
