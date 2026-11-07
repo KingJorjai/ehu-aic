@@ -1,0 +1,13 @@
+src_port
+dst_port
+proto
+duration
+pkts
+bytes
+bytes_per_s
+pkts_per_s
+fwd_byte_share
+mean_pkt_size
+mean_iat
+std_iat
+syn_only_frac

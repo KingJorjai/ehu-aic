@@ -1,6 +1,7 @@
 .venv/
 CIC-UNSW-DatasetProjectIPhaseI/data/*
 !CIC-UNSW-DatasetProjectIPhaseI/data/download_friday.py
+CIC-UNSW-DatasetProjectIPhaseII/data/*
 __pycache__/
 .ipynb_checkpoints/
 *.pyc

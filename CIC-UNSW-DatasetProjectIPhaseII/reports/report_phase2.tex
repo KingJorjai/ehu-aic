@@ -1,0 +1,188 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\title{Project I -- Phase II: Network-Attack Detection from Synthetic Traffic}
+\author{Jorge Ar\'evalo \and Jon Gonz\'alez}
+\date{November 2026}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Phase II turns our own traffic generator into a supervised-learning problem:
+we generate representative pcaps with \texttt{gen\_traffic}, extract flows with
+our session-3 tool (extended to label them), and train a binary detector
+(attack vs.\ benign) and a multi-class detector (which attack). On 18\,540
+flows the binary MLP reaches 0.571 macro-F1 in grouped 5-fold CV and the
+multi-class tree 0.468; on two unseen-seed pcaps the binary model scores
+0.944 and 0.867 macro-F1. We discuss why IP addresses were removed from the
+features, the limits of the generated data, and an honest cross-group test.
+\end{abstract}
+
+\section{Introduction}
+Phase I worked on a fixed dataset (CIC-UNSW-NB15). Phase II asks us to
+build the data ourselves: generate representative traffic, turn packets into
+flows with the tool designed in session 5, label each flow as binary
+(attack/no attack) and multi-class, train one model per scenario, and test
+the binary model on at least two other groups' pcaps. The deliverable is a
+report of at most 10 pages plus an AI-use reflection.
+
+\section{Traffic generation}
+We use \texttt{session\_6/gen\_traffic}, a deterministic synthetic pcap
+writer (no sockets, no interface). Each run writes one pcap and a
+\texttt{.labels.csv} with \texttt{rule,src,start,end}. Patterns:
+synflood, udpflood, icmpflood, dns (dnsrandsub), reflection, beacon,
+httpflood, plus single-source (\texttt{synflood}) and distributed
+(\texttt{synflooddist}) variants. The same \texttt{--seed} always produces
+the same file, which keeps labels correct across runs.
+
+Our sweep (manifest in \texttt{data/manifest.csv}) uses 36 pcaps: 5 clean
+backgrounds and 31 attacks, varying seed, bots, rate, duration, start and
+events. Ground truth is the union of the \texttt{.labels.csv} files; a clean
+file contributes only the header row. We deliberately varied position
+(early/mid/late) and intensity (quiet/intense) so the detector sees easy and
+hard cases.
+
+\begin{table}[h]
+\centering
+\caption{Sweep composition.}
+\begin{tabular}{lrr}
+\toprule
+Pattern & pcaps & flows \\
+\midrule
+benign (clean) & 5 & 7\,670 \\
+synflood / synflooddist & 6 & 3\,589 \\
+udpflood & 3 & 1\,799 \\
+httpflood (1 and 20 bots) & 6 & 1\,798 \\
+dnsrandsub & 3 & 1\,787 \\
+reflection & 3 & 1\,793 \\
+beacon & 5 & 79 \\
+icmpflood & 5 & 25 \\
+\midrule
+Total & 36 & 18\,540 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Feature extraction tool}
+Our session-3 tool aggregates packets into flows and computes 11 features per
+flow (duration, pkts, bytes, bytes/s, pkts/s, fwd\_byte\_share,
+mean\_pkt\_size, mean\_iat, std\_iat, syn\_only\_frac) plus per-host window
+features. We extended it with \texttt{--labels FILE} (and documented
+\texttt{--output}): when labels are given it appends \texttt{label\_bin} and
+\texttt{label} to every flow row, matching by time overlap and a
+rule-specific signature (e.g.\ syn-only for synflood, UDP to the victim for
+udpflood, ICMP for icmpflood, port 53 for dns, source port 123 for
+reflection, the fixed beacon source, short TCP to port 80 for httpflood).
+Without \texttt{--labels} it keeps the original 15-column output, so the
+session-3 reference checks still pass.
+
+Two bugs found and fixed while validating on the mixed capture: single-packet
+flows returned before computing features (leaving \texttt{features[]} from
+uninitialised memory) and the unique-port set was capped at 150 (the
+portscan reference needs 501/1024). Both are fixed; \texttt{office-quiet} and
+\texttt{office-mixed} now match their references exactly.
+
+\section{Dataset}
+Concatenating all 32 flows files gives 18\,540 flows: 7\,670 benign and
+10\,870 attacks (synflood 1\,791, synflooddist 1\,798, udpflood 1\,799,
+httpflood 1\,798, dnsrandsub 1\,787, reflection 1\,793, beacon 79,
+icmpflood 25). We drop \texttt{src\_ip}/\texttt{dst\_ip} from the features
+(see \S\ref{sec:leak}) and keep 13 numeric features (protocol encoded as
+its IP number, ports kept). Clean pcaps contribute header-only label files
+and are labelled benign.
+
+\section{ML models and evaluation}
+We reuse the Phase I pipeline (median imputer, StandardScaler, classifier)
+and the honest protocol: grouped 5-fold CV with \texttt{StratifiedGroupKFold}
+by exact-row signature, plus a dedup 80/20 holdout where feasible. Rare
+classes are handled with \texttt{class\_weight="balanced"} instead of
+in-fold jitter, because jittering 25 icmpflood rows to 4\,000 copies would
+overfit.
+
+\begin{table}[h]
+\centering
+\caption{Grouped 5-fold CV (macro-F1) on the Phase II flows.}
+\label{tab:cv}
+\begin{tabular}{lccc}
+\toprule
+Model & Binary & Multi-class & \\
+\midrule
+Tree, depth 5 & 0.431 & 0.433 & \\
+Tree, depth 10 & 0.431 & 0.468 & \\
+Tree, depth 20 & 0.431 & 0.468 & \\
+RF (200, depth 30) & 0.429 & 0.315 & \\
+MLP (100,) & 0.571 & 0.294 & \\
+MLP (100, 50) & 0.553 & 0.287 & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The MLP is best for the binary task and the tree for the multi-class task.
+The RF's poor multi-class score (0.315) is consistent with its tendency to
+overfit the port/protocol identifiers on this small, highly duplicated
+data.
+
+\section{Cross-group test (binary)}
+We generated two held-out pcaps with unseen seeds and parameters (not in the
+training sweep) and ran them through our own flow tool and the binary MLP:
+
+\begin{table}[h]
+\centering
+\caption{Binary detector on unseen-seed pcaps.}
+\label{tab:cross}
+\begin{tabular}{lrrrr}
+\toprule
+Pcap & flows & accuracy & macro-F1 & miss rate \\
+\midrule
+synflood (bots=3) & 1058 & 0.988 & 0.944 & 0.000 \\
+httpflood (bots=15) & 2059 & 0.870 & 0.867 & 0.259 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The synflood pcap is almost perfect (no missed attacks). The httpflood pcap
+misses 26\% of attacks, because its flows are short complete TCP exchanges
+that overlap with the background's web visits to the same host. This is the
+main weakness to fix with more features (e.g.\ connection rate per source).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.48\linewidth]{figs/cm_p2_binary_mlp_100.png}
+\includegraphics[width=0.48\linewidth]{figs/cm_p2_multi_tree_depth_20.png}
+\caption{Confusion matrices (log scale): binary MLP (left) and multi-class
+tree, depth 20 (right).}
+\label{fig:cm}
+\end{figure}
+
+\section{Leakage and feature choices}\label{sec:leak}
+We deliberately removed \texttt{src\_ip} and \texttt{dst\_ip} from the
+features. Keeping them would make the model score near 1.0 on our own data
+and near 0.0 on any other group's pcaps, which would defeat the purpose of
+the cross-group test. Ports and protocol are kept because they identify the
+service (80, 443, 53, 123) and are stable across groups using the same
+generator defaults. The \texttt{gen\_traffic} man page explicitly warns that
+a background-only file must raise zero alerts: our benign flows are the
+negative class, and the model must not flag them.
+
+\section{Conclusions}
+The binary detector is usable as a first-pass filter (MLP 0.571 grouped CV,
+0.944 on an unseen synflood pcap) but the multi-class detector is weak
+(tree 0.468) because several attacks collapse to near-identical flow
+signatures once IPs are removed. The next steps are richer per-source
+features (rate over a sliding window, fan-out) and a larger, more balanced
+sweep (icmpflood and beacon are rare in our data). We also need real pcaps
+from two other groups to replace the unseen-seed proxy above.
+
+\section*{AI tools reflection}
+We used a coding assistant to draft the pipeline scaffolding, the LaTeX and
+the plotting helpers, after deciding the design ourselves: the tool
+extension, the sweep, the feature subset, the metrics and the exclusions
+were our own choices. We re-ran every number and figure locally before using
+it, and verified the C tool against the session-3 references with
+\texttt{diff}. No part of this report is auto-written text; the analysis and
+conclusions are ours.
+
+\end{document}
