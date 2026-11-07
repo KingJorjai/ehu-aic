@@ -1,0 +1,12 @@
+{
+  "task": "binary",
+  "model": "CNN1D",
+  "epochs": 30,
+  "f1_macro_mean": 0.45085941960775794,
+  "f1_macro_std": 0.34595796252287486,
+  "acc_mean": 0.48714605024253144,
+  "train_seconds": 65.5,
+  "n_params": 98,
+  "n_features": 11,
+  "n_classes": 2
+}

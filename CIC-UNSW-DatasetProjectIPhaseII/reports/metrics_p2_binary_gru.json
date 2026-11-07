@@ -1,0 +1,12 @@
+{
+  "model": "GRU",
+  "epochs": 20,
+  "seq_len": 10,
+  "stride": 5,
+  "f1_macro_mean": 0.4599868113124062,
+  "f1_macro_std": 0.14209509707741472,
+  "acc_mean": 0.5438929126685237,
+  "train_seconds": 19.7,
+  "n_params": 1426,
+  "n_sequences": 3599
+}

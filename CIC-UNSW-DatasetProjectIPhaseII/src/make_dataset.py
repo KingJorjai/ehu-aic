@@ -30,8 +30,8 @@ assert df["label"].isna().sum() == 0
 assert not np.isinf(df.select_dtypes(include="number").to_numpy()).any()
 
 # feature set: drop IPs (leakage), keep the rest except labels
-ip_cols = ["src_ip", "dst_ip"]
-feature_cols = [c for c in df.columns if c not in ip_cols + ["label", "label_bin"]]
+drop_cols = ["src_ip", "dst_ip", "t_start"]
+feature_cols = [c for c in df.columns if c not in drop_cols + ["label", "label_bin"]]
 
 # multiclass: label as string
 multi = df[feature_cols + ["label"]].copy()

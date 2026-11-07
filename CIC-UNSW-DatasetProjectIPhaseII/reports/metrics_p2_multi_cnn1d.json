@@ -1,0 +1,12 @@
+{
+  "task": "multi",
+  "model": "CNN1D",
+  "epochs": 30,
+  "f1_macro_mean": 0.3347632389717611,
+  "f1_macro_std": 0.08221944427903892,
+  "acc_mean": 0.17138139559639504,
+  "train_seconds": 66.4,
+  "n_params": 217,
+  "n_features": 11,
+  "n_classes": 9
+}

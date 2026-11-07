@@ -1,0 +1,4 @@
+{
+  "g1_synflood_bots3": {"n_flows": 1058, "accuracy": 0.988, "f1_macro": 0.944, "FAR": 0.191, "miss_rate": 0.0},
+  "g2_httpflood_bots15": {"n_flows": 2059, "accuracy": 0.870, "f1_macro": 0.867, "FAR": 0.008, "miss_rate": 0.259}
+}

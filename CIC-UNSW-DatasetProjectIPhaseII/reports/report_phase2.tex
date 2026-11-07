@@ -125,6 +125,26 @@ The RF's poor multi-class score (0.315) is consistent with its tendency to
 overfit the port/protocol identifiers on this small, highly duplicated
 data.
 
+\section{Diagnostics}
+Three checks that shape the conclusions above:
+\begin{itemize}
+\item \textbf{Contradictory rows:} 1\,807 binary and 3\,576 multi-class groups
+share identical features with different labels (e.g.\ a single SYN to port
+443 can be a synflood or a background web visit depending on time). This is
+the ceiling on the multi-class score.
+\item \textbf{Train vs.\ grouped CV:} the binary MLP scores 0.884 on the
+training set but 0.473 in grouped CV (gap 0.411). The model memorises flow
+signatures that recur; grouped CV is the honest number. The tree gap is
+smaller (0.788 vs.\ 0.663, gap 0.125).
+\item \textbf{Feature importance (permutation, binary MLP):} protocol (0.282)
+and \texttt{syn\_only\_frac} (0.213) dominate; \texttt{std\_iat} (0.068) and
+\texttt{fwd\_byte\_share} (0.047) follow. Ports are not in the top five,
+which supports keeping protocol but dropping raw ports in future work.
+\end{itemize}
+
+Cost: the MLP trains in 1.3\,s and predicts in 0.04\,ms/flow (model size
+1.1\,MB); the tree is instantaneous and 0.05\,MB.
+
 \section{Cross-group test (binary)}
 We generated two held-out pcaps with unseen seeds and parameters (not in the
 training sweep) and ran them through our own flow tool and the binary MLP:
@@ -148,6 +168,26 @@ misses 26\% of attacks, because its flows are short complete TCP exchanges
 that overlap with the background's web visits to the same host. This is the
 main weakness to fix with more features (e.g.\ connection rate per source).
 
+\section{Alternative architectures (extra)}
+Two architectures suggested in the course were tried on the same grouped-CV
+protocol, as ablations rather than as the official model.
+
+\textbf{CNN-1D.} The 13 features are treated as a 1-D signal (Conv1d,
+kernel 3, 16 filters, global average pooling, 98 parameters). Result:
+0.451 binary / 0.335 multi-class macro-F1, worse than the MLP (0.571) and
+the tree (0.468) with 65\,s of training. Conclusion: there is no spatial
+locality in this feature ordering; reordering columns changes the result
+without changing the problem. A CNN on raw packet bytes would be the
+meaningful version, but it needs a different (sequence) dataset.
+
+\textbf{GRU.} Flows are sorted by \texttt{t\_start} and grouped into
+windows of 10 consecutive flows per destination; a small GRU (16 units,
+1\,426 parameters) predicts attack/no-attack. Result: 0.460 macro-F1, below
+the tabular MLP. The memory helps on the periodic beacon (its signature is
+inter-arrival time) but not on bursts, and 3\,599 sequences are too few to
+learn a temporal model. We keep the MLP as the official binary model and
+report the GRU as a negative-but-informative result.
+
 \begin{figure}[h]
 \centering
 \includegraphics[width=0.48\linewidth]{figs/cm_p2_binary_mlp_100.png}
@@ -170,11 +210,17 @@ negative class, and the model must not flag them.
 \section{Conclusions}
 The binary detector is usable as a first-pass filter (MLP 0.571 grouped CV,
 0.944 on an unseen synflood pcap) but the multi-class detector is weak
-(tree 0.468) because several attacks collapse to near-identical flow
-signatures once IPs are removed. The next steps are richer per-source
-features (rate over a sliding window, fan-out) and a larger, more balanced
-sweep (icmpflood and beacon are rare in our data). We also need real pcaps
-from two other groups to replace the unseen-seed proxy above.
+(tree 0.468) because 3\,576 groups of flows share identical features with
+different labels (a single SYN to port 443 can be a synflood or a background
+web visit depending on time). Removing IPs is the price of generalising: the
+same model scores 0.988 on a synflood pcap but only 0.870 on an httpflood
+pcap, where short complete connections overlap with background web visits.
+The alternatives we tried (CNN-1D, GRU) do not beat the tabular models on
+this data, which confirms that the useful signal is in per-flow aggregates,
+not in feature order or raw packet order. The next steps are richer
+per-source features (rate over a sliding window, fan-out) and a larger,
+more balanced sweep (icmpflood and beacon are rare). Real pcaps from two
+other groups are still needed to replace the unseen-seed proxy above.
 
 \section*{AI tools reflection}
 We used a coding assistant to draft the pipeline scaffolding, the LaTeX and

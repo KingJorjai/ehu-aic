@@ -22,7 +22,7 @@ def prepare_features(df, label_col):
     if "proto" in df.columns:
         df["proto"] = df["proto"].map(PROTO_MAP).fillna(0).astype(int)
     # drop leaky identifiers
-    drop = [c for c in ["src_ip", "dst_ip", "src_port", "dst_port"] if c in df.columns]
+    drop = [c for c in ["src_ip", "dst_ip", "src_port", "dst_port", "t_start"] if c in df.columns]
     df = df.drop(columns=drop)
     y = df[label_col].copy()
     X = df.drop(columns=[label_col])

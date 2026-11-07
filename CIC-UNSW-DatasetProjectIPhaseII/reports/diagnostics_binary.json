@@ -1,0 +1,76 @@
+{
+  "contradictory": {
+    "contradictory_groups": 1807,
+    "rows_in_conflict": 12480
+  },
+  "variance": {
+    "mean_iat": 0.025483115023436288,
+    "fwd_byte_share": 0.03616358725313307,
+    "std_iat": 0.06322037483706339,
+    "syn_only_frac": 0.1454670874686097,
+    "duration": 0.6839661201596288,
+    "proto": 26.336119002868266,
+    "pkts": 56.97734504473004,
+    "mean_pkt_size": 19738.151919068365,
+    "pkts_per_s": 61640.778763989365,
+    "bytes": 425346.4894600717,
+    "bytes_per_s": 509510017.2698811
+  },
+  "train_vs_cv": {
+    "train_f1_macro": 0.884043846676775,
+    "cv_f1_macro_mean": 0.47298348798099477,
+    "cv_f1_macro_std": 0.3679712110838217,
+    "gap": 0.4110603586957803
+  },
+  "permutation_importance": [
+    {
+      "feature": "proto",
+      "importance": 0.2824774048788366
+    },
+    {
+      "feature": "syn_only_frac",
+      "importance": 0.2130016621464887
+    },
+    {
+      "feature": "std_iat",
+      "importance": 0.06803326291074577
+    },
+    {
+      "feature": "fwd_byte_share",
+      "importance": 0.046680461395974704
+    },
+    {
+      "feature": "bytes",
+      "importance": 0.009646971485771805
+    },
+    {
+      "feature": "duration",
+      "importance": 0.0
+    },
+    {
+      "feature": "pkts",
+      "importance": 0.0
+    },
+    {
+      "feature": "bytes_per_s",
+      "importance": 0.0
+    },
+    {
+      "feature": "pkts_per_s",
+      "importance": 0.0
+    },
+    {
+      "feature": "mean_pkt_size",
+      "importance": 0.0
+    },
+    {
+      "feature": "mean_iat",
+      "importance": 0.0
+    }
+  ],
+  "timing_mlp": {
+    "train_seconds": 1.8,
+    "predict_ms_per_1000": 4.36,
+    "model_size_mb": 0.05
+  }
+}
