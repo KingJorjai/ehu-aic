@@ -17,13 +17,16 @@ N = 10  # flows per sequence
 
 
 class GRU1(nn.Module):
-    def __init__(self, n_feat, hidden=16):
+    def __init__(self, n_feat, hidden=16, cell="gru"):
         super().__init__()
-        self.gru = nn.GRU(n_feat, hidden, batch_first=True)
+        if cell == "lstm":
+            self.rnn = nn.LSTM(n_feat, hidden, batch_first=True)
+        else:
+            self.rnn = nn.GRU(n_feat, hidden, batch_first=True)
         self.fc = nn.Linear(hidden, 2)
 
     def forward(self, x):  # (B, N, F)
-        out, _ = self.gru(x)
+        out, _ = self.rnn(x)
         return self.fc(out[:, -1, :])
 
 
@@ -56,7 +59,7 @@ def build_sequences():
     return X, y, g, feat_cols
 
 
-def run(epochs=30, seed=0):
+def run(epochs=30, seed=0, cell="gru"):
     X, y, g, cols = build_sequences()
     n_feat = X.shape[2]
     print(f"sequences={len(X)} features={n_feat} groups={len(np.unique(g))} pos={y.sum()}")
@@ -72,7 +75,7 @@ def run(epochs=30, seed=0):
         te_ds = TensorDataset(torch.from_numpy(Xte), torch.from_numpy(y[te]))
         tr_dl = DataLoader(tr_ds, batch_size=32, shuffle=True)
         te_dl = DataLoader(te_ds, batch_size=64)
-        model = GRU1(n_feat)
+        model = GRU1(n_feat, cell=cell)
         opt = torch.optim.Adam(model.parameters(), lr=1e-3)
         crit = nn.CrossEntropyLoss()
         model.train()
@@ -92,9 +95,9 @@ def run(epochs=30, seed=0):
         acc = accuracy_score(y[te], preds)
         scores.append((f1, acc))
     elapsed = time.time() - t0
-    n_params = sum(p.numel() for p in GRU1(n_feat).parameters())
+    n_params = sum(p.numel() for p in GRU1(n_feat, cell=cell).parameters())
     res = {
-        "model": "GRU", "epochs": epochs, "seq_len": N, "stride": N//2,
+        "model": cell.upper(), "epochs": epochs, "seq_len": N, "stride": N//2,
         "f1_macro_mean": float(np.mean([s[0] for s in scores])),
         "f1_macro_std": float(np.std([s[0] for s in scores])),
         "acc_mean": float(np.mean([s[1] for s in scores])),
@@ -102,12 +105,13 @@ def run(epochs=30, seed=0):
         "n_params": int(n_params), "n_sequences": int(len(X)),
     }
     print(json.dumps(res, indent=2))
-    with open(os.path.join(REPORTS, "metrics_p2_binary_gru.json"), "w") as f:
+    with open(os.path.join(REPORTS, f"metrics_p2_binary_{cell}.json"), "w") as f:
         json.dump(res, f, indent=2)
     return res
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--epochs", type=int, default=30)
+    ap.add_argument("--cell", choices=["gru", "lstm"], default="gru")
     args = ap.parse_args()
-    run(args.epochs)
+    run(args.epochs, cell=args.cell)

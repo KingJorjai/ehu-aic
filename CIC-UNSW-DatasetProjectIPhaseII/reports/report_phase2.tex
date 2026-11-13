@@ -125,7 +125,30 @@ The RF's poor multi-class score (0.315) is consistent with its tendency to
 overfit the port/protocol identifiers on this small, highly duplicated
 data.
 
-\section{Diagnostics}
+\subsection{Learning rate (Adam)}
+Table~\ref{tab:lr} sweeps the Adam learning step for the reference MLP. The
+binary task prefers the faster $10^{-2}$ (0.587 vs.\ 0.571), while the
+multi-class MLP is unstable and prefers $10^{-4}$ (0.345). This is the
+"default vs.\ tuned" comparison requested in the Phase I feedback; the
+multi-class instability is another symptom of the label overlap discussed
+in \S\ref{sec:diag}.
+
+\begin{table}[h]
+\centering
+\caption{MLP macro-F1 vs.\ Adam learning rate (grouped 5-fold CV).}
+\label{tab:lr}
+\begin{tabular}{lcc}
+\toprule
+Learning rate & Binary F1 & Multi F1 \\
+\midrule
+$10^{-2}$ & 0.587 & 0.304 \\
+$10^{-3}$ & 0.571 & 0.294 \\
+$10^{-4}$ & 0.551 & 0.345 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Diagnostics}\label{sec:diag}
 Three checks that shape the conclusions above:
 \begin{itemize}
 \item \textbf{Contradictory rows:} 1\,807 binary and 3\,576 multi-class groups
@@ -180,13 +203,15 @@ locality in this feature ordering; reordering columns changes the result
 without changing the problem. A CNN on raw packet bytes would be the
 meaningful version, but it needs a different (sequence) dataset.
 
-\textbf{GRU.} Flows are sorted by \texttt{t\_start} and grouped into
-windows of 10 consecutive flows per destination; a small GRU (16 units,
-1\,426 parameters) predicts attack/no-attack. Result: 0.460 macro-F1, below
-the tabular MLP. The memory helps on the periodic beacon (its signature is
-inter-arrival time) but not on bursts, and 3\,599 sequences are too few to
-learn a temporal model. We keep the MLP as the official binary model and
-report the GRU as a negative-but-informative result.
+\textbf{GRU vs.\ LSTM.} Flows are sorted by \texttt{t\_start} and grouped
+into windows of 10 consecutive flows per destination; a small recurrent
+model (16 units) predicts attack/no-attack. GRU scores 0.460 macro-F1
+(1\,426 parameters) and LSTM 0.438 (1\,890 parameters), both below the
+tabular MLP (0.571). The memory helps on the periodic beacon (its signature
+is inter-arrival time) but not on bursts, and 3\,599 sequences are too few
+to learn a temporal model. LSTM's extra gates do not pay off at this scale.
+We keep the MLP as the official binary model and report both as
+negative-but-informative results.
 
 \begin{figure}[h]
 \centering
@@ -195,6 +220,62 @@ report the GRU as a negative-but-informative result.
 \caption{Confusion matrices (log scale): binary MLP (left) and multi-class
 tree, depth 20 (right).}
 \label{fig:cm}
+\end{figure}
+
+\section{Unsupervised anomaly detection (autoencoder)}
+The supervised models need attack labels. An autoencoder (AE) trained only
+on benign flows can flag unknown attacks by reconstruction error. We use a
+70/15/15 stratified split: the AE sees only the benign part of train, the
+threshold is the 99th percentile of benign validation error, and the test
+set mixes held-out benign and all attack classes.
+
+\begin{table}[h]
+\centering
+\caption{Autoencoder anomaly detection (test set).}
+\label{tab:ae}
+\begin{tabular}{lccccc}
+\toprule
+AE & latent & ROC-AUC & macro-F1 & FAR & miss \\
+\midrule
+Undercomplete & 4 & 0.909 & 0.685 & 0.005 & 0.524 \\
+Overcomplete & 64 & 0.913 & 0.797 & 0.006 & 0.341 \\
+Supervised MLP & -- & -- & 0.882 & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The overcomplete AE detects the floods almost perfectly (synflood,
+synflooddist, udpflood, icmpflood, reflection: rate 1.0) but misses
+httpflood (0.0), beacon (0.1) and random-subdomain DNS (0.004), because
+those flows look like benign traffic in aggregate features; the
+undercomplete AE additionally misses udpflood (0.0). Overcomplete is better
+here: 64 latent units keep enough detail to reconstruct normal traffic and
+make attacks stand out. Still, the supervised MLP wins (0.882
+vs.\ 0.797) when labels exist; the AE is the fallback for zero-day traffic.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.55\linewidth]{figs/ae_latent_over_2d.png}
+\caption{Overcomplete AE latent space projected to 2D: floods separate,
+beacon/httpflood overlap with benign.}
+\label{fig:ae}
+\end{figure}
+
+\section{PCA and latent space}
+PCA on the standardised features needs 4 components for 81.5\% of the
+variance (Figure~\ref{fig:pca}). The 2D projection shows why the multi-class
+problem is hard: benign and several attacks overlap. As an ablation, adding
+PCA before the MLP does not help ($2$ components 0.301, $5$ 0.199, $8$ 0.278
+vs.\ 0.294 without PCA, global grouped-CV macro-F1). PCA is useful to
+\emph{see} the data, not to improve this classifier.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.48\linewidth]{figs/pca_scree.png}
+\includegraphics[width=0.48\linewidth]{figs/pca_2d.png}
+\caption{PCA scree/cumulative variance (left) and 2D projection coloured by
+class (right).}
+\label{fig:pca}
 \end{figure}
 
 \section{Leakage and feature choices}\label{sec:leak}
@@ -215,12 +296,18 @@ different labels (a single SYN to port 443 can be a synflood or a background
 web visit depending on time). Removing IPs is the price of generalising: the
 same model scores 0.988 on a synflood pcap but only 0.870 on an httpflood
 pcap, where short complete connections overlap with background web visits.
-The alternatives we tried (CNN-1D, GRU) do not beat the tabular models on
-this data, which confirms that the useful signal is in per-flow aggregates,
-not in feature order or raw packet order. The next steps are richer
-per-source features (rate over a sliding window, fan-out) and a larger,
-more balanced sweep (icmpflood and beacon are rare). Real pcaps from two
-other groups are still needed to replace the unseen-seed proxy above.
+The alternatives we tried do not beat the tabular models on this data:
+CNN-1D 0.451/0.335, GRU 0.460, LSTM 0.438, PCA+MLP at best 0.301. This
+confirms that the useful signal is in per-flow aggregates, not in feature
+order or raw packet order. Tuning the Adam step gives +0.016 binary
+($10^{-2}$) and +0.051 multi-class ($10^{-4}$). The unsupervised AE reaches
+0.913 ROC-AUC and 0.797 macro-F1, detecting all floods but missing
+beacon/httpflood; it is the right tool for zero-day traffic, not a
+replacement for the supervised model. The next steps are richer per-source
+features (rate over a sliding window, fan-out), a larger and more balanced
+sweep (icmpflood and beacon are rare), and graph models (hosts as nodes,
+flows as edges). Real pcaps from two other groups are still needed to
+replace the unseen-seed proxy above.
 
 \section*{AI tools reflection}
 We used a coding assistant to draft the pipeline scaffolding, the LaTeX and

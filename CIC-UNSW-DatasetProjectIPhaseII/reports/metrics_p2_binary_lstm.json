@@ -1,0 +1,12 @@
+{
+  "model": "LSTM",
+  "epochs": 20,
+  "seq_len": 10,
+  "stride": 5,
+  "f1_macro_mean": 0.4376667515728993,
+  "f1_macro_std": 0.13136293834677576,
+  "acc_mean": 0.5355860985215916,
+  "train_seconds": 11.7,
+  "n_params": 1890,
+  "n_sequences": 3599
+}
