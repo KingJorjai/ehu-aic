@@ -277,8 +277,15 @@ httpflood (0.0), beacon (0.1) and random-subdomain DNS (0.004), because
 those flows look like benign traffic in aggregate features; the
 undercomplete AE additionally misses udpflood (0.0). Overcomplete is better
 here: 64 latent units keep enough detail to reconstruct normal traffic and
-make attacks stand out. Still, the supervised MLP wins (0.882
-vs.\ 0.797) when labels exist; the AE is the fallback for zero-day traffic.
+make attacks stand out. Still, the supervised models win when labels exist: on the same split a
+depth-5 decision tree reaches 0.884 macro-F1 (FAR 0.045, miss 0.165) and the
+MLP 0.882, against 0.797 for the AE (FAR 0.006, miss 0.341). The AE wins
+only on false alarms, and its best validation threshold (99.8th percentile)
+still gives 0.800. The tree's Gini importances are
+\texttt{syn\_only\_frac} 0.497, \texttt{proto} 0.348, \texttt{std\_iat}
+0.088 and \texttt{fwd\_byte\_share} 0.043, consistent with the permutation
+importance in \S\ref{sec:diag}: this is the ranking to use when deciding
+which features to generate.
 
 \begin{figure}[h]
 \centering
