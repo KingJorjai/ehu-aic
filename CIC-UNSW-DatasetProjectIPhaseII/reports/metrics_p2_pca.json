@@ -28,6 +28,14 @@
     "pca_8": {
       "f1_macro_global": 0.2775892388036253,
       "accuracy_global": 0.2543689320388349
+    },
+    "pca_0.95": {
+      "f1_macro_global": 0.2005546358361083,
+      "accuracy_global": 0.15658036677454154
+    },
+    "pca_0.99": {
+      "f1_macro_global": 0.2775892388036253,
+      "accuracy_global": 0.2543689320388349
     }
   }
 }

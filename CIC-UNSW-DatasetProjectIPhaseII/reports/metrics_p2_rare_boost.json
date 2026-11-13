@@ -1,0 +1,26 @@
+{
+  "baseline": {
+    "tree_multi_f1": 0.6634376259758956,
+    "tree_accuracy": 0.7720244516361021,
+    "beacon_recall": 1.0,
+    "icmpflood_recall": 0.0,
+    "mlp_binary_f1": 0.8718417430628949,
+    "n_train": 12978,
+    "n_test": 2781
+  },
+  "boosted": {
+    "tree_multi_f1": 0.6641989699378344,
+    "tree_accuracy": 0.7731032002876663,
+    "beacon_recall": 1.0,
+    "icmpflood_recall": 0.0,
+    "mlp_binary_f1": 0.8822591659871372,
+    "n_train": 15388,
+    "n_test": 2781
+  },
+  "extra_rows": 2410,
+  "extra_counts": {
+    "benign": 2206,
+    "beacon": 154,
+    "icmpflood": 50
+  }
+}

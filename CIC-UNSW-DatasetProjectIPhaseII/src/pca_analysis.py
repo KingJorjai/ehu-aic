@@ -54,7 +54,7 @@ def main():
     from sklearn.preprocessing import StandardScaler as SS
     pre = ColumnTransformer([("num", Pipeline([("imp", SimpleImputer(strategy="median")),
                                                ("sc", SS())]), cols)])
-    for n in (None, 2, 5, 8):
+    for n in (None, 2, 5, 8, 0.95, 0.99):
         steps = [("pre", pre)]
         if n is not None:
             steps.append(("pca", PCA(n_components=n)))

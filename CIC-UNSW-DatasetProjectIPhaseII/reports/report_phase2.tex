@@ -168,6 +168,33 @@ which supports keeping protocol but dropping raw ports in future work.
 Cost: the MLP trains in 1.3\,s and predicts in 0.04\,ms/flow (model size
 1.1\,MB); the tree is instantaneous and 0.05\,MB.
 
+\section{Representativeness and drift}
+To argue that the generated traffic is representative of the lab scenario,
+we did not compare against CIC-UNSW (different extractor, network and
+attacks). Instead we generated one held-out seed (91) for every pattern,
+extracted its flows with our own tool, and ran a Kolmogorov--Smirnov test
+per feature against the training sweep. Mean KS is 0.006--0.108 depending
+on the pattern (icmpflood 0.108 and clean 0.093 are the largest), and no
+feature has $p<0.05$ in any pattern: the seed changes the traffic, not the
+distribution. Figure~\ref{fig:drift} overlays train and unseen flows in
+PCA 2D.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.55\linewidth]{figs/drift_pca.png}
+\caption{PCA 2D of the training sweep and an unseen-seed sweep: the clouds
+overlap.}
+\label{fig:drift}
+\end{figure}
+
+We also tested the rare-class strategy: adding 20 extra beacon/icmpflood
+pcaps to the training set only (2\,410 extra flows, 154 beacon, 50
+icmpflood). The tree multiclass moved from 0.663 to 0.664 and the MLP
+binary from 0.872 to 0.882; beacon recall stays 1.0 and icmpflood recall
+stays 0.0, because icmpflood flows are too close to benign aggregates and
+the extra pcaps also bring their own background. More synthetic traffic is
+not a substitute for a genuinely separable signature.
+
 \section{Cross-group test (binary)}
 We generated two held-out pcaps with unseen seeds and parameters (not in the
 training sweep) and ran them through our own flow tool and the binary MLP:
@@ -261,13 +288,51 @@ beacon/httpflood overlap with benign.}
 \label{fig:ae}
 \end{figure}
 
+\section{Cascade: gate + attack typing}
+A two-stage design was requested: a binary gate first, then a multiclass
+model that only types the attacks. We compared the unsupervised gate
+(benign-only AE) with the supervised MLP gate, and a stage 2 trained on
+attacks only vs.\ on all classes. Table~\ref{tab:cascade} reports the
+end-to-end multiclass result on the same 70/15/15 split.
+
+\begin{table}[h]
+\centering
+\caption{End-to-end cascade (test set). FN = attacks called benign; FP =
+benigns given an attack label.}
+\label{tab:cascade}
+\begin{tabular}{lccccc}
+\toprule
+Pipeline & gate F1 & F1 all & F1 attacks & FN & FP \\
+\midrule
+AE $\to$ attacks-only & 0.800 & 0.606 & 0.516 & 547 & 8 \\
+MLP $\to$ all classes & 0.872 & 0.772 & 0.723 & 62 & 298 \\
+MLP $\to$ attacks-only & 0.872 & \textbf{0.781} & \textbf{0.732} & 24 & 305 \\
+MLP $\to$ attacks-only + double check & 0.872 & 0.647 & 0.830 & 0 & 1151 \\
+MLP $\to$ all classes + double check & 0.872 & 0.775 & 0.727 & 47 & 309 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The unsupervised gate misses 33.6\% of attacks, so the AE cascade has 547
+false negatives: the AE is a zero-day complement, not a replacement for the
+supervised gate. The best end-to-end result is the supervised gate followed
+by an attacks-only multiclass (0.781), slightly better than all-classes
+stage 2 (0.772) because removing the benign majority sharpens the attack
+boundaries. The ``double check on benigns'' answers the original question:
+with a benign-aware stage 2 it reduces false negatives from 62 to 47 at the
+cost of 11 extra false positives; with an attacks-only stage 2 it cannot
+say ``benign'', so it recovers all false negatives but creates 1\,151 false
+positives. Double-checking is therefore only useful when stage 2 includes
+the benign class, and even then the gain is small.
+
 \section{PCA and latent space}
 PCA on the standardised features needs 4 components for 81.5\% of the
 variance (Figure~\ref{fig:pca}). The 2D projection shows why the multi-class
 problem is hard: benign and several attacks overlap. As an ablation, adding
-PCA before the MLP does not help ($2$ components 0.301, $5$ 0.199, $8$ 0.278
-vs.\ 0.294 without PCA, global grouped-CV macro-F1). PCA is useful to
-\emph{see} the data, not to improve this classifier.
+PCA before the MLP does not help ($2$ components 0.301, $5$ 0.199, $8$ 0.278,
+95\% variance 0.201, 99\% variance 0.278 vs.\ 0.294 without PCA, global
+grouped-CV macro-F1). PCA is useful to \emph{see} the data, not to improve
+this classifier.
 
 \begin{figure}[h]
 \centering
@@ -303,11 +368,17 @@ order or raw packet order. Tuning the Adam step gives +0.016 binary
 ($10^{-2}$) and +0.051 multi-class ($10^{-4}$). The unsupervised AE reaches
 0.913 ROC-AUC and 0.797 macro-F1, detecting all floods but missing
 beacon/httpflood; it is the right tool for zero-day traffic, not a
-replacement for the supervised model. The next steps are richer per-source
-features (rate over a sliding window, fan-out), a larger and more balanced
-sweep (icmpflood and beacon are rare), and graph models (hosts as nodes,
-flows as edges). Real pcaps from two other groups are still needed to
-replace the unseen-seed proxy above.
+replacement for the supervised model. The cascade confirms this: AE gate
+$\to$ attacks-only ends at 0.781 with 547 false negatives, while a
+supervised gate $\to$ attacks-only reaches 0.781 with 24 false negatives.
+The ``double check on benigns'' only pays off with a benign-aware stage 2
+(62 $\to$ 47 FN, +11 FP); with an attacks-only stage 2 it creates 1\,151
+false positives. Drift is negligible across seeds (mean KS $\le$ 0.108, no
+feature $p<0.05$), and adding extra rare-class traffic barely moves the
+scores. The next steps are richer per-source features (rate over a sliding
+window, fan-out) and graph models (hosts as nodes, flows as edges). Real
+pcaps from two other groups are still needed to replace the unseen-seed
+proxy above.
 
 \section*{AI tools reflection}
 We used a coding assistant to draft the pipeline scaffolding, the LaTeX and
