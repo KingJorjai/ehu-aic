@@ -1,0 +1,294 @@
+\documentclass[aspectratio=169]{beamer}
+\usetheme{metropolis}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning}
+\usefonttheme{professionalfonts}
+
+\definecolor{ehu}{HTML}{1B3A5B}
+\definecolor{ehuaccent}{HTML}{5B8DB8}
+\setbeamercolor{palette primary}{bg=ehu, fg=white}
+\setbeamercolor{frametitle}{bg=ehu, fg=white}
+\setbeamercolor{title separator}{fg=ehuaccent}
+\setbeamercolor{progress bar}{fg=ehuaccent, bg=ehu!30}
+\setbeamercolor{alerted text}{fg=ehuaccent}
+\setbeamertemplate{caption}{\raggedright\insertcaption\par}
+
+\title{Network-Attack Detection from Synthetic Traffic}
+\subtitle{Project I, Phase II}
+\author{Jorge Ar\'evalo \and Jon Gonz\'alez}
+\institute{Artificial Intelligence in Cybersecurity \\ Faculty of Computer Science, UPV/EHU}
+\date{19 November 2026}
+\titlegraphic{%
+  \includegraphics[height=0.8cm]{ehu.pdf}\hspace{3.4cm}%
+  \includegraphics[height=0.8cm]{informatika.pdf}}
+
+\setbeamertemplate{frame footer}{\tiny AI in Cybersecurity, Project I, Phase II \hfill \insertshortauthor}
+
+\begin{document}
+
+\maketitle
+
+\begin{frame}{From Phase I to Phase II}
+  \begin{itemize}
+    \item Phase I: fixed CIC-UNSW-NB15 dataset, 76 features, 10 classes.
+    \item Phase II: \textbf{build the data ourselves}.
+    \begin{itemize}
+      \item generate traffic with \texttt{gen\_traffic};
+      \item extract flows and label them with our own tool;
+      \item train a \textbf{binary} and a \textbf{multi-class} model;
+      \item test the binary model on other groups' pcaps.
+    \end{itemize}
+    \item Main metric: \alert{macro-F1} (benign is 41\% of our flows).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Traffic generation}
+  \begin{itemize}
+    \item \texttt{gen\_traffic}: deterministic synthetic pcap + \texttt{labels.csv}.
+    \item 7 patterns: synflood, udpflood, icmpflood, dns, reflection, beacon, httpflood; single and distributed variants.
+    \item Opens no sockets; same \texttt{--seed} $\rightarrow$ same file.
+    \item Our sweep: \textbf{36 pcaps}, \textbf{18{,}540 flows} (5 clean + 31 attacks), varying seed, bots, rate, duration and position.
+  \end{itemize}
+  \vfill
+  \begin{center}
+    \small
+    \begin{tabular}{@{}lrr@{}}
+      \toprule
+      Pattern & pcaps & flows \\
+      \midrule
+      benign (clean) & 5 & 7{,}670 \\
+      synflood / synflooddist & 6 & 3{,}589 \\
+      udpflood & 3 & 1{,}799 \\
+      httpflood & 6 & 1{,}798 \\
+      dnsrandsub & 3 & 1{,}787 \\
+      reflection & 3 & 1{,}793 \\
+      beacon & 5 & 79 \\
+      icmpflood & 5 & 25 \\
+      \bottomrule
+    \end{tabular}
+  \end{center}
+\end{frame}
+
+\begin{frame}{Flow extraction tool}
+  \begin{itemize}
+    \item Session-3 tool, extended: \texttt{--labels FILE} adds \texttt{label\_bin}, \texttt{label}, \texttt{t\_start}.
+    \item 11 behavioural features: duration, pkts, bytes, rates, forward byte share, mean/std IAT, SYN-only fraction (plus protocol).
+    \item Dropped IPs and \texttt{t\_start} from the model: they leak identity and kill generalisation.
+    \item Fixed two bugs found on the mixed capture: single-packet flows had uninitialised features; unique-port set was capped at 150 (portscan needs 501/1024).
+    \item \texttt{office-quiet} and \texttt{office-mixed} now match their references exactly.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Dataset and imbalance}
+  \begin{columns}[c]
+    \begin{column}{0.55\textwidth}
+      \small
+      \begin{tabular}{@{}lr@{}}
+        \toprule
+        Class & flows \\
+        \midrule
+        benign & 7{,}670 \\
+        synflood & 1{,}791 \\
+        synflooddist & 1{,}798 \\
+        udpflood & 1{,}799 \\
+        httpflood & 1{,}798 \\
+        dnsrandsub & 1{,}787 \\
+        reflection & 1{,}793 \\
+        beacon & 79 \\
+        icmpflood & 25 \\
+        \midrule
+        total & 18{,}540 \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{itemize}
+        \item 9 classes, benign 41\%.
+        \item Rare classes: beacon and icmpflood.
+        \item \alert{Decision:} macro-F1; never quote accuracy alone.
+        \item 17\% exact duplicate rows; dedup or group folds by signature.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Supervised models}
+  \centering
+  \small
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    Model & Binary & Multi-class \\
+    \midrule
+    Tree, depth 5 & 0.431 & 0.433 \\
+    Tree, depth 10 & 0.431 & \textbf{0.468} \\
+    Tree, depth 20 & 0.431 & 0.468 \\
+    RF (200, depth 30) & 0.429 & 0.315 \\
+    MLP (100,) & \textbf{0.571} & 0.294 \\
+    MLP (100, 50) & 0.553 & 0.287 \\
+    \bottomrule
+  \end{tabular}
+  \vfill
+  \begin{itemize}
+    \item Grouped 5-fold CV by exact-row signature (honest protocol).
+    \item MLP wins binary; tree wins multi-class.
+    \item On a deduplicated 70/15/15 split: tree 0.850 / MLP 0.882 binary.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Tuning: depth and learning rate}
+  \begin{columns}[c]
+    \begin{column}{0.46\textwidth}
+      \small
+      \begin{tabular}{@{}lcc@{}}
+        \toprule
+        Adam lr & Binary & Multi \\
+        \midrule
+        $10^{-2}$ & \textbf{0.587} & 0.304 \\
+        $10^{-3}$ & 0.571 & 0.294 \\
+        $10^{-4}$ & 0.551 & \textbf{0.345} \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \begin{itemize}
+        \item Default vs.\ tuned, as requested in Phase I feedback.
+        \item Binary: $+0.016$ with $10^{-2}$.
+        \item Multi-class: $+0.051$ with $10^{-4}$.
+        \item Tree depth: 5/10/20 almost flat in binary; 10--20 best in multi.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Diagnostics}
+  \begin{itemize}
+    \item \textbf{Contradictory rows:} 1{,}807 binary and 3{,}576 multi-class groups share features with different labels. That is the ceiling on multi-class.
+    \item \textbf{Overfitting check:} binary MLP 0.884 on train vs.\ 0.473 in grouped CV (gap 0.411).
+    \item \textbf{Feature importance (tree Gini):} \texttt{syn\_only\_frac} 0.497, \texttt{proto} 0.348, \texttt{std\_iat} 0.088, \texttt{fwd\_byte\_share} 0.043.
+    \item Permutation importance agrees: protocol 0.282, SYN-only 0.213.
+    \item \alert{Takeaway:} generate features around SYN behaviour, protocol and IAT variability.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Cascade: gate + attack typing}
+  \centering
+  \scriptsize
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    Pipeline & gate F1 & F1 all & F1 attacks & FN & FP \\
+    \midrule
+    AE $\to$ attacks-only & 0.800 & 0.606 & 0.516 & 547 & 8 \\
+    MLP $\to$ all classes & 0.872 & 0.772 & 0.723 & 62 & 298 \\
+    MLP $\to$ attacks-only & 0.872 & \textbf{0.781} & \textbf{0.732} & 24 & 305 \\
+    MLP $\to$ attacks + double check & 0.872 & 0.647 & 0.830 & 0 & 1151 \\
+    MLP $\to$ all + double check & 0.872 & 0.775 & 0.727 & 47 & 309 \\
+    \bottomrule
+  \end{tabular}
+  \vfill
+  \begin{itemize}
+    \item Best: supervised gate + \textbf{attacks-only} multiclass (0.781, 24 FN).
+    \item AE gate misses 34\% of attacks: zero-day complement, not a replacement.
+    \item Double check on benigns helps only with a benign-aware stage 2 (62$\to$47 FN, +11 FP).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Autoencoder: anomaly detection}
+  \begin{columns}[c]
+    \begin{column}{0.52\textwidth}
+      \small
+      \begin{tabular}{@{}lccc@{}}
+        \toprule
+        AE & AUC & F1 & miss \\
+        \midrule
+        Undercomplete (4) & 0.909 & 0.685 & 0.524 \\
+        Overcomplete (64) & 0.913 & 0.797 & 0.341 \\
+        \midrule
+        Tree (dedup split) & -- & 0.850 & 0.179 \\
+        AE (dedup split) & -- & 0.753 & 0.341 \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{itemize}
+        \item Trained on benign only; threshold on benign validation.
+        \item Detects floods (rate 1.0), misses httpflood/beacon.
+        \item AE wins on false alarms (0.4\% vs 4.1\%), loses on recall.
+        \item AE = zero-day / unlabelled traffic.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Negative results that matter}
+  \begin{itemize}
+    \item \textbf{PCA:} no gain. 0.294 without PCA; 0.301 (2 comp.), 0.278 (8/99\%), 0.201 (95\%). Useful to visualise, not to classify.
+    \item \textbf{Sequence:} GRU 0.460, LSTM 0.438, below MLP 0.571. Too few sequences; memory does not help bursts.
+    \item \textbf{Spatial:} CNN-1D 0.451/0.335, below tabular. No locality in the feature order.
+    \item \textbf{Drift:} KS mean 0.006--0.108 across seeds; no feature $p<0.05$.
+    \item \textbf{Rare boost:} extra beacon/icmpflood to train only: 0.663$\to$0.664 tree, 0.872$\to$0.882 MLP; icmpflood recall stays 0.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Cross-group and conclusions}
+  \begin{columns}[c]
+    \begin{column}{0.48\textwidth}
+      \small
+      \begin{tabular}{@{}lccc@{}}
+        \toprule
+        Pcap & acc & F1 & miss \\
+        \midrule
+        synflood & 0.988 & 0.944 & 0.000 \\
+        httpflood & 0.870 & 0.867 & 0.259 \\
+        \bottomrule
+      \end{tabular}
+      \vspace{0.4em}
+      \footnotesize Proxy with unseen-seed pcaps; real group pcaps pending.
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}
+        \item Best binary: MLP 0.571 CV / 0.882 split.
+        \item Best multi-class: tree 0.468; cascade 0.781.
+        \item Removing IPs is the price of generalising.
+        \item Future: GNN (hosts as nodes), VAE, richer per-source features.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vfill
+  \centering
+  \footnotesize AI tools: scaffolding/LaTeX after our design; every number re-run locally.
+\end{frame}
+
+\begin{frame}[standout]
+  Thank you. Questions?
+\end{frame}
+
+\appendix
+
+\begin{frame}{Backup: confusion matrices}
+  \centering
+  \includegraphics[width=0.46\linewidth]{figs/cm_p2_binary_mlp_100.png}\hfill
+  \includegraphics[width=0.46\linewidth]{figs/cm_p2_multi_tree_depth_20.png}
+  \vfill
+  \footnotesize Binary MLP (left) and multi-class tree (right), log scale.
+\end{frame}
+
+\begin{frame}{Backup: PCA and latent space}
+  \centering
+  \includegraphics[width=0.46\linewidth]{figs/pca_scree.png}\hfill
+  \includegraphics[width=0.46\linewidth]{figs/pca_2d.png}
+  \vfill
+  \footnotesize 4 components = 81.5\% variance; classes overlap in 2D.
+\end{frame}
+
+\begin{frame}{Backup: drift}
+  \centering
+  \includegraphics[width=0.55\linewidth]{figs/drift_pca.png}
+  \vfill
+  \footnotesize Training sweep vs.\ unseen seed 91 in PCA 2D.
+\end{frame}
+
+\end{document}
