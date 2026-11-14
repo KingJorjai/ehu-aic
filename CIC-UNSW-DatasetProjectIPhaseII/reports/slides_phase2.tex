@@ -180,6 +180,22 @@
   \end{columns}
 \end{frame}
 
+\begin{frame}{Per-class behaviour}
+  \begin{columns}[c]
+    \begin{column}{0.58\textwidth}
+      \includegraphics[width=\linewidth]{figs/p2_perclass.png}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \small
+      \begin{itemize}
+        \item Most attacks are found: recall is high.
+        \item Precision is the problem: beacon 0.02, synflood/httpflood 0.50.
+        \item Balanced weights: beacon recall 1.0, precision 0.02; synflooddist/udpflood never predicted.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
 \begin{frame}{Robustness to parameter shift}
   \begin{columns}[c]
     \begin{column}{0.58\textwidth}
@@ -214,6 +230,7 @@
   \vfill
   \begin{itemize}
     \item None beat the tabular MLP/tree: CNN has no locality; GRU/LSTM have too few sequences.
+    \item Also dropped: HGB 0.43/0.32, log1p 0.33/0.21, soft-voting 0.43/0.29.
   \end{itemize}
 \end{frame}
 
@@ -243,7 +260,7 @@
   \includegraphics[width=0.46\linewidth]{figs/cm_p2_binary_mlp_100.png}\hfill
   \includegraphics[width=0.46\linewidth]{figs/cm_p2_multi_tree_depth_20.png}
   \vfill
-  \footnotesize Binary MLP (left) and multi-class tree (right), log scale.
+  \footnotesize Binary MLP (left) and multi-class tree (right), row-normalised (\%).
 \end{frame}
 
 \begin{frame}{Backup: drift}
@@ -253,22 +270,18 @@
   \footnotesize Training sweep vs.\ unseen seed 91 in PCA 2D; no feature has $p<0.05$.
 \end{frame}
 
-\begin{frame}{Backup: feature set and parameters}
-  \small
+\begin{frame}{Backup: features and correlation}
   \begin{columns}[c]
-    \begin{column}{0.46\textwidth}
-      \textbf{11 features}\\
-      \scriptsize
-      duration, pkts, bytes, bytes/s, pkts/s,\\
-      fwd byte share, mean pkt size, mean/std IAT,\\
-      SYN-only fraction, protocol.
+    \begin{column}{0.52\textwidth}
+      \includegraphics[width=\linewidth]{figs/p2_corr.png}
     \end{column}
-    \begin{column}{0.48\textwidth}
-      \textbf{Robust variant}\\
-      \scriptsize
-      + \texttt{iat\_cv} $=$ std\_iat / mean\_iat.\\
-      Parameter-diverse sweep: rate 30/40, duration 25/40,\\
-      events 60/80, background 180/240, bots 5/10.
+    \begin{column}{0.44\textwidth}
+      \small
+      \begin{itemize}
+        \item 11 features + protocol; IPs, ports and time dropped.
+        \item Two pairs $|r|>0.94$; dropping one of each leaves the tree at 0.468.
+        \item Robust variant adds \texttt{iat\_cv} and a parameter-diverse sweep.
+      \end{itemize}
     \end{column}
   \end{columns}
 \end{frame}

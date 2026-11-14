@@ -1,5 +1,5 @@
 \documentclass[11pt]{article}
-\usepackage[margin=2cm]{geometry}
+\usepackage[margin=1.8cm]{geometry}
 \usepackage{booktabs}
 \usepackage{amsmath}
 \usepackage{graphicx}
@@ -108,7 +108,10 @@ multi-class \texttt{label}; nothing else differs. We drop
 \texttt{src\_ip}/\texttt{dst\_ip} and the raw ports from the features (see
 \S\ref{sec:leak}) and keep 11 numeric features (protocol encoded as its IP
 number). Clean pcaps contribute header-only label files and are labelled
-benign.
+benign. Two feature pairs are highly correlated (pkts/bytes 0.966,
+bytes/s vs.\ pkts/s 0.944); no feature is near-constant, and dropping one of
+each pair leaves the tree at 0.468, so no variance/correlation filter is
+applied.
 
 \section{ML models and evaluation}
 The experiments are organised in three blocks: (i) our dataset (grouped CV,
@@ -123,7 +126,9 @@ in-fold jitter, because jittering 25 icmpflood rows to 4\,000 copies would
 overfit. The design follows three constraints: macro-F1 is the objective,
 the model must accept the same 11 raw features at inference as at training,
 and every transform (imputer, scaler, optional ratio) lives inside the
-pipeline so it is fitted per fold and saved with the model.
+pipeline so it is fitted per fold and saved with the model. All experiments
+use scikit-learn 1.9.1; the saved \texttt{p2\_*} models are refit on all
+available rows after model selection.
 
 \begin{table}[h]
 \centering
@@ -189,6 +194,45 @@ which supports keeping protocol but dropping raw ports in future work.
 
 Cost: the MLP trains in 1.3\,s and predicts in 0.04\,ms/flow (model size
 1.1\,MB); the tree is instantaneous and 0.05\,MB.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.48\linewidth]{figs/cm_p2_binary_mlp_100.png}
+\includegraphics[width=0.48\linewidth]{figs/cm_p2_multi_tree_depth_20.png}
+\caption{Confusion matrices, row-normalised (\%): binary MLP (left) and
+multi-class tree, depth 20 (right). Columns show where each true class goes.}
+\label{fig:cm}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\caption{Per-class precision/recall/F1 for the multi-class tree (grouped CV).}
+\label{tab:perclass}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Class & Precision & Recall & F1 & support \\
+\midrule
+beacon & 0.02 & 1.00 & 0.03 & 79 \\
+benign & 0.98 & 0.13 & 0.23 & 7\,670 \\
+dnsrandsub & 0.46 & 1.00 & 0.63 & 1\,787 \\
+httpflood & 0.50 & 0.99 & 0.66 & 1\,798 \\
+icmpflood & 1.00 & 1.00 & 1.00 & 25 \\
+reflection & 1.00 & 1.00 & 1.00 & 1\,793 \\
+synflood & 0.50 & 1.00 & 0.67 & 1\,791 \\
+synflooddist & 0.00 & 0.00 & 0.00 & 1\,798 \\
+udpflood & 0.00 & 0.00 & 0.00 & 1\,799 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The 0.468 macro-F1 is not a recall failure: most attacks are found. The
+problem is precision. \texttt{class\_weight="balanced"} makes the tree
+over-predict beacon (precision 0.02) and synflood/httpflood (0.50), while
+benign recall collapses to 0.13 and \texttt{synflooddist}/\texttt{udpflood}
+are never predicted. Without balancing the tree collapses to 0.264; with it
+the rare classes are found but flood the predictions. This is the
+precision/recall trade-off behind the multi-class ceiling.
 
 \section{Representativeness and drift}
 To argue that the generated traffic is representative of the lab scenario,
@@ -288,14 +332,10 @@ to learn a temporal model. LSTM's extra gates do not pay off at this scale.
 We keep the MLP as the official binary model and report both as
 negative-but-informative results.
 
-\begin{figure}[h]
-\centering
-\includegraphics[width=0.48\linewidth]{figs/cm_p2_binary_mlp_100.png}
-\includegraphics[width=0.48\linewidth]{figs/cm_p2_multi_tree_depth_20.png}
-\caption{Confusion matrices (log scale): binary MLP (left) and multi-class
-tree, depth 20 (right).}
-\label{fig:cm}
-\end{figure}
+\textbf{Tried and dropped.} HistGradientBoosting scores 0.429 binary and
+0.316 multi-class macro-F1; a \texttt{log1p} transform of the heavy tails
+drops the MLP to 0.335/0.217; soft-voting tree+RF+MLP gives 0.429/0.289.
+None beats the selected models, so they are not used.
 
 \section{Unsupervised anomaly detection (autoencoder)}
 The supervised models need attack labels. An autoencoder (AE) trained only
@@ -511,7 +551,9 @@ The binary detector is usable as a first-pass filter (MLP 0.571 grouped CV,
 0.944 on an unseen synflood pcap) but the multi-class detector is weak
 (tree 0.468) because 3\,576 groups of flows share identical features with
 different labels (a single SYN to port 443 can be a synflood or a background
-web visit depending on time). Removing IPs is the price of generalising: the
+web visit depending on time). The per-class table shows the tree finds most
+attacks but over-predicts beacon and synflood, so precision collapses
+(beacon 0.02); balancing buys recall at the cost of precision. Removing IPs is the price of generalising: the
 same model reaches 0.988 accuracy on a synflood pcap but only 0.870 on an
 httpflood pcap, where short complete connections overlap with background web
 visits.

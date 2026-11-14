@@ -55,16 +55,21 @@ def eval_cv(pipe, X, y, cv, seed, groups=None):
 
 
 def save_cm(cm, labels, path, title):
+    cm = np.asarray(cm, dtype=float)
+    row = cm.sum(axis=1, keepdims=True)
+    pct = np.divide(cm, row, out=np.zeros_like(cm), where=row > 0) * 100
     fig, ax = plt.subplots(figsize=(7, 5.5))
-    ax.imshow(cm, cmap="Blues", norm="log" if cm.max() > 0 else None)
+    ax.imshow(pct, cmap="Blues", vmin=0, vmax=100)
     ax.set_xticks(range(len(labels))); ax.set_yticks(range(len(labels)))
     ax.set_xticklabels(labels, rotation=30, ha="right", fontsize=7)
     ax.set_yticklabels(labels, fontsize=7)
-    ax.set_xlabel("Predicted"); ax.set_ylabel("True"); ax.set_title(title)
+    ax.set_xlabel("Predicted"); ax.set_ylabel("True")
+    ax.set_title(title + " (row-normalised, %)", fontsize=10)
     for i in range(len(labels)):
         for j in range(len(labels)):
-            if cm[i, j] > 0:
-                ax.text(j, i, int(cm[i, j]), ha="center", va="center", fontsize=7)
+            if pct[i, j] >= 0.5:
+                ax.text(j, i, f"{pct[i, j]:.0f}", ha="center", va="center", fontsize=7,
+                        color="white" if pct[i, j] > 55 else "black")
     fig.tight_layout(); fig.savefig(path); plt.close(fig)
 
 

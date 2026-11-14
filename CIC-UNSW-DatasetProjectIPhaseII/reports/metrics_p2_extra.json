@@ -1,0 +1,18 @@
+{
+  "binary": {
+    "hgb": 0.428985812562032,
+    "hgb_seconds": 7.0,
+    "log1p_mlp": 0.3350385909140492,
+    "log1p_seconds": 6.9,
+    "soft_voting": 0.42866680865581896,
+    "voting_seconds": 10.8
+  },
+  "multi": {
+    "hgb": 0.3159129223046563,
+    "hgb_seconds": 19.1,
+    "log1p_mlp": 0.21703170742400277,
+    "log1p_seconds": 11.4,
+    "soft_voting": 0.28902411138052014,
+    "voting_seconds": 13.7
+  }
+}

@@ -1,0 +1,116 @@
+{
+  "baseline_tree": {
+    "beacon": {
+      "precision": 0.017125514849338826,
+      "recall": 1.0,
+      "f1": 0.033674339300937765,
+      "support": 79
+    },
+    "benign": {
+      "precision": 0.9792694965449161,
+      "recall": 0.12933507170795305,
+      "f1": 0.22849245652424277,
+      "support": 7670
+    },
+    "dnsrandsub": {
+      "precision": 0.45598366930339373,
+      "recall": 1.0,
+      "f1": 0.6263582194181563,
+      "support": 1787
+    },
+    "httpflood": {
+      "precision": 0.4952619843924192,
+      "recall": 0.9883203559510567,
+      "f1": 0.6598588934274043,
+      "support": 1798
+    },
+    "icmpflood": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 25
+    },
+    "reflection": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 1793
+    },
+    "synflood": {
+      "precision": 0.49888517279821626,
+      "recall": 0.9994416527079844,
+      "f1": 0.6655512176984569,
+      "support": 1791
+    },
+    "synflooddist": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 1798
+    },
+    "udpflood": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 1799
+    },
+    "macro_f1": 0.468215014041022
+  },
+  "robust_tree": {
+    "beacon": {
+      "precision": 0.017125514849338826,
+      "recall": 1.0,
+      "f1": 0.033674339300937765,
+      "support": 79
+    },
+    "benign": {
+      "precision": 0.9792694965449161,
+      "recall": 0.12933507170795305,
+      "f1": 0.22849245652424277,
+      "support": 7670
+    },
+    "dnsrandsub": {
+      "precision": 0.45598366930339373,
+      "recall": 1.0,
+      "f1": 0.6263582194181563,
+      "support": 1787
+    },
+    "httpflood": {
+      "precision": 0.4952619843924192,
+      "recall": 0.9883203559510567,
+      "f1": 0.6598588934274043,
+      "support": 1798
+    },
+    "icmpflood": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 25
+    },
+    "reflection": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 1793
+    },
+    "synflood": {
+      "precision": 0.4990247979938702,
+      "recall": 1.0,
+      "f1": 0.6657992565055763,
+      "support": 1791
+    },
+    "synflooddist": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 1798
+    },
+    "udpflood": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 1799
+    },
+    "macro_f1": 0.4682425739084797
+  }
+}
