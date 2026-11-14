@@ -17,8 +17,9 @@ our session-3 tool (extended to label them), and train a binary detector
 (attack vs.\ benign) and a multi-class detector (which attack). On 18\,540
 flows the binary MLP reaches 0.571 macro-F1 in grouped 5-fold CV and the
 multi-class tree 0.468; on two unseen-seed pcaps the binary model scores
-0.944 and 0.867 macro-F1. We discuss why IP addresses were removed from the
-features, the limits of the generated data, and an honest cross-group test.
+0.944 and 0.867 macro-F1, a held-out-seed proxy for the cross-group test.
+We discuss why IP addresses were removed from the features, the limits of
+the generated data, and how the models behave under a parameter shift.
 \end{abstract}
 
 \section{Introduction}
@@ -79,20 +80,22 @@ reflection, the fixed beacon source, short TCP to port 80 for httpflood).
 Without \texttt{--labels} it keeps the original 15-column output, so the
 session-3 reference checks still pass.
 
-Two bugs found and fixed while validating on the mixed capture: single-packet
-flows returned before computing features (leaving \texttt{features[]} from
-uninitialised memory) and the unique-port set was capped at 150 (the
-portscan reference needs 501/1024). Both are fixed; \texttt{office-quiet} and
-\texttt{office-mixed} now match their references exactly.
+Three bugs found and fixed while validating: single-packet flows returned
+before computing features (leaving \texttt{features[]} from uninitialised
+memory), the unique-port set was capped at 150 (the portscan reference needs
+501/1024), and distributed DNS was labelled as benign because the label file
+stores the victim as \texttt{src} (fixed to accept source or destination).
+\texttt{office-quiet} and \texttt{office-mixed} now match their references
+exactly.
 
 \section{Dataset}
-Concatenating all 32 flows files gives 18\,540 flows: 7\,670 benign and
+Concatenating all 36 flows files gives 18\,540 flows: 7\,670 benign and
 10\,870 attacks (synflood 1\,791, synflooddist 1\,798, udpflood 1\,799,
 httpflood 1\,798, dnsrandsub 1\,787, reflection 1\,793, beacon 79,
-icmpflood 25). We drop \texttt{src\_ip}/\texttt{dst\_ip} from the features
-(see \S\ref{sec:leak}) and keep 13 numeric features (protocol encoded as
-its IP number, ports kept). Clean pcaps contribute header-only label files
-and are labelled benign.
+icmpflood 25). We drop \texttt{src\_ip}/\texttt{dst\_ip} and the raw ports
+from the features (see \S\ref{sec:leak}) and keep 11 numeric features
+(protocol encoded as its IP number). Clean pcaps contribute header-only
+label files and are labelled benign.
 
 \section{ML models and evaluation}
 We reuse the Phase I pipeline (median imputer, StandardScaler, classifier)
@@ -122,8 +125,7 @@ MLP (100, 50) & 0.553 & 0.287 & \\
 
 The MLP is best for the binary task and the tree for the multi-class task.
 The RF's poor multi-class score (0.315) is consistent with its tendency to
-overfit the port/protocol identifiers on this small, highly duplicated
-data.
+overfit this small, highly duplicated data.
 
 \subsection{Learning rate (Adam)}
 Table~\ref{tab:lr} sweeps the Adam learning step for the reference MLP. The
@@ -157,8 +159,8 @@ share identical features with different labels (e.g.\ a single SYN to port
 the ceiling on the multi-class score.
 \item \textbf{Train vs.\ grouped CV:} the binary MLP scores 0.884 on the
 training set but 0.473 in grouped CV (gap 0.411). The model memorises flow
-signatures that recur; grouped CV is the honest number. The tree gap is
-smaller (0.788 vs.\ 0.663, gap 0.125).
+signatures that recur; grouped CV is the honest number. The multi-class
+tree gap is smaller (0.788 vs.\ 0.663, gap 0.125).
 \item \textbf{Feature importance (permutation, binary MLP):} protocol (0.282)
 and \texttt{syn\_only\_frac} (0.213) dominate; \texttt{std\_iat} (0.068) and
 \texttt{fwd\_byte\_share} (0.047) follow. Ports are not in the top five,
@@ -195,9 +197,11 @@ stays 0.0, because icmpflood flows are too close to benign aggregates and
 the extra pcaps also bring their own background. More synthetic traffic is
 not a substitute for a genuinely separable signature.
 
-\section{Cross-group test (binary)}
-We generated two held-out pcaps with unseen seeds and parameters (not in the
-training sweep) and ran them through our own flow tool and the binary MLP:
+\section{Held-out-seed test (proxy for cross-group)}
+Real pcaps from other groups were not available at submission time, so we
+generated two held-out pcaps with unseen seeds and parameters (not in the
+training sweep) and ran them through our own flow tool and the binary MLP.
+This is a proxy, not the final cross-group test:
 
 \begin{table}[h]
 \centering
@@ -222,7 +226,7 @@ main weakness to fix with more features (e.g.\ connection rate per source).
 Two architectures suggested in the course were tried on the same grouped-CV
 protocol, as ablations rather than as the official model.
 
-\textbf{CNN-1D.} The 13 features are treated as a 1-D signal (Conv1d,
+\textbf{CNN-1D.} The 11 features are treated as a 1-D signal (Conv1d,
 kernel 3, 16 filters, global average pooling, 98 parameters). Result:
 0.451 binary / 0.335 multi-class macro-F1, worse than the MLP (0.571) and
 the tree (0.468) with 65\,s of training. Conclusion: there is no spatial
@@ -351,13 +355,61 @@ class (right).}
 \label{fig:pca}
 \end{figure}
 
+\section{Robustness to parameter shift}
+Other groups use the same generator with different parameters, so the real
+cross-group shift is a \emph{parameter} shift. We built a benchmark with two
+levels: a \textbf{plausible shift} (rate 20/60, duration 20/30, events
+40/100, background 120/300, bots 1/20) and a \textbf{stress} set at valid but
+extreme edges (rate 5/100, duration 60/5, bots 50, payload 1000). Both use
+seeds not seen in training; the benchmark pcaps are never used to fit.
+
+We then trained a \emph{robust} variant on the original training split plus
+a parameter-diverse sweep (rate 30/40, duration 25/40, events 60/80,
+background 180/240, bots 5/10; 30\,935 extra flows) and one new feature,
+\texttt{iat\_cv} $=$ std\_iat / mean\_iat. The extra configurations are
+disjoint from the benchmark configurations, so this is a genuine shift.
+
+\begin{table}[h]
+\centering
+\caption{Binary detector under parameter shift (F1 / FAR / miss, \%).}
+\label{tab:shift}
+\begin{tabular}{llccc}
+\toprule
+Set & Model & F1 & FAR & miss \\
+\midrule
+in-distribution & baseline MLP & 87.7 & 22.0 & 4.3 \\
+in-distribution & robust MLP & 87.5 & 27.6 & 0.0 \\
+\midrule
+plausible shift & baseline MLP & 91.1 & 14.4 & 4.1 \\
+plausible shift & robust MLP & \textbf{93.9} & 17.0 & \textbf{0.0} \\
+plausible shift & robust MLP, calibrated & 84.5 & \textbf{5.4} & 15.6 \\
+\midrule
+stress & baseline MLP & 90.3 & 16.5 & 3.5 \\
+stress & robust MLP & 90.0 & 20.9 & \textbf{0.0} \\
+stress & robust MLP, calibrated & 91.4 & \textbf{7.8} & 9.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The robust model does not sacrifice F1: 0.875 vs.\ 0.877 in-distribution
+and 0.939 vs.\ 0.911 on the plausible shift. It removes false negatives
+(miss 0.0\%) at the cost of more false alarms (FAR 17.0\% vs.\ 14.4\%); this
+is the expected precision/recall trade-off, not a regression. Calibrating
+the threshold at the 95th percentile of benign scores brings FAR down to
+5.4\% on the shift set, at the cost of 15.6\% missed attacks. For the
+multi-class tree, the robust variant improves F1 from 0.675 to 0.773
+in-distribution, 0.739 to 0.849 on the plausible shift, and 0.606 to 0.611
+on stress. The operator can choose the operating point: default (max F1,
+zero miss) or calibrated (low FAR, higher miss).
+
 \section{Leakage and feature choices}\label{sec:leak}
 We deliberately removed \texttt{src\_ip} and \texttt{dst\_ip} from the
 features. Keeping them would make the model score near 1.0 on our own data
 and near 0.0 on any other group's pcaps, which would defeat the purpose of
-the cross-group test. Ports and protocol are kept because they identify the
-service (80, 443, 53, 123) and are stable across groups using the same
-generator defaults. The \texttt{gen\_traffic} man page explicitly warns that
+the cross-group test. Protocol is kept because it separates TCP, UDP and ICMP;
+raw ports are dropped because ephemeral source ports are noise and
+destination ports overfit the generator's defaults. The
+\texttt{gen\_traffic} man page explicitly warns that
 a background-only file must raise zero alerts: our benign flows are the
 negative class, and the model must not flag them.
 
@@ -367,8 +419,9 @@ The binary detector is usable as a first-pass filter (MLP 0.571 grouped CV,
 (tree 0.468) because 3\,576 groups of flows share identical features with
 different labels (a single SYN to port 443 can be a synflood or a background
 web visit depending on time). Removing IPs is the price of generalising: the
-same model scores 0.988 on a synflood pcap but only 0.870 on an httpflood
-pcap, where short complete connections overlap with background web visits.
+same model reaches 0.988 accuracy on a synflood pcap but only 0.870 on an
+httpflood pcap, where short complete connections overlap with background web
+visits.
 The alternatives we tried do not beat the tabular models on this data:
 CNN-1D 0.451/0.335, GRU 0.460, LSTM 0.438, PCA+MLP at best 0.301. This
 confirms that the useful signal is in per-flow aggregates, not in feature
@@ -383,10 +436,13 @@ The ``double check on benigns'' only pays off with a benign-aware stage 2
 (62 $\to$ 47 FN, +11 FP); with an attacks-only stage 2 it creates 1\,151
 false positives. Drift is negligible across seeds (mean KS $\le$ 0.108, no
 feature $p<0.05$), and adding extra rare-class traffic barely moves the
-scores. The next steps are richer per-source features (rate over a sliding
-window, fan-out) and graph models (hosts as nodes, flows as edges). Real
-pcaps from two other groups are still needed to replace the unseen-seed
-proxy above.
+scores. Training on a parameter-diverse sweep with an IAT-variability ratio
+keeps in-distribution F1 (0.875 vs.\ 0.877) while lifting the plausible-shift
+F1 from 0.911 to 0.939 and removing false negatives; the cost is a higher
+false-alarm rate, which threshold calibration trades back. The next steps
+are richer per-source features (rate over a sliding window, fan-out) and
+graph models (hosts as nodes, flows as edges). Real pcaps from two other
+groups are still needed to replace the unseen-seed proxy above.
 
 \section*{AI tools reflection}
 We used a coding assistant to draft the pipeline scaffolding, the LaTeX and

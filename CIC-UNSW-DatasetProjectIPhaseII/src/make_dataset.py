@@ -30,7 +30,7 @@ assert df["label"].isna().sum() == 0
 assert not np.isinf(df.select_dtypes(include="number").to_numpy()).any()
 
 # feature set: drop IPs (leakage), keep the rest except labels
-drop_cols = ["src_ip", "dst_ip", "t_start"]
+drop_cols = ["src_ip", "dst_ip", "src_port", "dst_port", "t_start"]
 feature_cols = [c for c in df.columns if c not in drop_cols + ["label", "label_bin"]]
 
 # multiclass: label as string
@@ -43,6 +43,8 @@ bin_.to_csv(os.path.join(OUT, "phase2_flows_bin.csv"), index=False)
 
 with open(os.path.join(OUT, "features.txt"), "w") as f:
     f.write("\n".join(feature_cols) + "\n")
+with open(os.path.join(OUT, "features_robust.txt"), "w") as f:
+    f.write("\n".join(feature_cols + ["iat_cv"]) + "\n")
 
 print("rows:", len(df))
 print(df["label"].value_counts().to_string())

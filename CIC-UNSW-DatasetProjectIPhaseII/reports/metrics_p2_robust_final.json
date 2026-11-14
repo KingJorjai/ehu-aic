@@ -1,0 +1,44 @@
+{
+  "indist": {
+    "baseline_mlp": [
+      0.877,
+      0.22,
+      0.043
+    ],
+    "robust_mlp": [
+      0.875,
+      0.276,
+      0.0
+    ],
+    "baseline_tree_multi_f1": 0.675,
+    "robust_tree_multi_f1": 0.773
+  },
+  "shift": {
+    "baseline_mlp": [
+      0.911,
+      0.144,
+      0.041
+    ],
+    "robust_mlp": [
+      0.939,
+      0.17,
+      0.0
+    ],
+    "baseline_tree_multi_f1": 0.739,
+    "robust_tree_multi_f1": 0.849
+  },
+  "stress": {
+    "baseline_mlp": [
+      0.903,
+      0.165,
+      0.035
+    ],
+    "robust_mlp": [
+      0.9,
+      0.209,
+      0.0
+    ],
+    "baseline_tree_multi_f1": 0.606,
+    "robust_tree_multi_f1": 0.611
+  }
+}

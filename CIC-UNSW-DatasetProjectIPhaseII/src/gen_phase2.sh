@@ -41,7 +41,7 @@ done
 # attacks: single + distributed for synflood/httpflood; single only otherwise
 # icmpflood and beacon are boosted (more seeds / more bots / longer capture)
 # because each pcap yields very few flows.
-for pat in synflood udpflood dns reflection; do
+for pat in udpflood dns reflection; do
   for b in 1; do
     for seed in 1 2 3; do
       run_one "${pat}_b${b}_s${seed}" "$seed" "$pat" "$b" 30 20 60 40

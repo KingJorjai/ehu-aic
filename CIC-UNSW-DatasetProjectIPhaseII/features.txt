@@ -1,5 +1,3 @@
-src_port
-dst_port
 proto
 duration
 pkts
