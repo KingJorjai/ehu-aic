@@ -111,8 +111,12 @@ number). Clean pcaps contribute header-only label files and are labelled
 benign.
 
 \section{ML models and evaluation}
-We reuse the Phase I pipeline (median imputer, StandardScaler, classifier)
-and the honest protocol: grouped 5-fold CV with \texttt{StratifiedGroupKFold}
+The experiments are organised in three blocks: (i) our dataset (grouped CV,
+diagnostics, autoencoder, cascade and PCA), (ii) robustness to a parameter
+shift, and (iii) other data (held-out-seed proxy and the cross-group
+protocol). We reuse the Phase I pipeline (median imputer, StandardScaler,
+classifier) and the honest protocol: grouped 5-fold CV with
+\texttt{StratifiedGroupKFold}
 by exact-row signature, plus a dedup 80/20 holdout where feasible. Rare
 classes are handled with \texttt{class\_weight="balanced"} instead of
 in-fold jitter, because jittering 25 icmpflood rows to 4\,000 copies would
