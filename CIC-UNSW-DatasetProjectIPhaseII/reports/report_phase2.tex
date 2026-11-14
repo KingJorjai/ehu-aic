@@ -446,6 +446,55 @@ in-distribution, 0.739 to 0.849 on the plausible shift, and 0.606 to 0.611
 on stress. The operator can choose the operating point: default (max F1,
 zero miss) or calibrated (low FAR, higher miss).
 
+\section{Phase I vs.\ Phase II: what changed}
+This is not a head-to-head comparison: Phase I uses 76 CICFlowMeter features
+on 403k real flows and 10 classes; Phase II uses 11 features on 18.5k
+synthetic flows and 9 classes. We compare on two fair axes. First, on the
+\emph{same data} (CIC-UNSW, collapsed to binary), we retrain the Phase II
+pipeline on the 10 features that have a direct CICFlowMeter analog
+(duration, packets, bytes, rates, shares, mean/std IAT, SYN ratio) and
+compare it with the 76-feature Phase I models. Second, we report each
+model on its own benchmark, as context.
+
+\begin{table}[h]
+\centering
+\caption{Phase I vs.\ Phase II (binary). Sizes are joblib model files.}
+\label{tab:phases}
+\begin{tabular}{llccccc}
+\toprule
+Data & Features & Model & F1 & FAR & miss & size \\
+\midrule
+CIC-UNSW & 76 & RF & \textbf{0.973} & 2.2 & 0.0 & 328 MB \\
+CIC-UNSW & 76 & tree & 0.974 & 1.8 & 1.2 & 1.1 MB \\
+CIC-UNSW & 10 mapped & MLP & 0.968 & 2.0 & 2.4 & 0.21 MB \\
+CIC-UNSW & 10 mapped & RF & 0.968 & 2.6 & 0.3 & 93 MB \\
+synthetic & 11 & MLP & 0.877 & 22.0 & 4.3 & 0.05 MB \\
+synthetic shift & 12 & robust MLP & 0.939 & 17.0 & 0.0 & 0.06 MB \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The controlled result is the CIC-UNSW block: moving from 76 to 10 features
+costs only about 0.006 macro-F1 (0.973 to 0.968) while the model shrinks from
+328\,MB to 0.21\,MB, a factor of about 1\,500. The 10-feature representation
+is therefore validated on real traffic, not just on our synthetic data. The
+synthetic benchmark is harder (41\% benign, contradictory benign/HTTP-flood
+flows), so its absolute F1 is lower; the robust variant recovers 0.939 on
+the plausible shift. Phase I remains the stronger raw detector and has a
+richer attack taxonomy and ground-truth labels; Phase II is the leaner,
+controllable, robustness-tested pipeline. Caveats: the 10-feature mapping is
+approximate (CIC-UNSW has no protocol column; SYN ratio is a proxy), the
+Phase I binary number is a collapse of a 10-class model, and the synthetic
+labels come from our own labeller.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.95\linewidth]{figs/phase_compare.png}
+\caption{Binary macro-F1 (left) and model size (right). The 10 mapped
+features retain almost all F1 while being orders of magnitude smaller.}
+\label{fig:phases}
+\end{figure}
+
 \section{Leakage and feature choices}\label{sec:leak}
 We deliberately removed \texttt{src\_ip} and \texttt{dst\_ip} from the
 features. Keeping them would make the model score near 1.0 on our own data
@@ -483,7 +532,11 @@ feature $p<0.05$), and adding extra rare-class traffic barely moves the
 scores. Training on a parameter-diverse sweep with an IAT-variability ratio
 keeps in-distribution F1 (0.875 vs.\ 0.877) while lifting the plausible-shift
 F1 from 0.911 to 0.939 and removing false negatives; the cost is a higher
-false-alarm rate, which threshold calibration trades back. In short, the tree is the interpretable multi-class choice, the MLP is the
+false-alarm rate, which threshold calibration trades back. Compared with Phase I on the same CIC-UNSW data, the 10-feature
+representation loses only about 0.006 macro-F1 while shrinking the model by
+roughly 1\,500$\times$; Phase I remains the stronger raw detector on its own
+benchmark, and Phase II contributes the leaner, robustness-tested pipeline.
+In short, the tree is the interpretable multi-class choice, the MLP is the
 best binary model, and the robust variant is the cross-group choice when a
 zero-miss operating point is preferred over low false alarms. The next steps
 are richer per-source features (rate over a sliding window, fan-out) and
