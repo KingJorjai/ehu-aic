@@ -28,7 +28,10 @@ build the data ourselves: generate representative traffic, turn packets into
 flows with the tool designed in session 5, label each flow as binary
 (attack/no attack) and multi-class, train one model per scenario, and test
 the binary model on at least two other groups' pcaps. The deliverable is a
-report of at most 10 pages plus an AI-use reflection.
+report of at most 10 pages plus an AI-use reflection. The sections follow
+the required order: traffic strategy, features and tool, models/metrics and
+tuning, experiments on our dataset and on other data, conclusions, and the
+AI-tool reflection.
 
 \section{Traffic generation}
 We use \texttt{session\_6/gen\_traffic}, a deterministic synthetic pcap
@@ -37,7 +40,11 @@ writer (no sockets, no interface). Each run writes one pcap and a
 synflood, udpflood, icmpflood, dns (dnsrandsub), reflection, beacon,
 httpflood, plus single-source (\texttt{synflood}) and distributed
 (\texttt{synflooddist}) variants. The same \texttt{--seed} always produces
-the same file, which keeps labels correct across runs.
+the same file, which keeps labels correct across runs. The generator exposes
+\texttt{--seed}, \texttt{--background}, \texttt{--events}, \texttt{--pattern},
+\texttt{--target}, \texttt{--start}, \texttt{--duration}, \texttt{--rate},
+\texttt{--bots}, \texttt{--spoof} and \texttt{--payload}; we varied seed,
+pattern, bots, rate, duration, start and events across the sweep.
 
 Our sweep (manifest in \texttt{data/manifest.csv}) uses 36 pcaps: 5 clean
 backgrounds and 31 attacks, varying seed, bots, rate, duration, start and
@@ -78,7 +85,10 @@ rule-specific signature (e.g.\ syn-only for synflood, UDP to the victim for
 udpflood, ICMP for icmpflood, port 53 for dns, source port 123 for
 reflection, the fixed beacon source, short TCP to port 80 for httpflood).
 Without \texttt{--labels} it keeps the original 15-column output, so the
-session-3 reference checks still pass.
+session-3 reference checks still pass. This is the flow-extraction core that
+feeds the session-5 tool; the session-4/5 detection layer (thresholds,
+incidents) is orthogonal to the ML pipeline and is not needed to build the
+Phase II datasets.
 
 Three bugs found and fixed while validating: single-packet flows returned
 before computing features (leaving \texttt{features[]} from uninitialised
@@ -92,10 +102,13 @@ exactly.
 Concatenating all 36 flows files gives 18\,540 flows: 7\,670 benign and
 10\,870 attacks (synflood 1\,791, synflooddist 1\,798, udpflood 1\,799,
 httpflood 1\,798, dnsrandsub 1\,787, reflection 1\,793, beacon 79,
-icmpflood 25). We drop \texttt{src\_ip}/\texttt{dst\_ip} and the raw ports
-from the features (see \S\ref{sec:leak}) and keep 11 numeric features
-(protocol encoded as its IP number). Clean pcaps contribute header-only
-label files and are labelled benign.
+icmpflood 25). Both deliverables contain the \emph{same 18\,540 rows}: one
+file stores \texttt{label\_bin} (attack/no attack) and the other stores the
+multi-class \texttt{label}; nothing else differs. We drop
+\texttt{src\_ip}/\texttt{dst\_ip} and the raw ports from the features (see
+\S\ref{sec:leak}) and keep 11 numeric features (protocol encoded as its IP
+number). Clean pcaps contribute header-only label files and are labelled
+benign.
 
 \section{ML models and evaluation}
 We reuse the Phase I pipeline (median imputer, StandardScaler, classifier)
@@ -103,7 +116,10 @@ and the honest protocol: grouped 5-fold CV with \texttt{StratifiedGroupKFold}
 by exact-row signature, plus a dedup 80/20 holdout where feasible. Rare
 classes are handled with \texttt{class\_weight="balanced"} instead of
 in-fold jitter, because jittering 25 icmpflood rows to 4\,000 copies would
-overfit.
+overfit. The design follows three constraints: macro-F1 is the objective,
+the model must accept the same 11 raw features at inference as at training,
+and every transform (imputer, scaler, optional ratio) lives inside the
+pipeline so it is fitted per fold and saved with the model.
 
 \begin{table}[h]
 \centering
@@ -222,6 +238,30 @@ misses 26\% of attacks, because its flows are short complete TCP exchanges
 that overlap with the background's web visits to the same host. This is the
 main weakness to fix with more features (e.g.\ connection rate per source).
 
+\subsection{Cross-group protocol}
+When the two groups provide their captures, we will apply exactly the same
+protocol as above: (1) receive their \texttt{.pcap} and \texttt{.labels.csv};
+(2) run \emph{our} flow tool on their packets, so the 11 features have the
+same definition as in training; (3) predict with the binary model; (4) report
+accuracy, macro-F1, false-alarm rate and miss rate per group. We will not
+train on their captures. Table~\ref{tab:xgroup} is the template; the
+held-out-seed table above is the proxy we can report until the captures
+arrive.
+
+\begin{table}[h]
+\centering
+\caption{Cross-group protocol (to be filled with the two groups' pcaps).}
+\label{tab:xgroup}
+\begin{tabular}{lccccc}
+\toprule
+Group & flows & accuracy & macro-F1 & FAR & miss \\
+\midrule
+Group A & -- & -- & -- & -- & -- \\
+Group B & -- & -- & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \section{Alternative architectures (extra)}
 Two architectures suggested in the course were tried on the same grouped-CV
 protocol, as ablations rather than as the official model.
@@ -294,8 +334,8 @@ which features to generate.
 
 \begin{figure}[h]
 \centering
-\includegraphics[width=0.55\linewidth]{figs/ae_latent_over_2d.png}
-\caption{Overcomplete AE latent space projected to 2D: floods separate,
+\includegraphics[width=0.55\linewidth]{figs/ae_tsne.png}
+\caption{Overcomplete AE latent space (t-SNE): floods separate,
 beacon/httpflood overlap with benign.}
 \label{fig:ae}
 \end{figure}
@@ -349,9 +389,9 @@ this classifier.
 \begin{figure}[h]
 \centering
 \includegraphics[width=0.48\linewidth]{figs/pca_scree.png}
-\includegraphics[width=0.48\linewidth]{figs/pca_2d.png}
-\caption{PCA scree/cumulative variance (left) and 2D projection coloured by
-class (right).}
+\includegraphics[width=0.48\linewidth]{figs/tsne_2d.png}
+\caption{PCA scree/cumulative variance (left) and t-SNE projection of the
+features coloured by class (right): benign and httpflood overlap.}
 \label{fig:pca}
 \end{figure}
 
@@ -439,7 +479,9 @@ feature $p<0.05$), and adding extra rare-class traffic barely moves the
 scores. Training on a parameter-diverse sweep with an IAT-variability ratio
 keeps in-distribution F1 (0.875 vs.\ 0.877) while lifting the plausible-shift
 F1 from 0.911 to 0.939 and removing false negatives; the cost is a higher
-false-alarm rate, which threshold calibration trades back. The next steps
+false-alarm rate, which threshold calibration trades back. In short, the tree is the interpretable multi-class choice, the MLP is the
+best binary model, and the robust variant is the cross-group choice when a
+zero-miss operating point is preferred over low false alarms. The next steps
 are richer per-source features (rate over a sliding window, fan-out) and
 graph models (hosts as nodes, flows as edges). Real pcaps from two other
 groups are still needed to replace the unseen-seed proxy above.
