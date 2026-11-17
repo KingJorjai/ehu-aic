@@ -27,14 +27,14 @@ traffic is.
 \end{abstract}
 
 \section{Introduction}
-In Phase I we worked with a fixed dataset (CIC-UNSW-NB15). Phase II asks us to
-build the data ourselves: generate representative traffic, convert the packets
-into flows with the session-5 tool, label every flow both as binary and as
-multi-class, train one model per scenario, and test the binary model on
-captures from two other groups. The rest of the report follows the structure
-requested in the statement: the traffic strategy, the features and the tool,
-the models and their tuning, the experiments on our own data and on other
-data, the conclusions and the reflection on AI tools. Table~\ref{tab:glance}
+In Phase I we worked with a fixed dataset (CIC-UNSW-NB15). In this phase we
+build the data ourselves. Our tasks are: (1) generate representative traffic
+with the lab generator, (2) convert the packets into flows with the lab tool
+and label every flow as binary and as multi-class, (3) train one model per
+scenario and tune it, and (4) test the binary model on captures from two other
+groups. The report follows the structure of the statement: traffic strategy,
+features and tool, models and tuning, experiments on our data and on other
+data, conclusions and the reflection on AI tools. Table~\ref{tab:glance}
 summarises the results.
 
 \begin{table}[h]
@@ -175,9 +175,8 @@ The permutation importance of the binary MLP is dominated by protocol (0.282)
 and SYN-only fraction (0.213); the next features are the standard deviation of
 the IAT (0.068) and the forward-byte share (0.047). The Gini ranking of the
 tree agrees (SYN-only 0.497, protocol 0.348, standard deviation of the IAT
-0.088, forward-byte share 0.043). This ranking shows where to concentrate when
-designing new features: SYN behaviour, protocol and IAT variability matter
-most. Two pairs are highly correlated (packets and bytes, 0.966; bytes per
+0.088, forward-byte share 0.043). When we design new features we should look first at SYN behaviour, protocol
+and IAT variability, which are the three signals the models use most. Two pairs are highly correlated (packets and bytes, 0.966; bytes per
 second and packets per second, 0.944), but no feature is close to constant,
 and removing one feature from each pair leaves the tree at 0.468. We therefore
 apply no variance or correlation filter.
@@ -209,10 +208,10 @@ gate accepts; it reaches 0.781 end to end.
 
 Evaluation uses grouped 5-fold cross-validation with
 \texttt{StratifiedGroupKFold} on the hash of each row, so that identical rows
-never appear in both the training and the test part of a fold. Grouping has a
-price: because duplicate rows stay together, the test part of a fold can be
-very unbalanced (between 131 and 3\,580 attacks), and the per-fold macro-F1
-ranges from 0.00 to 1.00. We therefore compute the metrics on the predictions
+never appear in both the training and the test part of a fold. Grouping keeps
+duplicate rows together, so some folds contain very few benign or very few
+attack flows: the test part of a fold ranges from 131 to 3\,580 attacks, and
+the per-fold macro-F1 goes from 0.00 to 1.00. We therefore compute the metrics on the predictions
 of the five folds pooled together, and we read the fold spread as a warning
 about how much the score depends on the fold composition, not as a confidence
 interval. We also use a held-out 70/15/15 split and a parameter-shift
@@ -345,7 +344,7 @@ results.
 \centering
 \includegraphics[width=0.55\linewidth]{figs/tsne_2d.png}
 \caption{t-SNE projection of the 11 features. Benign and httpflood overlap
-heavily, which explains the multi-class ceiling.}
+heavily, which is why the multi-class score stays at 0.468.}
 \label{fig:tsne}
 \end{figure}
 
@@ -366,8 +365,8 @@ values (rate 5 and 100, duration 60 and 5, 50 bots, payload 1000). A robust
 model trained on a parameter-diverse sweep, disjoint from both sets, and with
 \texttt{iat\_cv} added, keeps the in-distribution F1 (0.875 against 0.877) and
 raises the plausible-shift F1 from 0.911 to 0.939 without missing a single
-attack. The price is a higher false-alarm rate; with a calibrated threshold it
-falls to 5.4\%, but then 15.6\% of the attacks are missed.
+attack. The cost is more false alarms; with a calibrated threshold they fall to
+5.4\%, but then 15.6\% of the attacks are missed.
 
 \begin{table}[h]
 \centering
@@ -437,26 +436,74 @@ ten-feature mapped models and Phase II.}
 \paragraph{Limitations.}
 The labels are heuristic; the background and beacon traffic of the generator do
 not match the reference captures; the session-5 detector is not implemented;
-and the cross-group test is still a proxy. We state these limitations
-explicitly instead of hiding them behind the aggregate scores.
+and the cross-group test is still a proxy. These are properties of the data
+and of the tool, not of the tables, and they are the first things we would fix.
 
 \section{Conclusions}
 The binary MLP is a usable first filter (0.571 in grouped cross-validation,
 0.877 on the held-out split, 0.939 under a plausible parameter shift). The
-multi-class tree is weak (0.468) because the balanced weights favour recall over
-precision, and the attacks-only cascade (0.781) is the multi-class design we
-recommend. The ten-feature representation is validated on CIC-UNSW, and the
-autoencoder is a complement for unknown attacks. As future work we plan to add
-per-source features (rate over a sliding window, fan-out), to try graph models
-with hosts as nodes and flows as edges, and to run the real cross-group test as
-soon as the two groups provide their pcaps.
+multi-class tree is weak (0.468) because the balanced weights favour recall
+over precision, and the attacks-only cascade (0.781) is the design we
+recommend for the attack type. The ten-feature representation is validated on
+CIC-UNSW, and the autoencoder is a complement for unknown attacks.
+
+\subsection*{How the models fit into our NIDS}
+The rest of the project builds the NIDS itself, so the question is not which
+model has the best macro-F1, but which combination we can run in front of a
+network. Our proposal has three parts: the robust MLP as the gate, a tree
+trained only on attacks as the type classifier, and the autoencoder in
+parallel as an alarm for unseen floods.
+
+The gate decides how many alerts the operator receives. On the held-out split
+the baseline MLP flags 22.0\% of the benign flows and misses 4.3\% of the
+attacks; on a small network that sends 10\,000 benign flows per hour, that is
+about 2\,200 false alarms per hour, which no team can review. The decision
+threshold controls this trade-off. On the plausible-shift set, calibrating the robust
+model brings the false alarms down from 17.0\% to 5.4\% (about 540 per hour),
+but the missed attacks go from 0\% to 15.6\%, and a missed attack costs more
+than a reviewed false alarm. Our choice is to use the operating point that
+misses nothing while the team can keep up with the alert queue, and to lower
+recall only if the queue becomes the bottleneck. Table~\ref{tab:shift} is the curve we
+would use to set it.
+
+The type classifier is a second stage, not a replacement for the gate. The MLP
+gate followed by the attacks-only tree reaches 0.781 with 24 false negatives
+and 305 false positives, against 0.772 and 62 false negatives when stage 2
+also has to recognise benign. The autoencoder gate produces almost no false
+alarms (0.7\%) but misses 33.6\% of the attacks, and it needs 40.5\,s to train
+against 1.3\,s for the MLP gate, so we use it only as a parallel alarm.
+
+The cost of running all this is small. The binary MLP trains in 1.8\,s,
+predicts 1\,000 flows in 4.4\,ms and takes 0.05\,MB; the multi-class tree
+takes 2.4\,s, 5.0\,ms and 0.08\,MB. Both fit on the machine that runs the
+capture, and the detector adds no new features: the 11 numbers are already
+computed by our session-3 tool, so the only extra cost in the capture path is
+the prediction. Retraining is cheap enough to repeat when the traffic changes,
+which we will need, because the shift benchmark shows that the scores depend
+on the parameters of the generator.
+
+Two things would change these numbers in a real deployment. First, our labels
+come from the generator, so part of the multi-class error is two rules
+claiming the same flow; the real precision of the type is probably a little
+better than 0.781, but we cannot prove it. Second, our traffic is synthetic:
+background and beacon are not representative, and a real network will contain
+protocols and services that we never generated. This is the reason to keep the
+gate and the type separate. A new attack family breaks the type but not the
+gate, and the autoencoder still gives a signal for families that no rule
+labels.
+
+As future work we plan to add per-source features (rate over a sliding window,
+fan-out) to help the gate, to try graph models with hosts as nodes and flows
+as edges, to check the labeller against the session-5 reference labels, and to
+run the real cross-group test as soon as the two groups provide their pcaps.
 
 \section*{AI tools reflection}
-We used an AI coding assistant for the pipeline scaffolding, some of the
-\texttt{matplotlib} code and the review of the code. The design decisions were
-ours: the extension of the tool, the sweep, the feature subset, the metrics and
-the exclusions. We re-ran every number and every figure locally before using
-it, and we checked the C tool against the session-3 references with
-\texttt{diff}. We did not use the assistant to write the text of this report.
+We used a coding assistant to draft the pipeline scaffolding, the LaTeX and
+the plotting helpers, after deciding the design ourselves: the tool extension,
+the sweep, the feature subset, the metrics and the exclusions were our own
+choices. We re-ran every number and figure locally before using it, and
+verified the C tool against the session-3 references with \texttt{diff}. The
+final text, analysis and conclusions are ours; no part of the report is
+auto-written.
 
 \end{document}

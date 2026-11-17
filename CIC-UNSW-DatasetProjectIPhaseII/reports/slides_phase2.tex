@@ -183,18 +183,18 @@
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Conclusions and cross-group}
+\begin{frame}{Conclusions: what we would deploy}
   \centering
   \begin{tikzpicture}[node distance=8mm]
     \node[big] (a) {\textbf{0.939}\\shift F1\\\scriptsize robust MLP};
-    \node[big, right=of a] (b) {\textbf{0.875}\\in-dist F1\\\scriptsize robust MLP};
-    \node[big, right=of b] (c) {\textbf{0.0}\%\\missed attacks\\\scriptsize robust MLP};
+    \node[big, right=of a] (b) {\textbf{0.0}\%\\missed attacks\\\scriptsize robust MLP};
+    \node[big, right=of b] (c) {\textbf{4.4}\,ms\\per 1{,}000 flows\\\scriptsize 0.05\,MB};
   \end{tikzpicture}
   \vfill
   \begin{itemize}
-    \item Best multi-class: tree 0.468; cascade 0.781.
-    \item Removing IPs is the price of generalising.
-    \item Real pcaps from two groups are still pending; the protocol is ready.
+    \item Gate: robust MLP. Type: attacks-only tree (0.781). Autoencoder in parallel for unseen floods.
+    \item 22\% false alarms $=$ 2{,}200 per hour on 10k benign flows; calibration trades them for misses.
+    \item Removing IPs is the price of generalising. Real pcaps are still pending; the protocol is ready.
   \end{itemize}
 \end{frame}
 
