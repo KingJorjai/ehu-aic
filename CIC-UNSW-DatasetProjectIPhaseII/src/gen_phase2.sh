@@ -3,16 +3,25 @@
 # Usage:  bash gen_phase2.sh [DATA_DIR]   (default: ../data)
 set -euo pipefail
 
-DATA_DIR="${1:-$(cd "$(dirname "$0")/.." && pwd)/data}"
-GEN="/home/jorjai/Documents/AIC/bocata-de-jamon/session_6/gen_traffic"
-NIDS="/tmp/opencode/s3test/nids"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+PROJECT="$(dirname "$HERE")"
+DATA_DIR="${1:-$PROJECT/data}"
+
+# the lab tools live next to this repository; override with BOCATA_DIR
+WORKSPACE="$(dirname "$(dirname "$PROJECT")")"
+BOCATA="${BOCATA_DIR:-$WORKSPACE/bocata-de-jamon}"
+GEN="$BOCATA/session_6/gen_traffic"
+TMP="${AIC_TMP:-/tmp/opencode}"
+BUILD="$TMP/nids_build"
+NIDS="$BUILD/nids"
 mkdir -p "$DATA_DIR"
 
-# rebuild nids in /tmp if missing
-if [ ! -x "$NIDS" ]; then
-  rm -rf /tmp/opencode/s3test
-  cp -r /home/jorjai/Documents/AIC/bocata-de-jamon/session_3 /tmp/opencode/s3test
-  (cd /tmp/opencode/s3test && make >/dev/null 2>&1)
+# build the extractor in a scratch copy; rebuild if its sources are newer
+if [ ! -x "$NIDS" ] || [ -n "$(find "$BOCATA/session_3" -maxdepth 1 \
+      \( -name '*.c' -o -name '*.h' -o -name 'Makefile' \) -newer "$NIDS" | head -1)" ]; then
+  rm -rf "$BUILD"
+  cp -r "$BOCATA/session_3" "$BUILD"
+  (cd "$BUILD" && make >/dev/null 2>&1)
 fi
 
 manifest="$DATA_DIR/manifest.csv"
@@ -65,5 +74,6 @@ for seed in 1 2 3 4 5; do
   run_one "beacon_b1_s${seed}" "$seed" "beacon" 1 20 300 150 100
 done
 
-echo "Done. Manifest: $manifest"
+cp "$manifest" "$PROJECT/reports/manifest.csv"
+echo "Done. Manifest: $manifest (copy in reports/)"
 echo "Flows files: $(ls "$DATA_DIR"/*.flows_features.csv | wc -l)"

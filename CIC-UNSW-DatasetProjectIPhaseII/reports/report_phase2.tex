@@ -17,7 +17,8 @@ build the dataset ourselves, so we generated 36 pcaps with
 \texttt{gen\_traffic}, obtained 18\,540 flows, labelled them with our
 session-3 tool, and trained one detector for each scenario: binary (attack
 or no attack) and multi-class (attack type). The binary MLP obtains 0.571
-macro-F1 in grouped 5-fold cross-validation and 0.877 on a held-out split. The
+macro-F1 in grouped 5-fold cross-validation and 0.492 on a deduplicated
+holdout; a random split inflates the same model to 0.877. The
 multi-class tree reaches 0.468, and a two-stage cascade raises this to 0.781.
 On a plausible parameter shift the robust binary model reaches 0.939. As a
 proxy for the cross-group test we used two captures generated with unseen
@@ -47,7 +48,8 @@ summarises the results.
 Task & Model & Evaluation & macro-F1 \\
 \midrule
 Binary & MLP (100) & grouped 5-fold CV & 0.571 \\
-Binary & MLP (100) & held-out 70/15/15 & 0.877 \\
+Binary & MLP (100) & deduplicated 80/20 & 0.492 \\
+Binary & MLP (100) & random 70/15/15 & 0.877 \\
 Multi-class & tree, depth 20 & grouped 5-fold CV & 0.468 \\
 Multi-class & MLP gate $+$ attacks-only tree & end-to-end cascade & 0.781 \\
 Binary & robust MLP ($+$ \texttt{iat\_cv}) & plausible parameter shift & 0.939 \\
@@ -103,15 +105,25 @@ Total & 36 & 18\,540 \\
 \end{tabular}
 \end{table}
 
-Figure~\ref{fig:balance} shows the same classes on a log scale. Benign traffic
-is 41\% of the flows, while beacon (79 rows) and icmpflood (25) are almost
-invisible; this imbalance is the main difficulty of the multi-class task.
+Figure~\ref{fig:balance} shows the same classes on a linear scale. Benign
+traffic is 41.4\% of the flows, while beacon (0.4\%) and icmpflood (0.1\%) are
+almost invisible; this imbalance is the main difficulty of the multi-class
+task.
+
+The 18\,540 rows contain only 2\,384 distinct feature vectors: 16\,156 rows
+(87.1\%) repeat a signature that already exists, and the largest group is
+4\,534 identical benign flows (TCP, one packet of 40 bytes, duration zero).
+The generator emits single-packet events, so many flows of the same pattern
+look exactly the same. The effective size of the dataset is therefore close to
+2\,384, not 18\,540, and this is why some grouped folds end up with very few
+distinct cases.
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.50\linewidth]{figs/p2_class_balance.png}
-\caption{Class distribution of the generated flows (log scale). Beacon and
-icmpflood are rare because a single event produces only a few flows.}
+\caption{Class distribution of the generated flows (linear scale, share in
+brackets). Beacon and icmpflood are rare because a single event produces only a
+few flows.}
 \label{fig:balance}
 \end{figure}
 
@@ -177,7 +189,8 @@ were returned before their features had been computed; the set of unique ports
 was capped at 150, while the portscan reference needs 501 of 1024; and the
 labels of distributed DNS attacks store the victim as \texttt{src}, which the
 labeller now also accepts. After the fixes, \texttt{office-quiet} and
-\texttt{office-mixed} match their references exactly.
+\texttt{office-mixed} contain exactly the same flows and features as their
+reference files.
 
 We also checked the labeller itself against the only capture that comes with
 per-flow labels: the session-5 \texttt{office-day}, where 3\,397 flows carry a
@@ -217,9 +230,9 @@ fraction carry most of the signal.}
 \paragraph{Label quality.}
 Labels come from the rule and time metadata written by the generator, together
 with a signature for each rule; they are not manual ground truth like the
-labels of CIC-UNSW. In total, 12\,480 rows share their features with rows that
-carry a different label (1\,807 groups for the binary label and 3\,576 for the
-multi-class label). A single SYN packet to port 443 can be a synflood
+labels of CIC-UNSW. Of the 2\,384 distinct signatures, 1\,801 carry more than
+one attack class (9\,286 rows) and 1\,799 carry both a benign and an attack
+label (5\,704 rows). A single SYN packet to port 443 can be a synflood
 or a background web visit depending on where it appears in the capture. This
 overlap sets an upper bound on what the multi-class model can reach, and it is
 the reason why we report per-class precision as well as recall.
@@ -239,7 +252,8 @@ attack flows: the test part of a fold ranges from 131 to 3\,580 attacks, and
 the per-fold macro-F1 goes from 0.00 to 1.00. We therefore compute the metrics on the predictions
 of the five folds pooled together, and we read the fold spread as a warning
 about how much the score depends on the fold composition, not as a confidence
-interval. We also use a held-out 70/15/15 split and a parameter-shift
+interval. We also use two held-out splits, a random 70/15/15 (for the robust
+model and the cascade) and a deduplicated 80/20, and a parameter-shift
 benchmark. We use class weights instead of jittering the
 rare classes inside the training folds, because replicating the 25 icmpflood
 rows up to 4\,000 would overfit. All preprocessing steps (imputer, scaler and
@@ -286,14 +300,17 @@ run with the default setting, so we kept it for the delivered model.
 \section{Experiments on our dataset}
 \paragraph{Binary.}
 With grouped cross-validation the tree obtains 0.431, the random forest 0.429
-and the MLP 0.571. On the held-out split the MLP reaches 0.877, with a
-false-alarm rate of 22.0\% and 4.3\% of the attacks missed. The MLP performs
-best, probably because its non-linear boundary separates the mixed background
-and attack flows better than a single tree does. The gap between 0.571 and
-0.877 is expected: the random split lets near-duplicate flows appear on both
-sides, so 0.877 is optimistic and 0.571 is the honest figure.
-Figure~\ref{fig:cm} (left) shows that the errors are mostly benign flows
-flagged as attacks, not missed attacks.
+and the MLP 0.571. On the deduplicated 80/20 holdout the same models score
+0.492 (MLP), 0.470 (tree) and 0.204 (forest), and on the random 70/15/15 split
+the MLP reaches 0.877, with a false-alarm rate of 22.0\% and 4.3\% of the
+attacks missed. The three figures measure different things: 0.877 is
+optimistic because the random split lets near-duplicate flows appear on both
+sides, 0.492 trains on 3\,346 rows without duplicates, and 0.571 is the
+five-fold grouped estimate, which is the one we trust. The forest collapses on
+the deduplicated holdout, where it predicts an attack for almost every unseen
+flow; this suggests that its deep trees memorise the 2\,384 signatures instead
+of learning the behaviour. Figure~\ref{fig:cm} (left) shows that the errors of
+the MLP are mostly benign flows flagged as attacks, not missed attacks.
 
 \paragraph{Multi-class.}
 With grouped cross-validation the tree obtains 0.468, the random forest 0.315
@@ -486,7 +503,7 @@ GAN would need far more benign traffic than the 7\,670 flows we have.
 
 \section{Conclusions}
 The binary MLP is a usable first filter (0.571 in grouped cross-validation,
-0.877 on the held-out split, 0.939 under a plausible parameter shift). The
+0.492 on the deduplicated holdout, 0.939 under a plausible parameter shift). The
 multi-class tree is weak (0.468) because the balanced weights favour recall
 over precision, and the attacks-only cascade (0.781) is the design we
 recommend for the attack type. The ten-feature representation is validated on

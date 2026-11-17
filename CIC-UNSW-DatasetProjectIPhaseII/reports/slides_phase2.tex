@@ -67,7 +67,7 @@
     \begin{column}{0.38\textwidth}
       \small
       \begin{itemize}
-        \item 36 pcaps, 18{,}540 flows, 9 classes; benign 41\%.
+        \item 36 pcaps, 18{,}540 flows but only 2{,}384 distinct signatures; benign 41\%.
         \item Deterministic seeds; reference KS: synflood 0.07, background 0.56, beacon 0.72 (limitation).
         \item \alert{Macro-F1}, never accuracy alone.
       \end{itemize}
@@ -103,7 +103,7 @@
   \vfill
   \begin{itemize}
     \item MLP wins binary (\textbf{0.571}); tree wins multi-class (\textbf{0.468}).
-    \item Learning rate: binary prefers $10^{-2}$; multi-class is unstable and prefers $10^{-4}$.
+    \item Learning rate: $10^{-2}$ gives $+0.015$ in binary, inside the fold variation; default kept.
   \end{itemize}
 \end{frame}
 
@@ -115,8 +115,8 @@
     \begin{column}{0.42\textwidth}
       \small
       \begin{itemize}
-        \item 1{,}807 / 3{,}576 contradictory groups; benign and httpflood overlap.
-        \item Train 0.884 vs grouped CV 0.473 (binary MLP).
+        \item 87\% of the rows repeat a signature: 16{,}156 duplicates.
+        \item 1{,}801 signatures carry more than one attack class (9{,}286 rows).
         \item Balanced weights: beacon precision 0.02; synflooddist/udpflood recall 0.
       \end{itemize}
     \end{column}

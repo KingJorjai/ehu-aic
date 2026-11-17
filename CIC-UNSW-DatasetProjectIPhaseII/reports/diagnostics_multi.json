@@ -1,7 +1,10 @@
 {
   "contradictory": {
-    "contradictory_groups": 3576,
-    "rows_in_conflict": 12480
+    "unique_vectors": 2384,
+    "largest_group": 4534,
+    "contradictory_groups": 1801,
+    "rows_in_conflict": 9286,
+    "rows_in_duplicate_groups": 18142
   },
   "variance": {
     "mean_iat": 0.025483115023436288,
@@ -69,8 +72,8 @@
     }
   ],
   "timing_mlp": {
-    "train_seconds": 2.43,
-    "predict_ms_per_1000": 5.0,
+    "train_seconds": 6.58,
+    "predict_ms_per_1000": 16.3,
     "model_size_mb": 0.08
   }
 }

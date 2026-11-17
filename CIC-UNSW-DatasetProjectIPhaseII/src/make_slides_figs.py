@@ -22,12 +22,14 @@ def save(fig, name):
 def class_balance():
     df = pd.read_csv(os.path.join(BASE, "phase2_flows_multi.csv"))
     c = df["label"].value_counts().sort_values()
+    total = int(c.sum())
     fig, ax = plt.subplots(figsize=(6.6, 3.6))
     ax.barh(c.index, c.values, color="#5B8DB8")
-    ax.set_xscale("log")
-    ax.set_xlabel("flows (log scale)")
+    ax.set_xlabel("flows (linear scale)")
+    ax.set_xlim(0, total * 1.12)
     for i, v in enumerate(c.values):
-        ax.text(v * 1.05, i, f"{v:,}", va="center", fontsize=8)
+        ax.text(v + total * 0.01, i, f"{v:,} ({100 * v / total:.1f}%)",
+                va="center", fontsize=8)
     save(fig, "p2_class_balance.png")
 
 
@@ -72,17 +74,23 @@ def importance():
 
 def cascade():
     d = json.load(open(os.path.join(REP, "metrics_p2_cascade.json")))
-    keys = [("A_ae_to_attacks", "AE→attacks"), ("B_mlp_to_all", "MLP→all"),
-            ("B_mlp_to_attacks", "MLP→attacks"),
-            ("B_mlp_doublecheck_all", "MLP→all + check")]
-    x = np.arange(len(keys)); w = 0.38
-    fig, ax = plt.subplots(figsize=(7.0, 3.4))
-    ax.bar(x - w/2, [d[k]["false_negatives"] for k, _ in keys], w,
-           label="false negatives", color="#1B3A5B")
-    ax.bar(x + w/2, [d[k]["false_positives"] for k, _ in keys], w,
-           label="false positives", color="#C0504D")
-    ax.set_yscale("log"); ax.set_xticks(x); ax.set_xticklabels([l for _, l in keys], rotation=15)
-    ax.set_ylabel("count (log)"); ax.legend(frameon=False); ax.set_title("Cascade errors", fontsize=10)
+    keys = [("A_ae_to_attacks", "AE gate → attacks"), ("B_mlp_to_all", "MLP gate → all classes"),
+            ("B_mlp_to_attacks", "MLP gate → attacks"),
+            ("B_mlp_doublecheck_all", "MLP gate → all + check")]
+    fn = [d[k]["false_negatives"] for k, _ in keys]
+    fp = [d[k]["false_positives"] for k, _ in keys]
+    y = np.arange(len(keys))[::-1]; h = 0.38
+    fig, ax = plt.subplots(figsize=(7.0, 3.2))
+    ax.barh(y + h / 2, fn, h, label="false negatives", color="#1B3A5B")
+    ax.barh(y - h / 2, fp, h, label="false positives", color="#C0504D")
+    ax.set_xscale("log")
+    for yy, a, b in zip(y, fn, fp):
+        ax.text(a * 1.08, yy + h / 2, str(a), va="center", fontsize=8)
+        ax.text(b * 1.08, yy - h / 2, str(b), va="center", fontsize=8)
+    ax.set_yticks(y); ax.set_yticklabels([l for _, l in keys])
+    ax.set_xlim(3, 4000)
+    ax.set_xlabel("count (log scale)")
+    ax.legend(frameon=False, ncol=2, loc="lower left", bbox_to_anchor=(0, 1.0))
     save(fig, "p2_cascade.png")
 
 

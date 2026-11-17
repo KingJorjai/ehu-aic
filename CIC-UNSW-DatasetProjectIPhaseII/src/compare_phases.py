@@ -114,33 +114,34 @@ def main():
                              "n_features": 12, "model_mb": round(os.path.getsize(os.path.join(BASE, "models", "p2_binary_mlp_robust.pkl")) / 1e6, 2)},
     }
 
-    # ---- figure: Pareto F1 vs model size ----
-    points = [
-        ("RF", out["phase1_76"]["rf"]["f1"], out["phase1_76"]["rf"]["model_mb"], "#1B3A5B", (6, 6)),
-        ("tree", out["phase1_76"]["tree"]["f1"], out["phase1_76"]["tree"]["model_mb"], "#1B3A5B", (6, -12)),
-        ("MLP", out["phase1_76"]["mlp"]["f1"], out["phase1_76"]["mlp"]["model_mb"], "#1B3A5B", (-30, 8)),
-        ("10f RF", out["mapped_10"]["rf"]["f1"], out["mapped_10"]["rf"]["model_mb"], "#5B8DB8", (-38, 6)),
-        ("10f tree", out["mapped_10"]["tree"]["f1"], out["mapped_10"]["tree"]["model_mb"], "#5B8DB8", (6, -14)),
-        ("10f MLP", out["mapped_10"]["mlp"]["f1"], out["mapped_10"]["mlp"]["model_mb"], "#5B8DB8", (6, 6)),
-        ("P2 MLP", out["phase2_11"]["mlp_indist"]["f1"], out["phase2_11"]["mlp_indist"]["model_mb"], "#C0504D", (6, 4)),
-        ("P2 robust", out["phase2_11"]["mlp_robust_shift"]["f1"], out["phase2_11"]["mlp_robust_shift"]["model_mb"], "#E8A33D", (6, 4)),
+    # ---- figure: binary F1 and model size, one row per model ----
+    order = [
+        ("Phase I tree (76)", out["phase1_76"]["tree"], "#1B3A5B"),
+        ("Phase I RF (76)", out["phase1_76"]["rf"], "#1B3A5B"),
+        ("Phase I MLP (76)", out["phase1_76"]["mlp"], "#1B3A5B"),
+        ("10-feature MLP", out["mapped_10"]["mlp"], "#5B8DB8"),
+        ("10-feature RF", out["mapped_10"]["rf"], "#5B8DB8"),
+        ("10-feature tree", out["mapped_10"]["tree"], "#5B8DB8"),
+        ("Phase II robust (synthetic)", out["phase2_11"]["mlp_robust_shift"], "#E8A33D"),
+        ("Phase II MLP (synthetic)", out["phase2_11"]["mlp_indist"], "#C0504D"),
     ]
-    fig, ax = plt.subplots(figsize=(8.2, 4.2))
-    for name, f1, mb, color, off in points:
-        ax.scatter(mb, f1, s=70, color=color, edgecolor="white", zorder=3)
-        ax.annotate(name, (mb, f1), textcoords="offset points", xytext=off, fontsize=8)
-    ax.axhline(out["phase1_76"]["rf"]["f1"], color="#1B3A5B", lw=0.8, ls="--", alpha=0.5)
-    ax.set_xscale("log")
-    ax.set_xlabel("model size (MB, log)")
-    ax.set_ylabel("binary macro-F1")
-    ax.set_ylim(0.86, 0.985)
-    ax.grid(alpha=0.3)
-    import matplotlib.lines as mlines
-    handles = [mlines.Line2D([], [], marker="o", ls="", color="#1B3A5B", label="Phase I, 76 features"),
-               mlines.Line2D([], [], marker="o", ls="", color="#5B8DB8", label="10 mapped features (CIC-UNSW)"),
-               mlines.Line2D([], [], marker="o", ls="", color="#C0504D", label="Phase II, 11 features (synthetic)"),
-               mlines.Line2D([], [], marker="o", ls="", color="#E8A33D", label="Phase II robust (shift)")]
-    ax.legend(handles=handles, frameon=False, fontsize=7, loc="lower left")
+    y = np.arange(len(order))[::-1]
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(9.6, 4.0), sharey=True)
+    a1.barh(y, [d["f1"] for _, d, _ in order], color=[c for *_, c in order])
+    a2.barh(y, [d["model_mb"] for _, d, _ in order], color=[c for *_, c in order])
+    a1.set_xlim(0, 1.02); a1.set_xlabel("binary macro-F1")
+    a1.set_yticks(y); a1.set_yticklabels([n for n, *_ in order], fontsize=8)
+    for yy, (_, d, _) in zip(y, order):
+        a1.text(d["f1"] + 0.008, yy, f"{d['f1']:.3f}", va="center", fontsize=7)
+        a2.text(d["model_mb"] * 1.15, yy, f"{d['model_mb']:g}", va="center", fontsize=7)
+    a2.set_xscale("log"); a2.set_xlabel("model size (MB, log)")
+    a2.set_xlim(1e-2, 1.5e3)
+    # the last two rows come from our own synthetic benchmark
+    for ax in (a1, a2):
+        ax.axhline(1.5, color="grey", lw=0.8, ls=":")
+        ax.grid(axis="x", alpha=0.3)
+    a1.text(0.02, 1.4, "CIC-UNSW benchmark", fontsize=7, color="grey")
+    a1.text(0.02, 0.4, "own synthetic benchmark", fontsize=7, color="grey")
     fig.tight_layout(); fig.savefig(os.path.join(FIGS, "phase_compare.png"), dpi=160); plt.close(fig)
 
     path = os.path.join(REP, "metrics_phase_compare.json")

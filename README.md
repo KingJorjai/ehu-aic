@@ -37,3 +37,49 @@ python src/predict.py --model models/rf_full.pkl --input in.csv --output pred.cs
 cd reports && pdflatex report.tex && pdflatex report.tex   # report
 cd reports && pdflatex slides.tex && pdflatex slides.tex   # slides
 ```
+
+## Project I - Phase II: detection on traffic generated with `gen_traffic`
+
+Phase II builds the dataset instead of using a public one: we generate 36 pcaps
+with the lab generator, extract and label flows with our session-3 tool, and
+train a binary and a multi-class detector. Main results: binary MLP 0.571
+macro-F1 in grouped 5-fold CV (0.492 on a deduplicated holdout, 0.877 on a
+random 70/15/15 split), multi-class tree 0.468, MLP-gate cascade 0.781, robust
+binary model 0.939 under a plausible parameter shift.
+
+The 18,540 flows contain only 2,384 distinct feature vectors, because the
+generator emits single-packet events; keep that in mind when reading the
+cross-validation numbers.
+
+### Layout of `CIC-UNSW-DatasetProjectIPhaseII/`
+
+- `src/` - `gen_phase2.sh` (pcaps), `make_dataset.py` (CSV), `train2.py`,
+  `predict2.py`, and the experiment scripts (`autoencoder.py`, `cascade.py`,
+  `shift_benchmark.py`, `train_robust.py`, `compare_phases.py`, `per_class.py`,
+  `representativeness.py`, `ae_bottleneck.py`, `labeller_check.py`, ...).
+- `data/` - generated pcaps and flows (git-ignored). `reports/manifest.csv` is
+  the tracked copy of the sweep manifest.
+- `models/` - `p2_binary_*`, `p2_multi_*` and `*_robust.pkl` pipelines.
+- `reports/` - LaTeX report, Beamer slides, figures and `metrics_*.json`.
+- root - `phase2_flows_{bin,multi}.csv`, `features.txt`, `features_robust.txt`.
+
+The scripts expect `bocata-de-jamon/` (the team repo with the C tools) next to
+`ehu-aic/`; override the location with `BOCATA_DIR` and the scratch directory
+with `AIC_TMP`. `src/toolchain.py` builds the extractor in a scratch copy, so
+`bocata-de-jamon/` is never rebuilt in place.
+
+### Commands (run inside `CIC-UNSW-DatasetProjectIPhaseII/`, venv active)
+
+```sh
+bash run_all.sh                  # full pipeline, or step by step:
+bash src/gen_phase2.sh           # pcaps + labelled flows in data/
+python src/make_dataset.py       # phase2_flows_{bin,multi}.csv
+python src/train2.py --task binary
+python src/train2.py --task multi
+python src/predict2.py --model models/p2_binary_mlp.pkl --input in.csv --output pred.csv
+python src/diagnose.py binary    # contradictory labels, importance, timing
+python src/representativeness.py # KS against the session 3/5 references
+python src/labeller_check.py     # labeller vs session-5 office-day labels
+cd reports && pdflatex report_phase2.tex && pdflatex report_phase2.tex
+cd reports && pdflatex slides_phase2.tex && pdflatex slides_phase2.tex
+```

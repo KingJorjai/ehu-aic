@@ -18,6 +18,27 @@ N = 5000
 SEED = 0
 
 
+def ae_latent():
+    """t-SNE of the 64-dimensional autoencoder latent space (slide figure)."""
+    latent = np.load(os.path.join(BASE, "models", "p2_ae_over_latent.npy"))
+    labels = pd.read_csv(os.path.join(BASE, "reports", "ae_latent_over.csv"))["label"].to_numpy()
+    T = TSNE(n_components=2, perplexity=30, init="pca",
+             random_state=SEED).fit_transform(latent)
+    fig, ax = plt.subplots(figsize=(7.2, 5.0))
+    cmap = plt.get_cmap("tab10")
+    for i, c in enumerate(sorted(set(labels))):
+        m = labels == c
+        ax.scatter(T[m, 0], T[m, 1], s=9, alpha=0.8, color=cmap(i % 10), label=c)
+    ax.set_xticks([]); ax.set_yticks([])
+    ax.set_title("Autoencoder latent space (t-SNE)")
+    ax.legend(fontsize=7, frameon=True, markerscale=1.4, loc="lower left")
+    fig.tight_layout()
+    out = os.path.join(FIGS, "ae_tsne.png")
+    fig.savefig(out, dpi=160)
+    plt.close(fig)
+    print("wrote", out)
+
+
 def main():
     df = load_phase2(os.path.join(BASE, "phase2_flows_multi.csv"))
     X, y, _ = prepare_features(df, "label")
@@ -41,6 +62,7 @@ def main():
     fig.savefig(out, dpi=160)
     plt.close(fig)
     print("wrote", out)
+    ae_latent()
 
 
 if __name__ == "__main__":

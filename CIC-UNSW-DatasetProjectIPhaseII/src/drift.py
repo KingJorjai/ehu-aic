@@ -22,19 +22,18 @@ TMP = "/tmp/opencode/drift"
 os.makedirs(TMP, exist_ok=True)
 os.makedirs(FIGS, exist_ok=True)
 
-GEN = "/home/jorjai/Documents/AIC/bocata-de-jamon/session_6/gen_traffic"
-NIDS = "/tmp/opencode/s3test/nids"
+from toolchain import ensure_nids, GEN  # noqa: E402
+
 PATTERNS = ["synflood", "udpflood", "icmpflood", "dns", "reflection", "beacon", "httpflood"]
+
+NIDS = None
 
 
 def ensure_tool():
-    if os.path.exists(NIDS):
-        return
-    src = "/home/jorjai/Documents/AIC/bocata-de-jamon/session_3"
-    subprocess.run(["rm", "-rf", "/tmp/opencode/s3test"], check=True)
-    subprocess.run(["cp", "-r", src, "/tmp/opencode/s3test"], check=True)
-    subprocess.run(["make"], cwd="/tmp/opencode/s3test", check=True,
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    """Build the flow extractor in a scratch copy (see toolchain.py)."""
+    global NIDS
+    NIDS = ensure_nids()
+
 
 
 def gen_and_extract(name, args):

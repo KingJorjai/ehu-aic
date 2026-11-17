@@ -13,20 +13,19 @@ REPORTS = os.path.join(BASE, "reports")
 TMP = "/tmp/opencode/rare_boost"
 os.makedirs(TMP, exist_ok=True)
 sys.path.insert(0, HERE)
+from toolchain import ensure_nids, GEN  # noqa: E402
 from preprocess2 import load_phase2, prepare_features, model_pipeline
 
-GEN = "/home/jorjai/Documents/AIC/bocata-de-jamon/session_6/gen_traffic"
-NIDS = "/tmp/opencode/s3test/nids"
+
+
+NIDS = None
 
 
 def ensure_tool():
-    if os.path.exists(NIDS):
-        return
-    src = "/home/jorjai/Documents/AIC/bocata-de-jamon/session_3"
-    subprocess.run(["rm", "-rf", "/tmp/opencode/s3test"], check=True)
-    subprocess.run(["cp", "-r", src, "/tmp/opencode/s3test"], check=True)
-    subprocess.run(["make"], cwd="/tmp/opencode/s3test", check=True,
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    """Build the flow extractor in a scratch copy (see toolchain.py)."""
+    global NIDS
+    NIDS = ensure_nids()
+
 
 
 def gen_extra():

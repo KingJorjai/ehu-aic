@@ -18,11 +18,24 @@ OUT = os.path.join(BASE, "reports")
 os.makedirs(OUT, exist_ok=True)
 
 def contradictory(df, label_col):
+    """How many distinct flow signatures exist and how many disagree on the label.
+
+    `rows_in_conflict` counts rows whose signature carries more than one label;
+    `rows_in_duplicate_groups` counts every row that shares its signature with
+    at least one other row, whether the labels agree or not.
+    """
     feat = [c for c in df.columns if c not in ("label","label_bin","src_ip","dst_ip","t_start")]
-    g = df.groupby(feat, dropna=False)[label_col].nunique()
-    n_groups = int((g > 1).sum())
-    n_rows = int(df.duplicated(subset=feat, keep=False).sum())
-    return {"contradictory_groups": n_groups, "rows_in_conflict": n_rows}
+    nun = df.groupby(feat, dropna=False)[label_col].nunique()
+    key = df[feat].astype(str).agg("|".join, axis=1)
+    nuniq = df.assign(_k=key).groupby("_k")[label_col].nunique()
+    sizes = df.groupby(feat, dropna=False).size()
+    return {
+        "unique_vectors": int(len(nun)),
+        "largest_group": int(sizes.max()),
+        "contradictory_groups": int((nun > 1).sum()),
+        "rows_in_conflict": int(df.assign(_k=key)["_k"].map(nuniq).gt(1).sum()),
+        "rows_in_duplicate_groups": int(df.duplicated(subset=feat, keep=False).sum()),
+    }
 
 def variance(df, label_col):
     X, y, cols = prepare_features(df, label_col)

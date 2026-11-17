@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Reproduce the Phase II pipeline.
+#   bash run_all.sh          core pipeline (minutes)
+#   bash run_all.sh --full   also the slow deep-learning experiments
+set -euo pipefail
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+cd "$HERE"
+
+PY="${PYTHON:-python}"
+FULL=0
+[ "${1:-}" = "--full" ] && FULL=1
+
+step() { printf '\n== %s ==\n' "$1"; }
+
+step "1/8 generate pcaps and labelled flows"
+bash src/gen_phase2.sh
+
+step "2/8 build the two dataset CSVs"
+"$PY" src/make_dataset.py
+
+step "3/8 train and evaluate both tasks"
+"$PY" src/train2.py --task binary
+"$PY" src/train2.py --task multi
+
+step "4/8 diagnostics, per-class metrics, feature filter"
+"$PY" src/diagnose.py binary
+"$PY" src/diagnose.py multi
+"$PY" src/per_class.py
+"$PY" src/feature_filter.py
+
+step "5/8 learning-rate sweep and extra ablations"
+"$PY" src/lr_sweep.py --task both
+"$PY" src/extra_ablations.py
+
+step "6/8 robustness: cascade, shift benchmark, robust models"
+"$PY" src/cascade.py
+"$PY" src/shift_benchmark.py
+"$PY" src/train_robust.py
+
+step "7/8 representativeness, labeller check, Phase I comparison"
+"$PY" src/representativeness.py
+"$PY" src/labeller_check.py
+"$PY" src/ae_bottleneck.py
+"$PY" src/compare_phases.py
+
+if [ "$FULL" -eq 1 ]; then
+  step "8/8 autoencoder, PCA, sequences, drift, figures"
+  "$PY" src/autoencoder.py --latent both --epochs 150
+  "$PY" src/pca_analysis.py
+  "$PY" src/cnn1d.py --task binary --epochs 30
+  "$PY" src/cnn1d.py --task multi --epochs 30
+  "$PY" src/gru.py --epochs 30
+  "$PY" src/drift.py
+  "$PY" src/rare_boost.py
+  "$PY" src/tsne_plot.py
+  "$PY" src/make_slides_figs.py
+else
+  step "8/8 skipped: deep-learning experiments (use --full)"
+fi
+
+step "compile report and slides"
+(cd reports && pdflatex -interaction=nonstopmode report_phase2.tex >/dev/null &&
+               pdflatex -interaction=nonstopmode report_phase2.tex >/dev/null)
+(cd reports && pdflatex -interaction=nonstopmode slides_phase2.tex >/dev/null &&
+               pdflatex -interaction=nonstopmode slides_phase2.tex >/dev/null)
+
+echo
+echo "done."

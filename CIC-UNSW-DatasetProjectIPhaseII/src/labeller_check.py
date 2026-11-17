@@ -11,27 +11,24 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 BASE = os.path.dirname(HERE)
 REPORTS = os.path.join(BASE, "reports")
+sys.path.insert(0, HERE)
+from toolchain import BOCATA, ensure_nids  # noqa: E402
+
 TMP = "/tmp/opencode/labeller"
-BOCATA = os.path.join(os.path.dirname(os.path.dirname(BASE)), "bocata-de-jamon")
-S3 = os.path.join(BOCATA, "session_3")
 S5 = os.path.join(BOCATA, "session_5")
 PCAP = os.path.join(S5, "scenarios", "office-day.pcap")
 LABELS = os.path.join(S5, "scenarios", "office-day.labels.csv")
 REFERENCE = os.path.join(S5, "reference", "office-day.features.csv")
-NIDS = os.path.join(TMP, "s3", "nids")
+NIDS = None
 FEATURES = ["pkts", "bytes", "bytes_per_s", "pkts_per_s", "fwd_byte_share",
             "mean_pkt_size", "mean_iat", "std_iat", "syn_only_frac"]
 KEYS = ["src_ip", "src_port", "dst_ip", "dst_port", "proto"]
 
 
 def ensure_tool():
-    if os.path.exists(NIDS):
-        return
-    subprocess.run(["rm", "-rf", TMP], check=True)
-    subprocess.run(["mkdir", "-p", TMP], check=True)
-    subprocess.run(["cp", "-r", S3, os.path.join(TMP, "s3")], check=True)
-    subprocess.run(["make"], cwd=os.path.join(TMP, "s3"), check=True,
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    """Build the flow extractor in a scratch copy (see toolchain.py)."""
+    global NIDS
+    NIDS = ensure_nids()
 
 
 def main():

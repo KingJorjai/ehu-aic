@@ -21,10 +21,9 @@ TMP = "/tmp/opencode/shift"
 os.makedirs(TMP, exist_ok=True)
 os.makedirs(FIGS, exist_ok=True)
 sys.path.insert(0, HERE)
+from toolchain import ensure_nids, GEN  # noqa: E402
 from preprocess2 import prepare_features
 
-GEN = "/home/jorjai/Documents/AIC/bocata-de-jamon/session_6/gen_traffic"
-NIDS = "/tmp/opencode/s3test/nids"
 PATTERNS = ["synflood", "udpflood", "icmpflood", "dns", "reflection", "beacon", "httpflood"]
 
 # plausible shift: within the man page / default envelope
@@ -39,14 +38,14 @@ STRESS = [
 ]
 
 
+NIDS = None
+
+
 def ensure_tool():
-    if os.path.exists(NIDS):
-        return
-    src = "/home/jorjai/Documents/AIC/bocata-de-jamon/session_3"
-    subprocess.run(["rm", "-rf", "/tmp/opencode/s3test"], check=True)
-    subprocess.run(["cp", "-r", src, "/tmp/opencode/s3test"], check=True)
-    subprocess.run(["make"], cwd="/tmp/opencode/s3test", check=True,
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    """Build the flow extractor in a scratch copy (see toolchain.py)."""
+    global NIDS
+    NIDS = ensure_nids()
+
 
 
 def valid_cfg(pattern, c):
