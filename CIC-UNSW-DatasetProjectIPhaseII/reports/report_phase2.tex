@@ -531,8 +531,9 @@ The type classifier is a second stage, not a replacement for the gate. The MLP
 gate followed by the attacks-only tree reaches 0.781 with 24 false negatives
 and 305 false positives, against 0.772 and 62 false negatives when stage 2
 also has to recognise benign. The autoencoder gate produces almost no false
-alarms (0.7\%) but misses 33.6\% of the attacks, and it needs 40.5\,s to train
-against 1.3\,s for the MLP gate, so we use it only as a parallel alarm.
+alarms (0.7\%) but misses 33.6\% of the attacks, and on our machine it needs
+40.5\,s to train against 1.3\,s for the MLP gate, so we use it only as a
+parallel alarm.
 
 The cost of running all this is small. The binary MLP trains in 1.8\,s,
 predicts 1\,000 flows in 4.4\,ms and takes 0.05\,MB; the multi-class tree
