@@ -103,6 +103,10 @@ Total & 36 & 18\,540 \\
 \end{tabular}
 \end{table}
 
+Figure~\ref{fig:balance} shows the same classes on a log scale. Benign traffic
+is 41\% of the flows, while beacon (79 rows) and icmpflood (25) are almost
+invisible; this imbalance is the main difficulty of the multi-class task.
+
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.55\linewidth]{figs/p2_class_balance.png}
@@ -179,7 +183,9 @@ tree agrees (SYN-only 0.497, protocol 0.348, standard deviation of the IAT
 and IAT variability, which are the three signals the models use most. Two pairs are highly correlated (packets and bytes, 0.966; bytes per
 second and packets per second, 0.944), but no feature is close to constant,
 and removing one feature from each pair leaves the tree at 0.468. We therefore
-apply no variance or correlation filter.
+apply no variance or correlation filter. Figure~\ref{fig:importance} shows
+the permutation ranking as a bar chart; the first four features account for
+0.61 of the total importance.
 
 \begin{figure}[htbp]
 \centering
@@ -221,6 +227,7 @@ rows up to 4\,000 would overfit. All preprocessing steps (imputer, scaler and
 the optional \texttt{iat\_cv}) are part of the pipeline and are fitted inside
 each fold. The saved \texttt{p2\_*} models are refitted on all available rows
 after model selection. All experiments use scikit-learn 1.9.1.
+Table~\ref{tab:tuning} collects the search.
 
 \begin{table}[h]
 \centering
@@ -266,6 +273,8 @@ best, probably because its non-linear boundary separates the mixed background
 and attack flows better than a single tree does. The gap between 0.571 and
 0.877 is expected: the random split lets near-duplicate flows appear on both
 sides, so 0.877 is optimistic and 0.571 is the honest figure.
+Figure~\ref{fig:cm} (left) shows that the errors are mostly benign flows
+flagged as attacks, not missed attacks.
 
 \paragraph{Multi-class.}
 With grouped cross-validation the tree obtains 0.468, the random forest 0.315
@@ -275,7 +284,8 @@ precision: beacon has recall 1.00 with precision 0.02, and synflood and
 httpflood are also over-predicted (precision 0.50). Benign recall drops to 0.13,
 and \texttt{synflooddist} and \texttt{udpflood} are never predicted, because
 they share their features with the other floods. Without balancing, the tree
-falls to 0.264.
+falls to 0.264. In the right panel of Figure~\ref{fig:cm} almost every benign
+flow leaves the diagonal, which is the price of the balanced weights.
 
 \begin{table}[h]
 \centering
@@ -319,6 +329,9 @@ only 0.606. A second check on the flows that the gate classifies as benign only
 helps when stage 2 also knows the benign class: false negatives fall from 62 to
 47, at the cost of 11 extra false positives. With an attacks-only stage 2 this
 check is impossible, and trying it produces 1\,151 false positives.
+Figure~\ref{fig:cascade} compares the variants: the attacks-only second stage
+keeps the false negatives at 24, while the autoencoder gate drops to 8 false
+positives but leaves 547 attacks undetected.
 
 \begin{figure}[htbp]
 \centering
@@ -330,15 +343,29 @@ variant (log scale).}
 
 \paragraph{Additional experiments.}
 An autoencoder trained only on benign flows reaches AUC 0.913 and F1 0.797 in
-its overcomplete version (0.685 in the undercomplete one). It detects every
-flood but misses httpflood and beacon, so it is useful as a complement for
-unknown attacks rather than as a replacement for the supervised models. PCA
-keeps 81.5\% of the variance in four components, but it does not improve the
-MLP (0.301 at best against 0.294); its main value is to visualise the overlap
-between classes. CNN-1D (0.451 binary and 0.335 multi-class), GRU (0.460), LSTM
-(0.438), HGB (0.429/0.316), a \texttt{log1p} MLP (0.335/0.217) and soft voting
-(0.429/0.289) are all below the selected models, and we report them as negative
-results.
+its overcomplete version (0.685 in the undercomplete one), with 0.6\% false
+alarms and 34\% of the attacks missed. It detects the volumetric floods
+(synflood, synflooddist, udpflood, icmpflood and reflection) and misses
+httpflood, dnsrandsub and beacon; the undercomplete version also misses
+udpflood. It is therefore a complement for unknown floods, not a replacement
+for the supervised gate.
+
+The bottleneck of the same autoencoder also works as a compressor. On the
+autoencoder's held-out split, with four latent dimensions the binary score is 0.881 against 0.872 on the 11 raw
+features, and the multi-class score is 0.771 against 0.775. PCA with the same
+four dimensions loses 0.023 on the multi-class task (0.752), and a
+64-dimensional latent gives no further gain (0.883 and 0.776). Reducing a flow
+to four numbers therefore costs nothing, which matters if the NIDS has to store
+or send features between components.
+
+PCA keeps 81.5\% of the variance in four components, but it does not change the
+MLP result (0.301 at best against 0.294); its main value is to visualise the
+overlap between classes. CNN-1D (0.451 binary and 0.335 multi-class), GRU
+(0.460), LSTM (0.438), HGB (0.429/0.316), a \texttt{log1p} MLP (0.335/0.217)
+and soft voting (0.429/0.289) are all below the selected models, and we report
+them as negative results. Figure~\ref{fig:tsne} shows why the multi-class task
+is hard: benign and httpflood share one dense region, while synflooddist,
+reflection and dnsrandsub form separate clusters.
 
 \begin{figure}[htbp]
 \centering
@@ -393,6 +420,9 @@ Stress & robust MLP & 90.0 & 20.9 & \textbf{0.0} \\
 model with a different decision threshold, not a separate model.}
 \end{table}
 
+Figure~\ref{fig:shift} shows the same comparison as a bar chart: the robust
+model keeps the in-distribution F1 and gains on the two shifted sets.
+
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.55\linewidth]{figs/p2_shift.png}
@@ -418,9 +448,10 @@ beacon, so it complements the supervised gate rather than replacing it.
 
 \paragraph{Phase I vs.\ Phase II.}
 On the same CIC-UNSW data, the ten Phase-II-style features retain almost all
-the performance of the 76 CICFlowMeter features: 0.973 against 0.968 with the
-random forest, while the model shrinks from 328\,MB to 0.21\,MB, about
-1\,500 times smaller. Phase I is still the stronger detector on its own
+the performance of the 76 CICFlowMeter features. Measured as binary macro-F1 on
+a 90/10 random split, the random forest goes from 0.973 with 76 features to
+0.968 with ten, while the model shrinks from 328\,MB to 0.21\,MB, about
+1\,500 times smaller (Figure~\ref{fig:phases}). Phase I is still the stronger detector on its own
 benchmark, and it has a richer attack taxonomy and true labels; Phase II
 contributes a lighter pipeline, fully under our control, that has been tested
 for robustness.
@@ -429,7 +460,8 @@ for robustness.
 \centering
 \includegraphics[width=0.9\linewidth]{figs/phase_compare.png}
 \caption{Binary macro-F1 (left) and model size (right) for Phase I, the
-ten-feature mapped models and Phase II.}
+ten-feature mapped models and Phase II. The mapped models lose very little F1
+and shrink the model by three orders of magnitude.}
 \label{fig:phases}
 \end{figure}
 
@@ -438,6 +470,9 @@ The labels are heuristic; the background and beacon traffic of the generator do
 not match the reference captures; the session-5 detector is not implemented;
 and the cross-group test is still a proxy. These are properties of the data
 and of the tool, not of the tables, and they are the first things we would fix.
+We also left out two families from the course. A transformer or a graph network
+would add parameters without new information on 11 tabular features, and a VAE
+or a GAN would need far more benign traffic than the 7\,670 flows we have.
 
 \section{Conclusions}
 The binary MLP is a usable first filter (0.571 in grouped cross-validation,

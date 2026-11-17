@@ -148,8 +148,9 @@
       \small
       \begin{itemize}
         \item Trained on benign only; threshold on benign validation.
-        \item AUC \textbf{0.913}; detects all floods.
-        \item Misses httpflood/beacon: a complement for unknown attacks, not a replacement.
+        \item AUC \textbf{0.913}, 0.6\% false alarms; finds all volumetric floods.
+        \item Misses httpflood, dnsrandsub and beacon: a complement, not a replacement.
+        \item Its 4D bottleneck compresses without loss: 0.881 vs 0.872 binary F1.
       \end{itemize}
     \end{column}
   \end{columns}
