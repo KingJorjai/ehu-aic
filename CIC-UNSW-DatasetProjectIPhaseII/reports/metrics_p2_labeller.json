@@ -1,0 +1,54 @@
+{
+  "reference": "../../bocata-de-jamon/session_5/reference/office-day.features.csv",
+  "flows_reference": 3397,
+  "flows_ours": 3397,
+  "flows_matched": 3397,
+  "feature_max_abs_diff": {
+    "pkts": 0.0,
+    "bytes": 0.0,
+    "bytes_per_s": 0.0,
+    "pkts_per_s": 0.0,
+    "fwd_byte_share": 0.0,
+    "mean_pkt_size": 0.0,
+    "mean_iat": 1.000000000001e-06,
+    "std_iat": 0.0,
+    "syn_only_frac": 0.0
+  },
+  "labels": {
+    "beacon": {
+      "beacon": 56,
+      "benign": 120,
+      "synflood": 0
+    },
+    "benign": {
+      "beacon": 0,
+      "benign": 824,
+      "synflood": 0
+    },
+    "portscan": {
+      "beacon": 0,
+      "benign": 1139,
+      "synflood": 0
+    },
+    "sweep": {
+      "beacon": 0,
+      "benign": 72,
+      "synflood": 0
+    },
+    "synflood": {
+      "beacon": 0,
+      "benign": 1,
+      "synflood": 1185
+    }
+  },
+  "recall": {
+    "benign": 1.0,
+    "synflood": 0.9991568296795953,
+    "beacon": 0.3181818181818182
+  },
+  "unsupported_rules": {
+    "portscan": 1139,
+    "sweep": 72
+  },
+  "note": "portscan and sweep are outside the Phase II taxonomy and are reported as benign by design"
+}

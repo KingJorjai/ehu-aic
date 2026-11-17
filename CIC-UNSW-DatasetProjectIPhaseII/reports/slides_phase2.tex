@@ -225,6 +225,27 @@
   \end{itemize}
 \end{frame}
 
+\begin{frame}{Backup: labeller validation}
+  \centering
+  \small
+  \begin{tabular}{lcc}
+    \toprule
+    Reference rule & flows & recovered by our labeller \\
+    \midrule
+    benign & 824 & 824 (100\%) \\
+    synflood & 1\,186 & 1\,185 (99.9\%) \\
+    beacon & 176 & 56 (32\%) \\
+    portscan / sweep & 1\,211 & not modelled (labelled benign) \\
+    \bottomrule
+  \end{tabular}
+
+  \vfill
+  \begin{itemize}
+    \item Session-5 \texttt{office-day}: our tool extracts the same 3\,397 flows, same features ($10^{-6}$).
+    \item Beacon misses are long flows (median 18 packets): our rule keeps only $\leq 8$.
+  \end{itemize}
+\end{frame}
+
 \begin{frame}{Backup: confusion matrices}
   \centering
   \includegraphics[width=0.46\linewidth]{figs/cm_p2_binary_mlp_100.png}\hfill

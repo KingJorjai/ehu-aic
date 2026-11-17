@@ -4,7 +4,7 @@
 \usepackage{amsmath}
 \usepackage{graphicx}
 \usepackage{hyperref}
-\usepackage[section]{placeins}
+\usepackage{placeins}
 \title{Project I -- Phase II: Network-Attack Detection from Synthetic Traffic}
 \author{Jorge Ar\'evalo \and Jon Gonz\'alez}
 \date{November 2026}
@@ -109,7 +109,7 @@ invisible; this imbalance is the main difficulty of the multi-class task.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.55\linewidth]{figs/p2_class_balance.png}
+\includegraphics[width=0.50\linewidth]{figs/p2_class_balance.png}
 \caption{Class distribution of the generated flows (log scale). Beacon and
 icmpflood are rare because a single event produces only a few flows.}
 \label{fig:balance}
@@ -118,15 +118,20 @@ icmpflood are rare because a single event produces only a few flows.}
 \paragraph{Is the traffic representative?}
 Stability across seeds does not prove that the traffic is realistic, so we
 compared the generated flows with the reference captures from sessions 3 and 5.
-For each of the ten continuous features we computed a Kolmogorov--Smirnov
-statistic between the generated and the reference distributions
-(Table~\ref{tab:repr}). We left protocol out because it only takes three
-values, which makes the test meaningless. The synflood flows are close to the
+For each of the ten continuous features we measured how far the two
+distributions are with the Kolmogorov--Smirnov statistic, which is the largest
+distance between the two empirical cumulative distributions: 0 means identical
+and 1 means no overlap (Table~\ref{tab:repr}). We left protocol out because it
+only takes three values. We use the distance as an effect size and not as a
+hypothesis test, because with about a thousand flows even 0.07 is significant
+and nothing would look representative. The synflood flows are close to the
 reference (mean KS 0.07), but the background and the beacon flows are not (0.56
-and 0.72). The reason is that the generator produces short, isolated events,
-whereas the reference captures contain much longer office flows. Since this
-comes from the generator and not from the classifier, we report it as a
-limitation of the dataset.
+and 0.72). The gap in the background is easy to see: the median office flow
+lasts 2.7\,s and carries 18 packets and 11\,kB, while the median of our clean
+captures is a single packet of 62 bytes. Two caveats: the statistic looks at
+the bulk of the distribution and not at a few extreme values, and it does not
+capture the joint distribution. A low KS therefore means that typical flows are alike. Since the mismatch comes from the
+generator and not from the classifier, we report it as a limitation.
 
 \begin{table}[h]
 \centering
@@ -173,6 +178,20 @@ was capped at 150, while the portscan reference needs 501 of 1024; and the
 labels of distributed DNS attacks store the victim as \texttt{src}, which the
 labeller now also accepts. After the fixes, \texttt{office-quiet} and
 \texttt{office-mixed} match their references exactly.
+
+We also checked the labeller itself against the only capture that comes with
+per-flow labels: the session-5 \texttt{office-day}, where 3\,397 flows carry a
+label from five rules. Our tool extracts exactly the same flows with the same
+features (the largest difference is $10^{-6}$). The two rules that our taxonomy
+shares with the reference agree on 1\,185 of 1\,186 synflood flows (99.9\%)
+and on all 824 benign flows. The capture also contains portscan and sweep,
+which we do not model and which are therefore reported as benign (1\,211
+flows). Beacon is the weak case: our signature only marks TCP flows with at
+most eight packets, so we recover 56 of the 176 reference beacon flows, and the
+120 we miss are the same connections grown to a median of 18 packets. We keep
+the strict rule because in our own captures the beacon source sends nothing
+else (no benign flow from a beacon host in the five beacon pcaps), so it costs
+nothing there; on a host with mixed traffic it trades recall for precision.
 
 \paragraph{Feature choice and importance.}
 The permutation importance of the binary MLP is dominated by protocol (0.282)
@@ -314,8 +333,8 @@ Macro average & 0.49 & 0.68 & 0.47 & 18\,540 \\
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.46\linewidth]{figs/cm_p2_binary_mlp_100.png}
-\includegraphics[width=0.46\linewidth]{figs/cm_p2_multi_tree_depth_20.png}
+\includegraphics[width=0.42\linewidth]{figs/cm_p2_binary_mlp_100.png}
+\includegraphics[width=0.42\linewidth]{figs/cm_p2_multi_tree_depth_20.png}
 \caption{Confusion matrices in percentage of each true class: binary MLP (left)
 and multi-class tree (right).}
 \label{fig:cm}
@@ -335,7 +354,7 @@ positives but leaves 547 attacks undetected.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.62\linewidth]{figs/p2_cascade.png}
+\includegraphics[width=0.56\linewidth]{figs/p2_cascade.png}
 \caption{Number of false negatives and false positives for each cascade
 variant (log scale).}
 \label{fig:cascade}
@@ -369,7 +388,7 @@ reflection and dnsrandsub form separate clusters.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.55\linewidth]{figs/tsne_2d.png}
+\includegraphics[width=0.48\linewidth]{figs/tsne_2d.png}
 \caption{t-SNE projection of the 11 features. Benign and httpflood overlap
 heavily, which is why the multi-class score stays at 0.468.}
 \label{fig:tsne}
@@ -392,7 +411,7 @@ values (rate 5 and 100, duration 60 and 5, 50 bots, payload 1000). A robust
 model trained on a parameter-diverse sweep, disjoint from both sets, and with
 \texttt{iat\_cv} added, keeps the in-distribution F1 (0.875 against 0.877) and
 raises the plausible-shift F1 from 0.911 to 0.939 without missing a single
-attack. The cost is more false alarms; with a calibrated threshold they fall to
+attack (Table~\ref{tab:shift}). The cost is more false alarms; with a calibrated threshold they fall to
 5.4\%, but then 15.6\% of the attacks are missed.
 
 \begin{table}[h]
@@ -420,23 +439,15 @@ Stress & robust MLP & 90.0 & 20.9 & \textbf{0.0} \\
 model with a different decision threshold, not a separate model.}
 \end{table}
 
-Figure~\ref{fig:shift} shows the same comparison as a bar chart: the robust
-model keeps the in-distribution F1 and gains on the two shifted sets.
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=0.55\linewidth]{figs/p2_shift.png}
-\caption{Binary macro-F1 on in-distribution, plausible shift and stress. The
-robust model does not lose in-distribution performance.}
-\label{fig:shift}
-\end{figure}
-
 \paragraph{Cross-group protocol.}
 When the two groups provide their captures we will run our flow tool on their
 packets, predict with the binary model, and report accuracy, macro-F1,
 false-alarm rate and miss rate for each group. We will not train on their data.
 The template of the table is in the backup slides.
 
+
+
+\FloatBarrier
 \section{Discussion}
 \paragraph{Binary vs.\ multi-class.}
 The binary MLP is the best detector on our data and a natural first filter. The
@@ -458,7 +469,7 @@ for robustness.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.9\linewidth]{figs/phase_compare.png}
+\includegraphics[width=0.82\linewidth]{figs/phase_compare.png}
 \caption{Binary macro-F1 (left) and model size (right) for Phase I, the
 ten-feature mapped models and Phase II. The mapped models lose very little F1
 and shrink the model by three orders of magnitude.}
@@ -468,11 +479,10 @@ and shrink the model by three orders of magnitude.}
 \paragraph{Limitations.}
 The labels are heuristic; the background and beacon traffic of the generator do
 not match the reference captures; the session-5 detector is not implemented;
-and the cross-group test is still a proxy. These are properties of the data
-and of the tool, not of the tables, and they are the first things we would fix.
-We also left out two families from the course. A transformer or a graph network
-would add parameters without new information on 11 tabular features, and a VAE
-or a GAN would need far more benign traffic than the 7\,670 flows we have.
+and the cross-group test is still a proxy. All of them are properties of the data and of the tool, not of the tables. We
+also left out two families from the course: a transformer or a graph network
+would add parameters without new information on 11 features, and a VAE or a
+GAN would need far more benign traffic than the 7\,670 flows we have.
 
 \section{Conclusions}
 The binary MLP is a usable first filter (0.571 in grouped cross-validation,
@@ -498,8 +508,7 @@ model brings the false alarms down from 17.0\% to 5.4\% (about 540 per hour),
 but the missed attacks go from 0\% to 15.6\%, and a missed attack costs more
 than a reviewed false alarm. Our choice is to use the operating point that
 misses nothing while the team can keep up with the alert queue, and to lower
-recall only if the queue becomes the bottleneck. Table~\ref{tab:shift} is the curve we
-would use to set it.
+recall only if the queue becomes the bottleneck.
 
 The type classifier is a second stage, not a replacement for the gate. The MLP
 gate followed by the attacks-only tree reaches 0.781 with 24 false negatives
