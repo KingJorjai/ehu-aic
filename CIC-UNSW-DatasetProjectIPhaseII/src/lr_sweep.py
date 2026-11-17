@@ -26,8 +26,11 @@ def run(task):
         m, _ = eval_cv(pipe, X, y, 5, 0, groups=groups)
         dt = time.time() - t0
         out[f"lr_{lr:g}"] = {"f1_macro": m["f1_macro"], "accuracy": m["accuracy"],
+                             "f1_folds": m["f1_folds"],
+                             "f1_folds_std": m["f1_folds_std"],
                              "cv_seconds": round(dt, 1)}
-        print(f"{task} lr={lr:g}: f1={m['f1_macro']:.4f} acc={m['accuracy']:.4f} ({dt:.1f}s)")
+        print(f"{task} lr={lr:g}: f1={m['f1_macro']:.4f} acc={m['accuracy']:.4f} "
+              f"fold std={m['f1_folds_std']:.3f} ({dt:.1f}s)")
     return out
 
 

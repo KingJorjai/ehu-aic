@@ -149,7 +149,7 @@
       \begin{itemize}
         \item Trained on benign only; threshold on benign validation.
         \item AUC \textbf{0.913}; detects all floods.
-        \item Misses httpflood/beacon: zero-day complement, not a replacement.
+        \item Misses httpflood/beacon: a complement for unknown attacks, not a replacement.
       \end{itemize}
     \end{column}
   \end{columns}
@@ -204,12 +204,32 @@
 
 \appendix
 
+\begin{frame}{Backup: cross-group protocol}
+  \centering
+  \small
+  \begin{tabular}{lccccc}
+    \toprule
+    Group & flows & accuracy & macro-F1 & FAR & miss \\
+    \midrule
+    Group A & -- & -- & -- & -- & -- \\
+    Group B & -- & -- & -- & -- & -- \\
+    \bottomrule
+  \end{tabular}
+
+  \vfill
+  \begin{itemize}
+    \item We run their pcap through our flow tool and predict with the binary MLP.
+    \item We never train on their data.
+    \item Reported per group: accuracy, macro-F1, false-alarm rate and miss rate.
+  \end{itemize}
+\end{frame}
+
 \begin{frame}{Backup: confusion matrices}
   \centering
   \includegraphics[width=0.46\linewidth]{figs/cm_p2_binary_mlp_100.png}\hfill
   \includegraphics[width=0.46\linewidth]{figs/cm_p2_multi_tree_depth_20.png}
   \vfill
-  \footnotesize Binary MLP (left) and multi-class tree (right), row-normalised (\%).
+  \footnotesize Binary MLP (left) and multi-class tree (right), normalised by row (\%).
 \end{frame}
 
 \begin{frame}{Backup: drift}

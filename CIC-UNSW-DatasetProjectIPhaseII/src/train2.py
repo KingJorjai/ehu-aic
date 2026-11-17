@@ -37,13 +37,16 @@ def eval_cv(pipe, X, y, cv, seed, groups=None):
     else:
         skf = StratifiedGroupKFold(n_splits=cv, shuffle=True, random_state=seed)
         splits = list(skf.split(X, y, groups))
-    P, T = [], []
+    P, T, folds = [], [], []
     for tr, te in splits:
         from sklearn.base import clone
         pp = clone(pipe)
         pp.fit(X.iloc[tr], y.iloc[tr])
-        P.append(pp.predict(X.iloc[te]))
-        T.append(y.iloc[te].to_numpy())
+        p = pp.predict(X.iloc[te])
+        t = y.iloc[te].to_numpy()
+        folds.append(float(f1_score(t, p, average="macro", zero_division=0)))
+        P.append(p)
+        T.append(t)
     P = np.concatenate(P); T = np.concatenate(T)
     return {
         "accuracy": float(accuracy_score(T, P)),
@@ -51,6 +54,8 @@ def eval_cv(pipe, X, y, cv, seed, groups=None):
         "recall_macro": float(recall_score(T, P, average="macro", zero_division=0)),
         "f1_macro": float(f1_score(T, P, average="macro", zero_division=0)),
         "f1_weighted": float(f1_score(T, P, average="weighted", zero_division=0)),
+        "f1_folds": folds,
+        "f1_folds_std": float(np.std(folds)),
     }, confusion_matrix(T, P, labels=sorted(y.unique()))
 
 
