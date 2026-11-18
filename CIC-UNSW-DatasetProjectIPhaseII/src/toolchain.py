@@ -15,7 +15,6 @@ REPO = os.path.dirname(BASE)
 WORKSPACE = os.path.dirname(REPO)
 
 BOCATA = os.environ.get("BOCATA_DIR", os.path.join(WORKSPACE, "bocata-de-jamon"))
-SESSION3 = os.path.join(BOCATA, "session_3")
 SESSION5 = os.path.join(BOCATA, "session_5")
 GEN = os.path.join(BOCATA, "session_6", "gen_traffic")
 TMP = os.environ.get("AIC_TMP", "/tmp/opencode")
@@ -46,11 +45,6 @@ def _ensure(source, name):
         subprocess.run(["make"], cwd=build, check=True,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return nids
-
-
-def ensure_nids():
-    """Return the path of a fresh build of the session-3 flow extractor."""
-    return _ensure(SESSION3, "nids_build")
 
 
 def ensure_session5():

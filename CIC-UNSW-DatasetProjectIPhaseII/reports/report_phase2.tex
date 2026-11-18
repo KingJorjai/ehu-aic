@@ -490,6 +490,33 @@ is the better multi-class proposal (0.838), because removing the benign flows
 from stage 2 leaves the tree with a simpler problem. The autoencoder is the
 only model that can work without attack labels, but it misses httpflood and
 beacon, so it complements the supervised gate rather than replacing it.
+Table~\ref{tab:pros} collects the advantages and drawbacks of the four
+proposals.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Advantages and drawbacks of each proposal.}
+\label{tab:pros}
+\begin{tabular}{p{0.19\linewidth}p{0.36\linewidth}p{0.36\linewidth}}
+\toprule
+Proposal & Advantages & Drawbacks \\
+\midrule
+Decision tree & Interpretable, trains in milliseconds, best binary score on
+grouped folds (0.777) & Coarse: floods that share a signature collapse, and it
+reaches only 0.443 in the multi-class task \\
+MLP & Best on unseen unique flows (0.979), gives calibrated probabilities and
+feeds the cascade & Unstable across folds (0.491 grouped CV, one fold
+collapses), slower and not interpretable \\
+Cascade (MLP gate $+$ tree) & Best multi-class result (0.838) with 1 false
+negative, because stage 2 only sees attacks & Two models to maintain, and an
+error in the gate cannot be recovered \\
+Autoencoder & Trained on benign flows only, so it needs no attack labels;
+1.3\% false alarms & Misses 42\% of the attacks: useful as a complement, not
+as a detector \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \paragraph{Phase I vs.\ Phase II.}
 On the same CIC-UNSW data, the ten Phase-II-style features retain almost all
