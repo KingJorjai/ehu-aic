@@ -51,6 +51,9 @@ def main():
     ap.add_argument("--flows", help="their flows CSV, already labelled")
     ap.add_argument("--model", default=os.path.join(MODELS, "p2_binary_mlp.pkl"))
     ap.add_argument("--threshold", type=float, default=0.5)
+    # generator parameters of their capture, kept for the discussion
+    for name in ("pattern", "bots", "rate", "duration", "background", "seed"):
+        ap.add_argument(f"--{name}")
     args = ap.parse_args()
 
     df = load_flows(args)
@@ -69,6 +72,9 @@ def main():
     score = model.predict_proba(X)[:, list(model.classes_).index(1)]
     pred = (score >= args.threshold).astype(int)
 
+    params = {k: getattr(args, k) for k in
+              ("pattern", "bots", "rate", "duration", "background", "seed")
+              if getattr(args, k) is not None}
     row = {"n_flows": int(len(df)), "attack_flows": int(y.sum()),
            "accuracy": round(float(accuracy_score(y, pred)), 3),
            "f1_macro": round(float(f1_score(y, pred, average="macro")), 3),
@@ -81,7 +87,10 @@ def main():
     data = json.load(open(path)) if os.path.exists(path) else {}
     data.setdefault("kind", "real")
     data.setdefault("groups", {})
-    data["groups"].setdefault(args.group, {})["result"] = row
+    entry = data["groups"].setdefault(args.group, {})
+    entry["result"] = row
+    if params:
+        entry["params"] = params
     with open(path, "w") as f:
         json.dump(data, f, indent=2)
     print("wrote", path)

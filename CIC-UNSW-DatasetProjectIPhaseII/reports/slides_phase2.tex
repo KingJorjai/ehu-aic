@@ -224,19 +224,19 @@
 \begin{frame}{Backup: cross-group protocol}
   \centering
   \small
-  \begin{tabular}{lccccc}
+  \begin{tabular}{llcccccc}
     \toprule
-    Group & flows & accuracy & macro-F1 & FAR & miss \\
+    Group & pattern & bots & rate & dur. & flows & macro-F1 & FAR / miss \\
     \midrule
-    Group A & -- & -- & -- & -- & -- \\
-    Group B & -- & -- & -- & -- & -- \\
+    A & -- & -- & -- & -- & -- & -- & -- \\
+    B & -- & -- & -- & -- & -- & -- & -- \\
     \bottomrule
   \end{tabular}
 
   \vfill
   \begin{itemize}
-    \item We run their pcap through our flow tool and predict with the binary MLP.
-    \item We never train on their data.
+    \item Their pcap goes through our flow tool; we predict with the binary MLP.
+    \item We never train on their data, and we keep the generator parameters to explain the errors.
     \item Reported per group: accuracy, macro-F1, false-alarm rate and miss rate.
   \end{itemize}
 \end{frame}

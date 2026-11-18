@@ -51,6 +51,10 @@ there only to check the false-alarm rate on traffic without attacks.
 
 ## How to evaluate
 
+The captures are for **evaluation only**: do not train on them, as stated in
+the project. The generator parameters are included so both sides can explain
+the results afterwards.
+
 1. Extract flows with your own tool, then label them with
    `labels/httpflood_b1_s1.pcap.labels.csv` (windows) or join our
    `reference/httpflood_b1_s1.flows_features.csv` on
