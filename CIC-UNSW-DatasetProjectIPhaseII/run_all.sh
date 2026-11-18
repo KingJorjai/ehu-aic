@@ -70,5 +70,8 @@ step "compile report and slides"
 (cd reports && pdflatex -interaction=nonstopmode slides_phase2.tex >/dev/null &&
                pdflatex -interaction=nonstopmode slides_phase2.tex >/dev/null)
 
+step "check the report against the artefacts"
+"$PY" src/check_report.py
+
 echo
 echo "done."

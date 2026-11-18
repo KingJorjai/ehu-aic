@@ -553,9 +553,10 @@ to recognise benign. The autoencoder gate produces almost no false alarms
 (11) but misses 547 attacks, and on our machine it needs 39.7\,s to train
 against 1.4\,s for the MLP gate, so we use it only as a parallel alarm.
 
-The cost of running all this is small. The binary MLP trains in 1.7\,s,
-predicts 1\,000 flows in 6.2\,ms and takes 0.05\,MB; the multi-class MLP takes
-3.6\,s, 6.3\,ms and 0.08\,MB. Both fit on the machine that runs the
+The cost of running all this is small. The binary MLP takes 0.05\,MB and, in
+our runs, trains in 1.5--3.5\,s and predicts 1\,000 flows in 6--9\,ms; the
+multi-class MLP takes 0.08\,MB, 3.5--7.0\,s and 6--8\,ms. The timings move with
+the load of the machine, so we give ranges; the model sizes do not. Both fit on the machine that runs the
 capture, and the detector adds no new features: the 11 numbers are already
 computed by the session-5 extractor, so the only extra cost in the capture path
 is the prediction. Retraining is cheap enough to repeat when the traffic changes,

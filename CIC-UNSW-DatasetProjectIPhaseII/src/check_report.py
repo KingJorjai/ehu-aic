@@ -1,0 +1,103 @@
+"""Check that the numbers in the report still match the regenerated artefacts.
+
+Every claim is either an exact value (must appear in the .tex) or an interval
+(used for timings, which depend on the machine load; the measured value must
+fall inside the range the report quotes).
+"""
+import json
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+BASE = os.path.dirname(HERE)
+REP = os.path.join(BASE, "reports")
+
+
+def load(name):
+    with open(os.path.join(REP, name)) as f:
+        return json.load(f)
+
+
+def main():
+    tex_path = os.path.join(REP, "report_phase2.tex")
+    slides_path = os.path.join(REP, "slides_phase2.tex")
+    tex = open(tex_path).read()
+    slides = open(slides_path).read()
+
+    bs = load("metrics_p2_binary_screen.json")
+    ms = load("metrics_p2_multi_screen.json")
+    bh = load("metrics_p2_binary_holdout.json")
+    ca = load("metrics_p2_cascade.json")
+    rb = load("metrics_p2_robust_final.json")
+    r2 = load("metrics_p2_robust.json")
+    ae = load("metrics_p2_ae.json")
+    bn = load("metrics_p2_bottleneck.json")
+    lab = load("metrics_p2_labeller.json")
+    kf = load("metrics_p2_kfold.json")
+    cg = load("cross_group.json")["cases"]
+    db = load("diagnostics_binary.json")
+    dm = load("diagnostics_multi.json")
+
+    exact = [
+        ("tree CV", f"{bs['tree_depth_20']['f1_macro']:.3f}"),
+        ("MLP CV", f"{bs['mlp_100']['f1_macro']:.3f}"),
+        ("multi CV", f"{ms['tree_depth_20']['f1_macro']:.3f}"),
+        ("dedup MLP", f"{bh['mlp']['f1_macro']:.3f}"),
+        ("dedup tree", f"{bh['tree']['f1_macro']:.3f}"),
+        ("dedup RF", f"{bh['rf']['f1_macro']:.3f}"),
+        ("cascade", f"{ca['B_mlp_to_attacks']['f1_multi_all']:.3f}"),
+        ("cascade FN", str(ca['B_mlp_to_attacks']['false_negatives'])),
+        ("cascade FP", str(ca['B_mlp_to_attacks']['false_positives'])),
+        ("shift baseline", f"{rb['shift']['baseline_mlp'][0]:.3f}"),
+        ("shift robust", f"{rb['shift']['robust_mlp'][0]:.3f}"),
+        ("stress", f"{rb['stress']['baseline_mlp'][0]:.3f}"),
+        ("calibrated F1", f"{100 * r2['benchmark']['shift']['thr_0.921']['f1']:.1f}"),
+        ("calibrated FAR", f"{100 * r2['benchmark']['shift']['thr_0.921']['far']:.1f}"),
+        ("AE AUC", f"{ae['over']['auc']:.3f}"),
+        ("bottleneck 4D", f"{bn['variants']['AE under 4']['binary_f1']:.3f}"),
+        ("labeller strict", f"{100 * lab['modes']['strict']['agreement']:.1f}"),
+        ("kfold k=5", f"{kf['binary']['sweep']['ks']['5']['pooled']:.3f}"),
+        ("proxy synflood", f"{cg['p1_synflood_bots3']['f1_macro']:.3f}"),
+        ("proxy httpflood", f"{cg['p2_httpflood_bots15']['f1_macro']:.3f}"),
+        ("binary size MB", f"{db['timing_mlp']['model_size_mb']:g}"),
+        ("multi size MB", f"{dm['timing_mlp']['model_size_mb']:g}"),
+    ]
+
+    # timings: measured value must fall inside the range quoted in the report
+    tin = db["timing_mlp"]["train_seconds"]
+    tpred = db["timing_mlp"]["predict_ms_per_1000"]
+    mtr = dm["timing_mlp"]["train_seconds"]
+    mpr = dm["timing_mlp"]["predict_ms_per_1000"]
+    intervals = [
+        ("binary train", tin, (1.5, 3.5)),
+        ("binary predict", tpred, (6.0, 9.0)),
+        ("multi train", mtr, (3.5, 7.0)),
+        ("multi predict", mpr, (6.0, 8.0)),
+    ]
+
+    bad = 0
+    for name, text in exact:
+        ok = text in tex
+        bad += not ok
+        print(("ok   " if ok else "FAIL "), f"{name:20s} {text}")
+
+    for name, value, (lo, hi) in intervals:
+        inside = lo <= value <= hi
+        quoted = f"{lo:g}--{hi:g}" in tex or f"{lo:g}--{hi:g}" in slides
+        ok = inside and quoted
+        bad += not ok
+        print(("ok   " if ok else "FAIL "), f"{name:20s} {value:.2f} in [{lo}, {hi}] quoted={quoted}")
+
+    # the slide deck must not keep the stale single-value timings
+    stale = re.search(r"\b6\.2\\,ms\b", slides) or re.search(r"6\.3\\,ms", tex)
+    if stale:
+        bad += 1
+        print("FAIL  stale single-value timing still present")
+
+    print(f"\n{'PASS' if bad == 0 else 'FAIL'}: {bad} mismatches")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
