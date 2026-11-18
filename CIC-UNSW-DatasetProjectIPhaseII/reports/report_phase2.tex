@@ -199,11 +199,10 @@ reference files.
 
 We validated the labelling against the only capture that comes with per-flow
 labels: the session-5 \texttt{office-day}, where 3\,397 flows and 1\,811
-windows carry a label from five rules. The tool reproduces 3\,396 of the
-3\,397 flows and all 1\,811 windows. The only difference is one long
-connection from the flooding host (353 packets over 1\,762\,s, 0.3\% of them
-SYN) that the reference labels as synflood by host and time; we keep it
-benign, because a connection with almost no SYN is not part of a SYN flood.
+windows carry a label from five rules. The tool reproduces all 3\,397 flows
+and all 1\,811 windows. A long TCP conversation that the flooding host opens
+during the window counts as part of the attack even if it carries few SYNs,
+which is how the reference labels it as well.
 
 \paragraph{Feature choice and importance.}
 The permutation importance of the binary MLP is dominated by bytes (0.384) and

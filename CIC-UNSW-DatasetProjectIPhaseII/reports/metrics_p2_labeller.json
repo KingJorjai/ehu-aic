@@ -3,13 +3,13 @@
   "flows": {
     "reference": 3397,
     "matched": 3397,
-    "agreement": 0.9997,
+    "agreement": 1.0,
     "recall": {
       "beacon": 1.0,
       "benign": 1.0,
       "portscan": 1.0,
       "sweep": 1.0,
-      "synflood": 0.999
+      "synflood": 1.0
     },
     "feature_max_abs_diff": {
       "pkts": 0.0,
@@ -22,15 +22,7 @@
       "std_iat": 0.0,
       "syn_only_frac": 0.0
     },
-    "differences": [
-      {
-        "rule_ref": "synflood",
-        "rule_our": "benign",
-        "src": "10.1.0.28",
-        "dst": "10.1.0.4",
-        "dst_port": 993
-      }
-    ]
+    "differences": []
   },
   "windows": {
     "reference": 1811,
