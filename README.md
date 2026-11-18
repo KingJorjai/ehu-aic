@@ -41,8 +41,9 @@ cd reports && pdflatex slides.tex && pdflatex slides.tex   # slides
 ## Project I - Phase II: detection on traffic generated with `gen_traffic`
 
 Phase II builds the dataset instead of using a public one: we generate 36 pcaps
-with the lab generator, extract and label flows with our session-3 tool, and
-train a binary and a multi-class detector. Main results: binary MLP 0.571
+with the lab generator, extract and label flows with the **session-5 tool**
+(`--labels --strict-labels --t-start`), and train a binary and a multi-class
+detector. Main results: binary MLP 0.571
 macro-F1 in grouped 5-fold CV (0.492 on a deduplicated holdout, 0.877 on a
 random 70/15/15 split), multi-class tree 0.468, MLP-gate cascade 0.781, robust
 binary model 0.939 under a plausible parameter shift.
@@ -78,6 +79,7 @@ python src/train2.py --task binary
 python src/train2.py --task multi
 python src/predict2.py --model models/p2_binary_mlp.pkl --input in.csv --output pred.csv
 python src/diagnose.py binary    # contradictory labels, importance, timing
+python src/kfold_sweep.py        # k = 2,3,5,10 and repeated grouped CV
 python src/representativeness.py # KS against the session 3/5 references
 python src/labeller_check.py     # labeller vs session-5 office-day labels
 cd reports && pdflatex report_phase2.tex && pdflatex report_phase2.tex

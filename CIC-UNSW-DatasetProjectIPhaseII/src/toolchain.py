@@ -16,6 +16,7 @@ WORKSPACE = os.path.dirname(REPO)
 
 BOCATA = os.environ.get("BOCATA_DIR", os.path.join(WORKSPACE, "bocata-de-jamon"))
 SESSION3 = os.path.join(BOCATA, "session_3")
+SESSION5 = os.path.join(BOCATA, "session_5")
 GEN = os.path.join(BOCATA, "session_6", "gen_traffic")
 TMP = os.environ.get("AIC_TMP", "/tmp/opencode")
 
@@ -34,15 +35,24 @@ def _sources_mtime(directory):
     return max(stamps) if stamps else 0.0
 
 
-def ensure_nids():
-    """Return the path of a fresh build of the session-3 flow extractor."""
-    build = workdir("nids_build")
+def _ensure(source, name):
+    build = workdir(name)
     nids = os.path.join(build, "nids")
     stale = (not os.path.exists(nids)
-             or os.path.getmtime(nids) < _sources_mtime(SESSION3))
+             or os.path.getmtime(nids) < _sources_mtime(source))
     if stale:
         shutil.rmtree(build, ignore_errors=True)
-        shutil.copytree(SESSION3, build)
+        shutil.copytree(source, build)
         subprocess.run(["make"], cwd=build, check=True,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return nids
+
+
+def ensure_nids():
+    """Return the path of a fresh build of the session-3 flow extractor."""
+    return _ensure(SESSION3, "nids_build")
+
+
+def ensure_session5():
+    """Return the path of a fresh build of the session-5 detector/extractor."""
+    return _ensure(SESSION5, "session5_build")

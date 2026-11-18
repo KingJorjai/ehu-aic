@@ -14,8 +14,8 @@
 \begin{abstract}
 In Phase I we worked with a fixed dataset (CIC-UNSW-NB15). Phase II asks us to
 build the dataset ourselves, so we generated 36 pcaps with
-\texttt{gen\_traffic}, obtained 18\,540 flows, labelled them with our
-session-3 tool, and trained one detector for each scenario: binary (attack
+\texttt{gen\_traffic}, obtained 18\,540 flows, labelled them with the
+session-5 tool, and trained one detector for each scenario: binary (attack
 or no attack) and multi-class (attack type). On grouped 5-fold cross-validation
 the binary tree obtains 0.777 macro-F1 and the MLP 0.491, while on a
 deduplicated holdout the MLP reaches 0.983. The multi-class tree reaches 0.443,
@@ -170,17 +170,20 @@ comparison would need the original pcaps and a mapping between the two feature
 sets, and we have neither.
 
 \section{Flow extraction and features}
-Our session-3 tool groups packets into flows and computes 11 features:
-duration, packets, bytes, bytes per second, packets per second, forward-byte
-share, mean packet size, mean and standard deviation of the inter-arrival
-time, SYN-only fraction and protocol (encoded by its IP number). This is the
-flow-extraction core that the session-5 tool builds on; the alert layer of
-sessions 4 and 5 is independent of the machine-learning pipeline. We extended
-the tool with \texttt{--labels}, so every flow also carries
-\texttt{label\_bin}, \texttt{label} and \texttt{t\_start}. The two delivered
-datasets (\texttt{phase2\_flows\_bin.csv} and
-\texttt{phase2\_flows\_multi.csv}) contain the same 18\,540 rows; only the
-label column differs. We drop IP addresses, raw port numbers and absolute
+Flows are extracted with the session-5 tool. It groups packets into flows and
+computes 11 features: duration, packets, bytes, bytes per second, packets per
+second, forward-byte share, mean packet size, mean and standard deviation of
+the inter-arrival time, SYN-only fraction and protocol (encoded by its IP
+number). It also writes the window table and runs the four detectors of the
+lab (synflood, portscan, sweep and beacon). To label the flows it reads the
+generator's windows: by default it uses only the host and the time range,
+which reproduces the reference file of session 5 exactly, and with
+\texttt{--strict-labels} it also checks the signature of each rule (SYN-only
+for the floods, port 80 for httpflood, short TCP flows for beacon). We use
+\texttt{--strict-labels}, so every flow carries \texttt{label} and
+\texttt{t\_start}. The two delivered datasets
+(\texttt{phase2\_flows\_bin.csv} and \texttt{phase2\_flows\_multi.csv})
+contain the same 18\,540 rows; only the label column differs. We drop IP addresses, raw port numbers and absolute
 time: IP addresses would let the model memorise the target, ephemeral ports
 are mostly noise, and the timestamp identifies a flow rather than describing
 its behaviour.
@@ -193,19 +196,18 @@ labeller now also accepts. After the fixes, \texttt{office-quiet} and
 \texttt{office-mixed} contain exactly the same flows and features as their
 reference files.
 
-We also checked the labeller itself against the only capture that comes with
-per-flow labels: the session-5 \texttt{office-day}, where 3\,397 flows carry a
-label from five rules. Our tool extracts exactly the same flows with the same
-features (the largest difference is $10^{-6}$). The two rules that our taxonomy
-shares with the reference agree on 1\,185 of 1\,186 synflood flows (99.9\%)
-and on all 824 benign flows. The capture also contains portscan and sweep,
-which we do not model and which are therefore reported as benign (1\,211
-flows). Beacon is the weak case: our signature only marks TCP flows with at
-most eight packets, so we recover 56 of the 176 reference beacon flows, and the
-120 we miss are the same connections grown to a median of 18 packets. We keep
-the strict rule because in our own captures the beacon source sends nothing
-else (no benign flow from a beacon host in the five beacon pcaps), so it costs
-nothing there; on a host with mixed traffic it trades recall for precision.
+We validated the labelling against the only capture that comes with per-flow
+labels: the session-5 \texttt{office-day}, where 3\,397 flows carry a label
+from five rules. In its default mode the tool reproduces those labels exactly
+(3\,397 of 3\,397). With \texttt{--strict-labels} the agreement is 96.4\%: the
+difference is beacon, because our signature only marks TCP flows with at most
+eight packets and recovers 56 of the 176 reference beacon flows; the other 120
+are the same connections grown to a median of 18 packets. We keep the strict
+rule because in our own captures the beacon host sends nothing else (no benign
+flow from a beacon source in the five beacon pcaps), so it costs nothing there,
+while on a host with mixed traffic it trades recall for precision. Finally, we
+checked that the two tools agree on our data: 18\,540 of 18\,540 flows get the
+same label, and the two dataset files are identical.
 
 \paragraph{Feature choice and importance.}
 The permutation importance of the binary MLP is dominated by bytes (0.384) and
@@ -507,8 +509,8 @@ and shrink the model by three orders of magnitude.}
 
 \paragraph{Limitations.}
 The labels are heuristic; the background and beacon traffic of the generator do
-not match the reference captures; the session-5 detector is not implemented;
-and the cross-group test is still a proxy. All of them are properties of the data and of the tool, not of the tables. We
+not match the reference captures; our models cover nine classes while the
+session-5 detectors cover four; and the cross-group test is still a proxy. All of them are properties of the data and of the tool, not of the tables. We
 also left out two families from the course: a transformer or a graph network
 would add parameters without new information on 11 features, and a VAE or a
 GAN would need far more benign traffic than the 5\,872 flows we have.
@@ -551,8 +553,8 @@ The cost of running all this is small. The binary MLP trains in 1.7\,s,
 predicts 1\,000 flows in 6.2\,ms and takes 0.05\,MB; the multi-class MLP takes
 3.6\,s, 6.3\,ms and 0.08\,MB. Both fit on the machine that runs the
 capture, and the detector adds no new features: the 11 numbers are already
-computed by our session-3 tool, so the only extra cost in the capture path is
-the prediction. Retraining is cheap enough to repeat when the traffic changes,
+computed by the session-5 extractor, so the only extra cost in the capture path
+is the prediction. Retraining is cheap enough to repeat when the traffic changes,
 which we will need, because the shift benchmark shows that the scores depend
 on the parameters of the generator.
 
@@ -576,7 +578,8 @@ We used a coding assistant to draft the pipeline scaffolding, the LaTeX and
 the plotting helpers, after deciding the design ourselves: the tool extension,
 the sweep, the feature subset, the metrics and the exclusions were our own
 choices. We re-ran every number and figure locally before using it, and
-verified the C tool against the session-3 references with \texttt{diff}. The
+verified the C tool against the session-3 and session-5 reference files with
+\texttt{diff}. The
 final text, analysis and conclusions are ours; no part of the report is
 auto-written.
 

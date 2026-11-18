@@ -33,7 +33,7 @@ cat > "$OUT/README.md" <<'EOF'
 # Phase II capture package
 
 Two captures generated with the course tool `gen_traffic` (session 6) and
-labelled with our session-3 flow extractor.
+labelled with the session-5 tool (`--labels --strict-labels`).
 
 ## Files
 
@@ -62,8 +62,10 @@ The reference CSV is the safest option: our extractor may group packets
 differently from yours, and the per-flow labels are the part that matters.
 
 Note on the labels: a single-source httpflood stores the **attacker** as `src`
-in the windows file, while a distributed one stores the **victim**. Our
-labeller accepts either; check yours if you get zero attacks.
+in the windows file, while a distributed one stores the **victim**. The
+session-5 tool only accepts the source by default; use `--strict-labels` to
+accept both and to check the per-rule signature. Check yours if you get zero
+attacks.
 
 ## What we need from you
 

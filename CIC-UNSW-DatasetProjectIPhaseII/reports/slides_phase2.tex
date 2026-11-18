@@ -84,8 +84,8 @@
       \small
       \begin{itemize}
         \item 11 behavioural features + protocol; IPs, ports and time dropped.
-        \item \texttt{--labels} adds class and \texttt{t\_start}.
-        \item Fixed: single-packet features, 150-port cap, distributed DNS labels.
+        \item Session-5 tool: \texttt{--labels} adds the class, \texttt{--t-start} the time.
+        \item Fixed: single-packet features, 150-port cap, distributed DNS and httpflood labels.
       \end{itemize}
     \end{column}
   \end{columns}
@@ -244,20 +244,21 @@
 \begin{frame}{Backup: labeller validation}
   \centering
   \small
-  \begin{tabular}{lcc}
+  \begin{tabular}{lccc}
     \toprule
-    Reference rule & flows & recovered by our labeller \\
+    Reference rule & flows & default & \texttt{--strict-labels} \\
     \midrule
-    benign & 824 & 824 (100\%) \\
-    synflood & 1\,186 & 1\,185 (99.9\%) \\
-    beacon & 176 & 56 (32\%) \\
-    portscan / sweep & 1\,211 & not modelled (labelled benign) \\
+    benign & 824 & 100\% & 100\% \\
+    synflood & 1\,186 & 100\% & 99.9\% \\
+    beacon & 176 & 100\% & 32\% \\
+    portscan & 1\,139 & 100\% & 100\% \\
+    sweep & 72 & 100\% & 100\% \\
     \bottomrule
   \end{tabular}
 
   \vfill
   \begin{itemize}
-    \item Session-5 \texttt{office-day}: our tool extracts the same 3\,397 flows, same features ($10^{-6}$).
+    \item On our 18\,540 flows both modes give the same label as session 3 (100\%).
     \item Beacon misses are long flows (median 18 packets): our rule keeps only $\leq 8$.
   \end{itemize}
 \end{frame}
