@@ -1,7 +1,7 @@
 # Cuadernos educativos — Fase II
 
 Material interno para entender **por qué** el proyecto toma cada decisión. No se
-corrige; los adaptamos del estilo de los cuadernos de la asignatura
+corrige; seguimos el estilo de los cuadernos de la asignatura
 (`docs/sequential/`, `docs/MLP_sklearn_to_torch.ipynb`).
 
 Se ejecutan desde esta carpeta, con el entorno del repositorio:
@@ -12,21 +12,34 @@ source ../../.venv/bin/activate
 jupyter lab            # o abrir cada .ipynb
 ```
 
-## Orden recomendado
+## Decisiones del proyecto
 
 | Cuaderno | Qué explica | Decisión del informe |
 |---|---|---|
 | `00_duplicados_y_validacion.ipynb` | De 18 540 filas a 2 384 firmas; split aleatorio vs deduplicado vs CV agrupada | Por qué 0.777 es la cifra honesta y 0.98 no |
 | `01_etiquetado.ipynb` | De las ventanas `rule,src,start,end` a una etiqueta por flujo; las dos convenciones del generador | Por qué el etiquetador acepta origen o destino y comprueba la firma |
 | `02_fuga_de_informacion.ipynb` | La cascada con tres protocolos: 0.838 → 0.82 → 0.403 | Por qué la cascada es un resultado negativo |
-| `mlp_cnn_phase2.ipynb` | Adaptación del cuaderno de MLP→CNN (dígitos 8×8) | Por qué la CNN no desplaza al árbol en datos tabulares |
-| `gru_secuencias_phase2.ipynb` | Adaptación del cuaderno de secuencias (GRU/LSTM) | Por qué 0.956 "por ventana" no es comparable con el flujo a flujo |
+| `03_metricas.ipynb` | Línea base, matriz de confusión y tabla por clase | Por qué macro-F1 y por qué el árbol se queda en 0.443 |
+| `04_features.ipynb` | Varianza, correlación e importancia por permutación | Por qué esas 11 features y no otras |
+| `05_cross_group.ipynb` | Resultados de los 4 grupos, congelando el modelo | Por qué transfiere (0.89) y por qué suben los falsos positivos |
+| `06_representatividad_ks.ipynb` | Qué mide Kolmogorov–Smirnov y por qué no usamos el p-valor | Por qué synflood es representativo y el fondo no |
+| `07_pipeline.ipynb` | Generador → extractor → dataset → modelos, con los comandos y los conteos | Cómo se reproduce todo |
+
+## Adaptaciones del material de la asignatura
+
+| Cuaderno | Basado en | Conclusión |
+|---|---|---|
+| `mlp_cnn_phase2.ipynb` | `MLP_sklearn_to_torch.ipynb` (MNIST → CNN) | La CNN-1D (0.579) gana al MLP (0.491) pero no al árbol (0.777); en multiclase pierde |
+| `gru_secuencias_phase2.ipynb` | `LSTM_and_Transformer_EN.ipynb` | GRU 0.956 y LSTM 0.922 **por ventana**, no comparables con el flujo a flujo |
 
 ## Notas
 
-- Los cuadernos leen los CSV del proyecto (`../phase2_flows_*.csv`), que sí
-  están en git; no necesitan `data/`.
-- Las cifras que se citan en las conclusiones son las del informe; si se
-  regenera el dataset hay que volver a ejecutarlos.
-- El cuaderno de cross-group no está aquí porque depende de `data/cross_group/`,
-  que no se versiona (son capturas de otros grupos).
+- Los cuadernos leen los CSV del proyecto (`../phase2_flows_*.csv`) y los JSON
+  de `../reports/`, que sí están en git; no necesitan `data/`.
+- `05_cross_group.ipynb` lee los resultados ya calculados
+  (`reports/cross_group.json`); para recalcular un grupo hace falta
+  `data/cross_group/<letra>/`, que no se versiona.
+- Las cifras de las conclusiones son las del informe; si se regenera el
+  dataset o los modelos, hay que volver a ejecutar los cuadernos.
+- Los generadores de los cuadernos están en `src/build_edu_notebooks.py` y
+  `src/build_edu_notebooks2.py`, por si hay que reconstruirlos.
