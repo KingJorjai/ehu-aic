@@ -234,11 +234,13 @@ synflooddist, which share their signatures by construction, and it is the
 reason why we report per-class precision as well as recall.
 
 \section{Models, metrics and tuning}
-We deliver two main models: a binary MLP
-(\texttt{MLPClassifier}, 100 hidden units) and a multi-class decision tree
-(depth 20, balanced class weights). We also report a two-stage cascade in which the MLP
-acts as a gate and a tree trained only on attacks classifies the flows that the
-gate accepts; it reaches 0.838 end to end.
+We deliver one model per scenario: a binary decision tree and a multi-class
+decision tree, both depth 20 with balanced class weights, plus a binary MLP
+(100 hidden units) that we keep because it gives calibrated probabilities and
+feeds the cascade and the robust variant; on grouped folds the tree is the
+stronger binary detector (0.777 against 0.491). We also report a two-stage
+cascade in which the MLP acts as a gate and a tree trained only on attacks
+classifies the flows that the gate accepts; it reaches 0.838 end to end.
 
 Evaluation uses grouped 5-fold cross-validation with
 \texttt{StratifiedGroupKFold} on the hash of each row, so that identical rows
