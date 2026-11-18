@@ -602,13 +602,14 @@ as edges, and to run the real cross-group test as soon as the two groups
 provide their pcaps.
 
 \section*{AI tools reflection}
-We used a coding assistant to draft the pipeline scaffolding, the LaTeX and
-the plotting helpers, after deciding the design ourselves: the tool extension,
-the sweep, the feature subset, the metrics and the exclusions were our own
-choices. We re-ran every number and figure locally before using it, and
-verified the C tool against the session-3 and session-5 reference files with
-\texttt{diff}. The
-final text, analysis and conclusions are ours; no part of the report is
-auto-written.
+We used a coding assistant for well-defined, repetitive work: pipeline
+scaffolding, LaTeX tables, plotting helpers, and a second pair of eyes on the C
+code. We used it deliberately rather than as a first resort: the design
+decisions (the tool extension, the sweep, the feature subset, the metrics and
+the exclusions) were taken before asking for help, and every suggestion was
+checked against the data before it entered the project. We re-ran every number
+and figure locally, and verified the C tool against the session-3 and session-5
+reference files with \texttt{diff}. The final text, analysis and conclusions
+are ours; no part of the report is auto-written.
 
 \end{document}
