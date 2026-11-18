@@ -35,7 +35,7 @@ def main():
     bn = load("metrics_p2_bottleneck.json")
     lab = load("metrics_p2_labeller.json")
     kf = load("metrics_p2_kfold.json")
-    cg = load("cross_group.json")["cases"]
+    cg = load("cross_group.json")["groups"]
     db = load("diagnostics_binary.json")
     dm = load("diagnostics_multi.json")
 
@@ -60,8 +60,11 @@ def main():
         ("labeller flows total", str(lab['flows']['reference'])),
         ("labeller windows", str(lab['windows']['reference'])),
         ("kfold k=5", f"{kf['binary']['sweep']['ks']['5']['pooled']:.3f}"),
-        ("proxy synflood", f"{cg['p1_synflood_bots3']['f1_macro']:.3f}"),
-        ("proxy httpflood", f"{cg['p2_httpflood_bots15']['f1_macro']:.3f}"),
+        ("Group A F1", f"{cg['Group A']['pooled']['mean_f1_attack_captures']:.3f}"),
+        ("Group B F1", f"{cg['Group B']['pooled']['mean_f1_attack_captures']:.3f}"),
+        ("Group C F1", f"{cg['Group C']['pooled']['mean_f1_attack_captures']:.3f}"),
+        ("Group D F1", f"{cg['Group D']['pooled']['mean_f1_attack_captures']:.3f}"),
+        ("cross-group flows", str(sum(g['pooled']['n_flows'] for g in cg.values()))),
         ("binary size MB", f"{db['timing_mlp']['model_size_mb']:g}"),
         ("multi size MB", f"{dm['timing_mlp']['model_size_mb']:g}"),
     ]

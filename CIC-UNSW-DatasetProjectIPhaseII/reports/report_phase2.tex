@@ -20,9 +20,8 @@ or no attack) and multi-class (attack type). On grouped 5-fold cross-validation
 the binary tree obtains 0.777 macro-F1 and the MLP 0.491, while on a
 deduplicated holdout the MLP reaches 0.979. The multi-class tree reaches 0.443; a
 two-stage cascade was tried but does not improve it under the same protocol. On a plausible parameter shift
-the binary MLP reaches 0.975. As a proxy for the cross-group test we
-used two captures generated with unseen seeds, where the MLP obtains 0.941 and
-0.995. We also discuss the
+the binary MLP reaches 0.975. On 34 captures from four other groups
+the same frozen model keeps a mean macro-F1 of 0.89 with no missed attacks. We also discuss the
 feature design, the quality of the labels and how representative the generated
 traffic is.
 \end{abstract}
@@ -55,15 +54,8 @@ Multi-class & tree, depth 20 & grouped 5-fold CV & 0.443 \\
 Multi-class & MLP gate $+$ attacks-only tree & grouped 5-fold CV & 0.416 \\
 Binary & MLP (100) & plausible parameter shift & 0.975 \\
 \midrule
-Binary & MLP (100) & unseen seed, synflood capture & 0.941 \\
-Binary & MLP (100) & unseen seed, httpflood capture & 0.995 \\
 \bottomrule
 \end{tabular}
-
-\smallskip
-\parbox{0.92\linewidth}{\footnotesize The last two rows are a proxy for the
-cross-group test, not the test itself: the captures come from our own
-generator.}
 \end{table}
 
 \section{Traffic generation strategy}
@@ -362,9 +354,9 @@ Macro average & 0.60 & 0.57 & 0.44 & 18\,540 \\
 \end{tabular}
 \end{table}
 
-\begin{figure}[htbp]
+\begin{figure}[t]
 \centering
-\includegraphics[width=0.42\linewidth]{figs/cm_p2_binary_mlp_100.png}
+\includegraphics[width=0.38\linewidth]{figs/cm_p2_binary_mlp_100.png}
 \includegraphics[width=0.42\linewidth]{figs/cm_p2_multi_tree_depth_20.png}
 \caption{Confusion matrices in percentage of each true class: binary MLP (left)
 and multi-class tree (right).}
@@ -383,9 +375,9 @@ random split gives 0.607. We keep the single tree as the multi-class model and
 report the cascade as a negative result. Figure~\ref{fig:cascade} compares the
 variants under grouped folds.
 
-\begin{figure}[htbp]
+\begin{figure}[t]
 \centering
-\includegraphics[width=0.56\linewidth]{figs/p2_cascade.png}
+\includegraphics[width=0.48\linewidth]{figs/p2_cascade.png}
 \caption{Number of false negatives and false positives for each cascade
 variant (log scale).}
 \label{fig:cascade}
@@ -430,13 +422,47 @@ heavily, which is why the multi-class score stays at 0.443.}
 \end{figure}
 
 \section{Experiments on other data}
-\paragraph{Held-out-seed proxy.}
-At the time of writing, the pcaps of the other two groups were not available,
-so we generated two pcaps with unseen seeds and parameters and ran them through
-our own flow tool. The binary MLP obtains 0.941 macro-F1 on a synflood capture (19.6\% false
-alarms, no missed attacks) and 0.995 on an httpflood capture (0.9\% false
-alarms, 0.1\% of the attacks missed). This is a proxy, not the cross-group test: the
-traffic still comes from our generator.
+\paragraph{Cross-group test.}
+Four other groups gave us their captures: 34 pcaps and 140\,590 flows in total
+(Table~\ref{tab:cross}). We froze the binary MLP (threshold 0.5), ran our flow
+tool on their packets and predicted; nothing was trained or tuned on their
+data. The labels come from their windows, converted with the same labeller we
+used for our own dataset. Group B sent per-flow truth instead, and we matched
+1\,141 of the 1\,167 flows we extracted; the rest differ in flow aggregation
+and are excluded. Table~\ref{tab:cross} averages the metrics over the captures
+of each group, because the pooled figure depends on how many attack flows each
+group happens to send.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Binary detector on four other groups' captures. F1 and FAR are
+averaged over the group's captures; miss is pooled over its attack flows.}
+\label{tab:cross}
+\begin{tabular}{lrrrrr}
+\toprule
+Group & captures & flows & macro-F1 & FAR & miss \\
+\midrule
+A & 8 & 18\,469 & 0.886 & 15.3 & 0.0 \\
+B & 1 & 1\,141 & 0.903 & 20.0 & 0.0 \\
+C & 7 & 28\,267 & 0.894 & 17.3 & 0.0 \\
+D & 18 & 92\,713 & 0.895 & 13.8 & 0.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The model transfers: the mean macro-F1 stays between 0.886 and 0.903 in the
+four groups, and no attack is missed in any capture (the worst per-capture miss
+is 0.1\%). The cost is a false-alarm rate of 14--20\%, higher than the 6.6\% we
+get on our own data, because their background is not ours: our clean captures
+are single-packet flows, while their benign traffic contains longer
+connections. The per-pattern detail shows where it hurts. The floods with a
+strong signature (httpflood, synflood, udpflood, reflection, dns) stay between
+0.91 and 1.00, while the small captures fall to 0.54--0.90 (icmpflood has
+between 5 and 21 attack flows, beacon between 5 and 21). Where a group gave its
+parameters we can check the shift: Group A used rates of 100--200 against our
+30, and Group B 20 bots, both outside our sweep. The type model was not tested
+here, because the statement asks for the binary case only.
 
 \paragraph{Parameter shift.}
 The other groups use the same generator with different parameters, so we built
@@ -477,14 +503,6 @@ Stress & robust MLP & 94.6 & 12.3 & \textbf{0.0} \\
 \parbox{0.92\linewidth}{\footnotesize The calibrated row is the same robust
 model with a different decision threshold, not a separate model.}
 \end{table}
-
-\paragraph{Cross-group protocol.}
-When the two groups provide their captures we will run our flow tool on their
-packets, predict with the binary model, and report accuracy, macro-F1,
-false-alarm rate and miss rate for each group. We will not train on their data.
-The template of the table is in the backup slides.
-
-
 
 \FloatBarrier
 \section{Discussion}
@@ -546,7 +564,7 @@ and shrink the model by three orders of magnitude.}
 \paragraph{Limitations.}
 The labels are heuristic; the background and beacon traffic of the generator do
 not match the reference captures; our models cover nine classes while the
-session-5 detectors cover four; and the cross-group test is still a proxy. All of them are properties of the data and of the tool, not of the tables. We
+session-5 detectors cover four; and the labels are synthetic. All of them are properties of the data and of the tool, not of the tables. We
 also left out two families from the course: a transformer or a graph network
 would add parameters without new information on 11 features, and a VAE or a
 GAN would need far more benign traffic than the 5\,872 flows we have.

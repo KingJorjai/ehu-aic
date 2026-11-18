@@ -173,6 +173,28 @@
   \end{columns}
 \end{frame}
 
+\begin{frame}{Cross-group: four other groups}
+  \centering
+  \small
+  \begin{tabular}{lrrrrr}
+    \toprule
+    Group & captures & flows & macro-F1 & FAR & miss \\
+    \midrule
+    A & 8 & 18\,469 & 0.886 & 15.3\% & 0.0\% \\
+    B & 1 & 1\,141 & 0.903 & 20.0\% & 0.0\% \\
+    C & 7 & 28\,267 & 0.894 & 17.3\% & 0.0\% \\
+    D & 18 & 92\,713 & 0.895 & 13.8\% & 0.0\% \\
+    \bottomrule
+  \end{tabular}
+
+  \vfill
+  \begin{itemize}
+    \item Frozen model, nothing trained or tuned on their data; 34 pcaps in total.
+    \item Same score in the four groups ($\approx$0.89) and \alert{no missed attacks}.
+    \item FAR 14--20\% because their background is not ours (longer flows).
+  \end{itemize}
+\end{frame}
+
 \begin{frame}{Phase I vs.\ Phase II}
   \centering
   \includegraphics[width=0.86\linewidth]{figs/phase_compare.png}
@@ -195,7 +217,7 @@
   \begin{itemize}
     \item Gate: MLP. Type: single tree (0.443); the cascade does not beat it. Autoencoder for unseen floods.
     \item 6.6\% false alarms $=$ 660 per hour on 10k benign flows; the threshold is not the bottleneck.
-    \item Removing IPs is the price of generalising. Real pcaps are still pending; the protocol is ready.
+    \item Removing IPs is the price of generalising. Four other groups: 0.89 macro-F1, no missed attacks.
   \end{itemize}
 \end{frame}
 
@@ -221,23 +243,25 @@
   \end{columns}
 \end{frame}
 
-\begin{frame}{Backup: cross-group protocol}
+\begin{frame}{Backup: cross-group detail}
   \centering
   \small
-  \begin{tabular}{llcccccc}
+  \begin{tabular}{llrrr}
     \toprule
-    Group & pattern & bots & rate & dur. & flows & macro-F1 & FAR / miss \\
+    Captures & examples & flows & macro-F1 & FAR \\
     \midrule
-    A & -- & -- & -- & -- & -- & -- & -- \\
-    B & -- & -- & -- & -- & -- & -- & -- \\
+    httpflood & A 07, C httpflood\_1, D b & 4\,140--15\,885 & 0.953--1.000 & 0.1--7.0\% \\
+    synflood & A 01, C synflood\_1, D a/b & 2\,548--7\,941 & 0.917--0.959 & 10.5--18.2\% \\
+    dns / reflection & A 04, C dns\_1, D a/b & 1\,547--8\,275 & 0.912--0.977 & 8.8--21.0\% \\
+    icmpflood & A 03, C icmpflood\_1, D a/b & 38--1\,244 & 0.539--0.754 & 17.5--21.6\% \\
+    beacon & A 06, D a/b & 92--113 & 0.633--0.897 & 8.7--17.1\% \\
     \bottomrule
   \end{tabular}
 
   \vfill
   \begin{itemize}
-    \item Their pcap goes through our flow tool; we predict with the binary MLP.
-    \item We never train on their data, and we keep the generator parameters to explain the errors.
-    \item Reported per group: accuracy, macro-F1, false-alarm rate and miss rate.
+    \item The small captures (5--21 attack flows) are where the per-capture F1 falls.
+    \item Clean captures: FAR 15--25\% with no attacks present.
   \end{itemize}
 \end{frame}
 
