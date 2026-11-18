@@ -421,6 +421,7 @@ heavily, which is why the multi-class score stays at 0.443.}
 \label{fig:tsne}
 \end{figure}
 
+\FloatBarrier
 \section{Experiments on other data}
 \paragraph{Cross-group test.}
 Four other groups gave us their captures: 34 pcaps and 140\,590 flows in total
@@ -458,8 +459,9 @@ get on our own data, because their background is not ours: our clean captures
 are single-packet flows, while their benign traffic contains longer
 connections. The per-pattern detail shows where it hurts. The floods with a
 strong signature (httpflood, synflood, udpflood, reflection, dns) stay between
-0.91 and 1.00, while the small captures fall to 0.54--0.90 (icmpflood has
-between 5 and 21 attack flows, beacon between 5 and 21). Where a group gave its
+0.91 and 1.00, while the small captures fall to 0.54--0.90 (the icmpflood
+captures carry between 1 and 150 attack flows, the beacon captures between 5
+and 21). Where a group gave its
 parameters we can check the shift: Group A used rates of 100--200 against our
 30, and Group B 20 bots, both outside our sweep. The type model was not tested
 here, because the statement asks for the binary case only.
