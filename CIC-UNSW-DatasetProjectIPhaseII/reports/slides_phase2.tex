@@ -131,9 +131,9 @@
     \begin{column}{0.34\textwidth}
       \small
       \begin{itemize}
-        \item Best: MLP gate + attacks-only tree (0.838, 1 FN).
-        \item AE gate misses 34\% of attacks.
-        \item Double check only helps with a benign-aware stage 2.
+        \item Grouped folds: gate$\to$attacks 0.403, gate$\to$all 0.443 = the single tree.
+        \item The 0.838 on a random split is duplicate leakage (0.607 on deduplicated data).
+        \item So the cascade is a negative result: we keep the single tree.
       \end{itemize}
     \end{column}
   \end{columns}
@@ -193,7 +193,7 @@
   \end{tikzpicture}
   \vfill
   \begin{itemize}
-    \item Gate: robust MLP. Type: attacks-only tree (0.838). Autoencoder in parallel for unseen floods.
+    \item Gate: MLP. Type: single tree (0.443); the cascade does not beat it. Autoencoder for unseen floods.
     \item 6.6\% false alarms $=$ 660 per hour on 10k benign flows; the threshold is not the bottleneck.
     \item Removing IPs is the price of generalising. Real pcaps are still pending; the protocol is ready.
   \end{itemize}

@@ -73,10 +73,9 @@ def importance():
 
 
 def cascade():
-    d = json.load(open(os.path.join(REP, "metrics_p2_cascade.json")))
-    keys = [("A_ae_to_attacks", "AE gate → attacks"), ("B_mlp_to_all", "MLP gate → all classes"),
-            ("B_mlp_to_attacks", "MLP gate → attacks"),
-            ("B_mlp_doublecheck_all", "MLP gate → all + check")]
+    d = json.load(open(os.path.join(REP, "metrics_p2_cascade_grouped.json")))["variants"]
+    keys = [("mlp_all", "MLP gate → all classes"), ("mlp_attacks", "MLP gate → attacks"),
+            ("tree_attacks", "tree gate → attacks"), ("ae_attacks", "AE gate → attacks")]
     fn = [d[k]["false_negatives"] for k, _ in keys]
     fp = [d[k]["false_positives"] for k, _ in keys]
     y = np.arange(len(keys))[::-1]; h = 0.38
@@ -88,7 +87,7 @@ def cascade():
         ax.text(a * 1.08, yy + h / 2, str(a), va="center", fontsize=8)
         ax.text(b * 1.08, yy - h / 2, str(b), va="center", fontsize=8)
     ax.set_yticks(y); ax.set_yticklabels([l for _, l in keys])
-    ax.set_xlim(3, 4000)
+    ax.set_xlim(3, 30000)
     ax.set_xlabel("count (log scale)")
     ax.legend(frameon=False, ncol=2, loc="lower left", bbox_to_anchor=(0, 1.0))
     save(fig, "p2_cascade.png")

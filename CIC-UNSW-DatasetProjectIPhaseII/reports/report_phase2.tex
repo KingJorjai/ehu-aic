@@ -18,8 +18,8 @@ build the dataset ourselves, so we generated 36 pcaps with
 session-5 tool, and trained one detector for each scenario: binary (attack
 or no attack) and multi-class (attack type). On grouped 5-fold cross-validation
 the binary tree obtains 0.777 macro-F1 and the MLP 0.491, while on a
-deduplicated holdout the MLP reaches 0.979. The multi-class tree reaches 0.443,
-and a two-stage cascade raises this to 0.838. On a plausible parameter shift
+deduplicated holdout the MLP reaches 0.979. The multi-class tree reaches 0.443; a
+two-stage cascade was tried but does not improve it under the same protocol. On a plausible parameter shift
 the binary MLP reaches 0.975. As a proxy for the cross-group test we
 used two captures generated with unseen seeds, where the MLP obtains 0.941 and
 0.995. We also discuss the
@@ -52,7 +52,7 @@ Binary & MLP (100) & grouped 5-fold CV & 0.491 \\
 Binary & MLP (100) & deduplicated 80/20 & 0.979 \\
 Binary & MLP (100) & random 70/15/15 & 0.975 \\
 Multi-class & tree, depth 20 & grouped 5-fold CV & 0.443 \\
-Multi-class & MLP gate $+$ attacks-only tree & end-to-end cascade & 0.838 \\
+Multi-class & MLP gate $+$ attacks-only tree & grouped 5-fold CV & 0.416 \\
 Binary & MLP (100) & plausible parameter shift & 0.975 \\
 \midrule
 Binary & MLP (100) & unseen seed, synflood capture & 0.941 \\
@@ -240,7 +240,8 @@ decision tree, both depth 20 with balanced class weights, plus a binary MLP
 feeds the cascade and the robust variant; on grouped folds the tree is the
 stronger binary detector (0.777 against 0.491). We also report a two-stage
 cascade in which the MLP acts as a gate and a tree trained only on attacks
-classifies the flows that the gate accepts; it reaches 0.838 end to end.
+classifies the flows that the gate accepts; under grouped folds it does not
+improve the single tree (Section~5).
 
 Evaluation uses grouped 5-fold cross-validation with
 \texttt{StratifiedGroupKFold} on the hash of each row, so that identical rows
@@ -371,14 +372,16 @@ and multi-class tree (right).}
 \end{figure}
 
 \paragraph{Cascade.}
-A binary gate followed by an attacks-only tree gives the best multi-class
-result: MLP$\to$attacks reaches 0.838, with 1 false negative and 58 false
-positives. An all-classes second stage reaches the same 0.838 with 54 false
-positives, and an autoencoder gate only 0.636 with 11 false positives but 547
-attacks undetected. The second check adds little: with the MLP gate it removes
-the last false negative without new false positives, and with the autoencoder
-gate it removes the false negatives but produces 881 false positives.
-Figure~\ref{fig:cascade} compares the variants.
+Under grouped folds the cascade does not help. The MLP gate followed by an
+attacks-only tree reaches 0.403 (1\,827 attacks missed, 4\,923 false alarms), a
+tree gate with the same second stage 0.416, an all-classes second stage 0.443
+(the same as the single tree), and an autoencoder gate 0.371. The gate and stage 2 fail on
+the same flows, so splitting the problem does not buy anything. On a random
+70/15/15 split the same cascade reaches 0.838, but that split lets
+near-duplicate flows appear on both sides: on deduplicated data the same
+random split gives 0.607. We keep the single tree as the multi-class model and
+report the cascade as a negative result. Figure~\ref{fig:cascade} compares the
+variants under grouped folds.
 
 \begin{figure}[htbp]
 \centering
@@ -390,7 +393,7 @@ variant (log scale).}
 
 \paragraph{Additional experiments.}
 An autoencoder trained only on benign flows reaches AUC 0.934 and F1 0.708 in
-its overcomplete version (0.960 and 0.610 in the undercomplete one), with 1.3\%
+its overcomplete version (random 70/15/15 split, duplicates not removed) (0.960 and 0.610 in the undercomplete one), with 1.3\%
 false alarms and 42\% of the attacks missed. The overcomplete version detects
 beacon, synflood, synflooddist, udpflood, icmpflood and reflection, and misses
 httpflood (2\% detected) and dnsrandsub (1\%); the undercomplete version also
@@ -487,9 +490,10 @@ The template of the table is in the backup slides.
 \section{Discussion}
 \paragraph{Binary vs.\ multi-class.}
 The binary MLP is the best detector on our data and a natural first filter. The
-multi-class tree is easy to interpret but limited by precision, and the cascade
-is the better multi-class proposal (0.838), because removing the benign flows
-from stage 2 leaves the tree with a simpler problem. The autoencoder is the
+multi-class tree is easy to interpret but limited by precision. The cascade was
+meant to fix that, but under grouped folds it does not beat the single tree
+(0.416 against 0.443): the gate and stage 2 fail on the same flows, so the
+apparent gain on a random split comes from duplicate flows. The autoencoder is the
 only model that can work without attack labels, but it misses httpflood and
 beacon, so it complements the supervised gate rather than replacing it.
 Table~\ref{tab:pros} collects the advantages and drawbacks of the four
@@ -510,9 +514,9 @@ reaches only 0.443 in the multi-class task \\
 MLP & Best on unseen unique flows (0.979), gives calibrated probabilities and
 feeds the cascade & Unstable across folds (0.491 grouped CV, one fold
 collapses), slower and not interpretable \\
-Cascade (MLP gate $+$ tree) & Best multi-class result (0.838) with 1 false
-negative, because stage 2 only sees attacks & Two models to maintain, and an
-error in the gate cannot be recovered \\
+Cascade (MLP gate $+$ tree) & Stage 2 only sees attacks, so the type problem
+is simpler & Under grouped folds it does not beat the single tree (0.416
+against 0.443), and an error in the gate cannot be recovered \\
 Autoencoder & Trained on benign flows only, so it needs no attack labels;
 1.3\% false alarms & Misses 42\% of the attacks: useful as a complement, not
 as a detector \\
@@ -552,8 +556,8 @@ The binary tree is a usable first filter (0.777 in grouped cross-validation,
 0.970 on the deduplicated holdout), the MLP reaches 0.979 on the holdout and
 0.975 under a plausible parameter shift, and both are delivered. The
 multi-class tree is weak (0.443) because the balanced weights favour recall
-over precision, and the attacks-only cascade (0.838) is the design we recommend
-for the attack type. The ten-feature representation is validated on
+over precision, and it remains our multi-class model: the cascade does not
+improve it under grouped folds. The ten-feature representation is validated on
 CIC-UNSW, and the autoencoder is a complement for unknown attacks.
 
 \subsection*{How the models fit into our NIDS}
@@ -573,9 +577,10 @@ point the model is limited by the data and not by the operating point, so we
 keep the default 0.5.
 
 The type classifier is a second stage, not a replacement for the gate. The MLP
-gate followed by the attacks-only tree reaches 0.838 with 1 false negative and
-58 false positives, the same score and 54 false positives when stage 2 also has
-to recognise benign. The autoencoder gate produces almost no false alarms
+gate followed by the attacks-only tree reaches 0.403, and an all-classes
+second stage 0.443, the same as the single tree; on a random split the same
+cascade reaches 0.838, a difference that comes from duplicate flows and not
+from the design. The autoencoder gate produces almost no false alarms
 (11) but misses 547 attacks, and on our machine it needs 39.7\,s to train
 against 1.4\,s for the MLP gate, so we use it only as a parallel alarm.
 
@@ -591,7 +596,7 @@ which we will need as new attack families appear.
 Two things would change these numbers in a real deployment. First, our labels
 come from the generator, so part of the multi-class error is two rules
 claiming the same flow; the real precision of the type is probably a little
-better than 0.838, but we cannot prove it. Second, our traffic is synthetic:
+better than 0.443, but we cannot prove it. Second, our traffic is synthetic:
 background and beacon are not representative, and a real network will contain
 protocols and services that we never generated. This is the reason to keep the
 gate and the type separate. A new attack family breaks the type but not the

@@ -35,6 +35,7 @@ step "5/8 learning-rate sweep and extra ablations"
 
 step "6/8 robustness: cascade, shift benchmark, robust models"
 "$PY" src/cascade.py
+"$PY" src/cascade_grouped.py
 "$PY" src/shift_benchmark.py
 "$PY" src/train_robust.py
 

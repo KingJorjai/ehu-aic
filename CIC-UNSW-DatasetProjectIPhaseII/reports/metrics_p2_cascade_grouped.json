@@ -1,0 +1,36 @@
+{
+  "protocol": "grouped 5-fold (StratifiedGroupKFold on the row hash)",
+  "n_folds": 5,
+  "seconds": 131.3,
+  "variants": {
+    "mlp_all": {
+      "f1_macro": 0.443,
+      "accuracy": 0.443,
+      "false_negatives": 58,
+      "false_positives": 4906
+    },
+    "mlp_attacks": {
+      "f1_macro": 0.403,
+      "accuracy": 0.347,
+      "false_negatives": 1827,
+      "false_positives": 4923
+    },
+    "tree_attacks": {
+      "f1_macro": 0.416,
+      "accuracy": 0.496,
+      "false_negatives": 3623,
+      "false_positives": 366
+    },
+    "ae_attacks": {
+      "f1_macro": 0.371,
+      "accuracy": 0.27,
+      "false_negatives": 1166,
+      "false_positives": 5226
+    }
+  },
+  "gate_f1": {
+    "mlp": 0.635,
+    "tree": 0.742,
+    "ae": 0.634
+  }
+}

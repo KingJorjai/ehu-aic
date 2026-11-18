@@ -28,7 +28,7 @@ def main():
     bs = load("metrics_p2_binary_screen.json")
     ms = load("metrics_p2_multi_screen.json")
     bh = load("metrics_p2_binary_holdout.json")
-    ca = load("metrics_p2_cascade.json")
+    ca = load("metrics_p2_cascade_grouped.json")["variants"]
     rb = load("metrics_p2_robust_final.json")
     r2 = load("metrics_p2_robust.json")
     ae = load("metrics_p2_ae.json")
@@ -46,9 +46,9 @@ def main():
         ("dedup MLP", f"{bh['mlp']['f1_macro']:.3f}"),
         ("dedup tree", f"{bh['tree']['f1_macro']:.3f}"),
         ("dedup RF", f"{bh['rf']['f1_macro']:.3f}"),
-        ("cascade", f"{ca['B_mlp_to_attacks']['f1_multi_all']:.3f}"),
-        ("cascade FN", str(ca['B_mlp_to_attacks']['false_negatives'])),
-        ("cascade FP", str(ca['B_mlp_to_attacks']['false_positives'])),
+        ("cascade", f"{ca['mlp_attacks']['f1_macro']:.3f}"),
+        ("cascade FN", str(ca['mlp_attacks']['false_negatives'])),
+        ("cascade FP", str(ca['mlp_attacks']['false_positives'])),
         ("shift baseline", f"{rb['shift']['baseline_mlp'][0]:.3f}"),
         ("shift robust", f"{rb['shift']['robust_mlp'][0]:.3f}"),
         ("stress", f"{rb['stress']['baseline_mlp'][0]:.3f}"),
