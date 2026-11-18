@@ -370,8 +370,9 @@ tree gate with the same second stage 0.416, an all-classes second stage 0.443
 (the same as the single tree), and an autoencoder gate 0.371. The gate and stage 2 fail on
 the same flows, so splitting the problem does not buy anything. On a random
 70/15/15 split the same cascade reaches 0.838, but that split lets
-near-duplicate flows appear on both sides: on deduplicated data the same
-random split gives 0.607. We keep the single tree as the multi-class model and
+near-duplicate flows appear on both sides: removing exact duplicates barely
+changes it (0.822), and the score only falls when whole signatures are kept
+out of training (0.403 under grouped folds). We keep the single tree as the multi-class model and
 report the cascade as a negative result. Figure~\ref{fig:cascade} compares the
 variants under grouped folds.
 
