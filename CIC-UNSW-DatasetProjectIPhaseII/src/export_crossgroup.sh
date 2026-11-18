@@ -42,7 +42,7 @@ labelled with our session-3 flow extractor.
 | `pcaps/httpflood_b1_s1.pcap` | 1,236 | 599 httpflood + 637 benign (48.5 % attack) |
 | `pcaps/clean_s1.pcap` | 73 | background only (negative control) |
 | `labels/*.pcap.labels.csv` | -- | ground-truth windows: `rule,src,start,end` |
-| `reference/*.flows_features.csv` | -- | our per-flow extraction with the `label` column |
+| `reference/*.flows_features.csv` | -- | our per-flow extraction (the `label` column lists the class; `clean_s1` has none because every flow is benign) |
 | `manifest.csv` | -- | generator parameters (the captures are deterministic) |
 
 `httpflood_b1_s1.pcap` is the main file: it is balanced, so you can measure
