@@ -65,9 +65,9 @@
     "strict": {
       "flows_ours": 3397,
       "matched": 3397,
-      "agreement": 0.9644,
+      "agreement": 0.9853,
       "recall": {
-        "beacon": 0.318,
+        "beacon": 0.722,
         "benign": 1.0,
         "portscan": 1.0,
         "sweep": 1.0,
@@ -75,8 +75,8 @@
       },
       "confusion": {
         "beacon": {
-          "beacon": 56,
-          "benign": 120,
+          "beacon": 127,
+          "benign": 49,
           "portscan": 0,
           "sweep": 0,
           "synflood": 0

@@ -60,6 +60,8 @@ def eval_cv(pipe, X, y, cv, seed, groups=None):
 
 
 def save_cm(cm, labels, path, title):
+    if list(labels) == [0, 1]:
+        labels = ["benign", "attack"]
     cm = np.asarray(cm, dtype=float)
     row = cm.sum(axis=1, keepdims=True)
     pct = np.divide(cm, row, out=np.zeros_like(cm), where=row > 0) * 100
@@ -114,7 +116,9 @@ def main():
         save_cm(cm, names, FIGS / f"cm_p2_{args.task}_tree_depth_{depth}.png", f"Tree d={depth}")
         print(f"tree d={depth}: acc={m['accuracy']:.4f} f1={m['f1_macro']:.4f}")
 
-    best_depth = max((5, 10, 12, 20), key=lambda d: allm[f"tree_depth_{d}"]["f1_macro"])
+    # fixed configuration: depth 20 is the one used by the cascade, the robust
+    # model and every ablation script, and depths 10-20 differ by <0.001.
+    best_depth = 20
     tree_final = model_pipeline(DecisionTreeClassifier(max_depth=best_depth, random_state=args.seed, class_weight="balanced"), cols)
     tree_final.fit(X, y)
     joblib.dump(tree_final, MODELS / f"p2_{args.task}_tree.pkl")
@@ -138,7 +142,10 @@ def main():
         allm[f"mlp_{tag}"] = m
         save_cm(cm, names, FIGS / f"cm_p2_{args.task}_mlp_{tag}.png", f"MLP {hidden}")
         print(f"mlp {hidden}: acc={m['accuracy']:.4f} f1={m['f1_macro']:.4f}")
-    best_hidden = max(((100,), (100, 50)), key=lambda h: allm[f"mlp_{'x'.join(str(x) for x in h)}"]["f1_macro"])
+    # fixed configuration: one hidden layer, the one used everywhere else in
+    # the pipeline (cascade, robust model, ablations); the two-layer variant is
+    # reported in the tuning table as the first improvement to try.
+    best_hidden = (100,)
     mlp_final = model_pipeline(MLPClassifier(hidden_layer_sizes=best_hidden, max_iter=args.max_iter, random_state=args.seed), cols)
     mlp_final.fit(X, y)
     joblib.dump(mlp_final, MODELS / f"p2_{args.task}_mlp.pkl")

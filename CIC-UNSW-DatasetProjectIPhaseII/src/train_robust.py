@@ -19,7 +19,7 @@ MODELS = os.path.join(BASE, "models")
 TMP = "/tmp/opencode/robust"
 os.makedirs(TMP, exist_ok=True)
 sys.path.insert(0, HERE)
-from toolchain import ensure_nids, GEN  # noqa: E402
+from toolchain import ensure_session5, extract, GEN  # noqa: E402
 from preprocess2 import load_phase2, prepare_features, model_pipeline
 
 PATTERNS = ["synflood", "udpflood", "icmpflood", "dns", "reflection", "beacon", "httpflood"]
@@ -37,7 +37,7 @@ NIDS = None
 def ensure_tool():
     """Build the flow extractor in a scratch copy (see toolchain.py)."""
     global NIDS
-    NIDS = ensure_nids()
+    NIDS = ensure_session5()
 
 
 
@@ -61,8 +61,7 @@ def gen_extra():
                              "--rate", str(c["rate"]), "--bots", str(c["bots"])]
                 subprocess.run(args, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 lab = pcap + ".labels.csv"
-                subprocess.run([NIDS, "--pcap", pcap, "--output", os.path.join(TMP, name),
-                                "--labels", lab], check=True,
+                subprocess.run(extract(NIDS, pcap, lab, os.path.join(TMP, name)), check=True,
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 files.append(os.path.join(TMP, name + ".flows_features.csv"))
     return files
@@ -168,6 +167,59 @@ def main():
         res["multi_f1"] = float(f1_score(Ym, Pm, average="macro", zero_division=0, labels=labels))
         out["benchmark"][kind] = res
         print(kind, res)
+
+    # ---- final comparison: baseline vs robust on the three sets ----
+    def load_frames(kind):
+        frames = []
+        for f in sorted(glob.glob(f"/tmp/opencode/shift/{kind}_*.flows_features.csv")):
+            d = pd.read_csv(f)
+            if "label" not in d.columns:
+                d["label"] = "benign"
+            frames.append(d.assign(label=d["label"].fillna("benign")))
+        return frames
+
+    def binary_metrics(model, frames, extra):
+        Y, S = [], []
+        for d in frames:
+            X, y = build_features(d, "label", extra=extra)
+            Y.append((y != "benign").astype(int).to_numpy())
+            S.append(model.predict_proba(X)[:, 1])
+        Y = np.concatenate(Y); S = np.concatenate(S); P = (S >= 0.5).astype(int)
+        return [float(f1_score(Y, P, average="macro", zero_division=0)),
+                float(((P == 1) & (Y == 0)).sum() / max((Y == 0).sum(), 1)),
+                float(((P == 0) & (Y == 1)).sum() / max((Y == 1).sum(), 1))]
+
+    def multi_metrics(model, frames, extra):
+        Y, P = [], []
+        for d in frames:
+            X, y = build_features(d, "label", extra=extra)
+            Y.append(y.to_numpy()); P.append(model.predict(X))
+        Y = np.concatenate(Y); P = np.concatenate(P)
+        return float(f1_score(Y, P, average="macro", zero_division=0))
+
+    # baseline models: same split, no extra rows, no iat_cv
+    Xb, yb = build_features(base_train, "label", extra=False)
+    mlp_base = model_pipeline(MLPClassifier(hidden_layer_sizes=(100,), max_iter=300, random_state=0),
+                              list(Xb.columns))
+    mlp_base.fit(Xb, (yb != "benign").astype(int))
+    tree_base = model_pipeline(DecisionTreeClassifier(max_depth=20, class_weight="balanced", random_state=0),
+                               list(Xb.columns))
+    tree_base.fit(Xb, yb)
+
+    sets = {"indist": [df.iloc[te].reset_index(drop=True)],
+            "shift": load_frames("shift"), "stress": load_frames("stress")}
+    final = {}
+    for name, frames in sets.items():
+        final[name] = {
+            "baseline_mlp": binary_metrics(mlp_base, frames, False),
+            "robust_mlp": binary_metrics(mlp, frames, True),
+            "baseline_tree_multi_f1": multi_metrics(tree_base, frames, False),
+            "robust_tree_multi_f1": multi_metrics(tree, frames, True),
+        }
+        print(name, {k: (round(v, 3) if isinstance(v, float) else [round(x, 3) for x in v])
+                     for k, v in final[name].items()})
+    with open(os.path.join(REPORTS, "metrics_p2_robust_final.json"), "w") as f:
+        json.dump(final, f, indent=2)
 
     path = os.path.join(REPORTS, "metrics_p2_robust.json")
     with open(path, "w") as f:

@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BASE = os.path.dirname(HERE)
 REPORTS = os.path.join(BASE, "reports")
 sys.path.insert(0, HERE)
-from toolchain import ensure_nids, GEN, workdir  # noqa: E402
+from toolchain import ensure_session5, extract, GEN, workdir  # noqa: E402
 from preprocess2 import prepare_features  # noqa: E402
 from sklearn.metrics import f1_score, accuracy_score  # noqa: E402
 
@@ -38,8 +38,7 @@ def run_case(name, args, nids, model):
     out = os.path.join(tmp, name)
     subprocess.run([GEN, "--out", pcap] + args, check=True,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    subprocess.run([nids, "--pcap", pcap, "--labels", pcap + ".labels.csv",
-                    "--output", out], check=True,
+    subprocess.run(extract(nids, pcap, pcap + ".labels.csv", out), check=True,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     df = pd.read_csv(out + ".flows_features.csv")
     if "label" not in df.columns:
@@ -62,7 +61,7 @@ def run_case(name, args, nids, model):
 
 
 def main():
-    nids = ensure_nids()
+    nids = ensure_session5()
     model = joblib.load(os.path.join(BASE, "models", "p2_binary_mlp.pkl"))
     results = {name: run_case(name, args, nids, model) for name, args in CASES}
     payload = {"kind": "proxy",

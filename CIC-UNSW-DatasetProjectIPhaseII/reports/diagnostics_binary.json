@@ -72,8 +72,8 @@
     }
   ],
   "timing_mlp": {
-    "train_seconds": 1.65,
-    "predict_ms_per_1000": 6.19,
+    "train_seconds": 3.43,
+    "predict_ms_per_1000": 8.81,
     "model_size_mb": 0.05
   }
 }

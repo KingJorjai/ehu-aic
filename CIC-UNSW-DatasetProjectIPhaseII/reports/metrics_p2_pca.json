@@ -14,28 +14,28 @@
   ],
   "ablation": {
     "no_pca": {
-      "f1_macro_global": 0.29406708971651696,
-      "accuracy_global": 0.15722761596548004
+      "f1_macro_global": 0.3268251449262871,
+      "accuracy_global": 0.25215749730312836
     },
     "pca_2": {
-      "f1_macro_global": 0.30130452758907944,
-      "accuracy_global": 0.1552858683926645
+      "f1_macro_global": 0.33900497615174313,
+      "accuracy_global": 0.24514563106796117
     },
     "pca_5": {
-      "f1_macro_global": 0.19935547997790584,
-      "accuracy_global": 0.15609492988133764
+      "f1_macro_global": 0.24433651349540508,
+      "accuracy_global": 0.24681769147788565
     },
     "pca_8": {
-      "f1_macro_global": 0.2775892388036253,
-      "accuracy_global": 0.2543689320388349
+      "f1_macro_global": 0.22210532993463172,
+      "accuracy_global": 0.25210355987055016
     },
     "pca_0.95": {
-      "f1_macro_global": 0.2005546358361083,
-      "accuracy_global": 0.15658036677454154
+      "f1_macro_global": 0.24747025340418935,
+      "accuracy_global": 0.25156418554476806
     },
     "pca_0.99": {
-      "f1_macro_global": 0.2775892388036253,
-      "accuracy_global": 0.2543689320388349
+      "f1_macro_global": 0.22210532993463172,
+      "accuracy_global": 0.25210355987055016
     }
   }
 }

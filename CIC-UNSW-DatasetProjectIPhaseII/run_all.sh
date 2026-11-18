@@ -43,6 +43,8 @@ step "7/8 representativeness, labeller check, Phase I comparison"
 "$PY" src/labeller_check.py
 "$PY" src/ae_bottleneck.py
 "$PY" src/compare_phases.py
+"$PY" src/kfold_sweep.py
+"$PY" src/proxy_crossgroup.py
 
 if [ "$FULL" -eq 1 ]; then
   step "8/8 autoencoder, PCA, sequences, drift, figures"
@@ -58,6 +60,9 @@ if [ "$FULL" -eq 1 ]; then
 else
   step "8/8 skipped: deep-learning experiments (use --full)"
 fi
+
+step "tidy the figure folder"
+"$PY" src/tidy_figs.py
 
 step "compile report and slides"
 (cd reports && pdflatex -interaction=nonstopmode report_phase2.tex >/dev/null &&

@@ -22,7 +22,7 @@ TMP = "/tmp/opencode/drift"
 os.makedirs(TMP, exist_ok=True)
 os.makedirs(FIGS, exist_ok=True)
 
-from toolchain import ensure_nids, GEN  # noqa: E402
+from toolchain import ensure_session5, extract, GEN  # noqa: E402
 
 PATTERNS = ["synflood", "udpflood", "icmpflood", "dns", "reflection", "beacon", "httpflood"]
 
@@ -32,7 +32,7 @@ NIDS = None
 def ensure_tool():
     """Build the flow extractor in a scratch copy (see toolchain.py)."""
     global NIDS
-    NIDS = ensure_nids()
+    NIDS = ensure_session5()
 
 
 
@@ -40,8 +40,7 @@ def gen_and_extract(name, args):
     pcap = os.path.join(TMP, name + ".pcap")
     subprocess.run([GEN, "--out", pcap] + args, check=True,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    subprocess.run([NIDS, "--pcap", pcap, "--output", os.path.join(TMP, name),
-                    "--labels", pcap + ".labels.csv"], check=True,
+    subprocess.run(extract(NIDS, pcap, pcap + ".labels.csv", os.path.join(TMP, name)), check=True,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return os.path.join(TMP, name + ".flows_features.csv")
 

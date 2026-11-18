@@ -56,3 +56,12 @@ def ensure_nids():
 def ensure_session5():
     """Return the path of a fresh build of the session-5 detector/extractor."""
     return _ensure(SESSION5, "session5_build")
+
+
+def extract(nids, pcap, labels, out):
+    """Command line to extract and label flows with the session-5 tool."""
+    cmd = [nids, "--pcap", pcap, "--labels", labels, "--output", out]
+    conf = os.path.join(os.path.dirname(nids), "nids.conf")
+    if os.path.exists(conf):
+        cmd[1:1] = ["--strict-labels", "--conf", conf]
+    return cmd

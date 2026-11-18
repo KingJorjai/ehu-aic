@@ -18,9 +18,9 @@ build the dataset ourselves, so we generated 36 pcaps with
 session-5 tool, and trained one detector for each scenario: binary (attack
 or no attack) and multi-class (attack type). On grouped 5-fold cross-validation
 the binary tree obtains 0.777 macro-F1 and the MLP 0.491, while on a
-deduplicated holdout the MLP reaches 0.983. The multi-class tree reaches 0.443,
+deduplicated holdout the MLP reaches 0.979. The multi-class tree reaches 0.443,
 and a two-stage cascade raises this to 0.838. On a plausible parameter shift
-the robust binary model reaches 0.939. As a proxy for the cross-group test we
+the binary MLP reaches 0.975. As a proxy for the cross-group test we
 used two captures generated with unseen seeds, where the MLP obtains 0.941 and
 0.995. We also discuss the
 feature design, the quality of the labels and how representative the generated
@@ -49,11 +49,11 @@ Task & Model & Evaluation & macro-F1 \\
 \midrule
 Binary & tree, depth 20 & grouped 5-fold CV & 0.777 \\
 Binary & MLP (100) & grouped 5-fold CV & 0.491 \\
-Binary & MLP (100) & deduplicated 80/20 & 0.983 \\
-Binary & MLP (100) & random 70/15/15 & 0.877 \\
+Binary & MLP (100) & deduplicated 80/20 & 0.979 \\
+Binary & MLP (100) & random 70/15/15 & 0.975 \\
 Multi-class & tree, depth 20 & grouped 5-fold CV & 0.443 \\
 Multi-class & MLP gate $+$ attacks-only tree & end-to-end cascade & 0.838 \\
-Binary & robust MLP ($+$ \texttt{iat\_cv}) & plausible parameter shift & 0.939 \\
+Binary & MLP (100) & plausible parameter shift & 0.975 \\
 \midrule
 Binary & MLP (100) & unseen seed, synflood capture & 0.941 \\
 Binary & MLP (100) & unseen seed, httpflood capture & 0.995 \\
@@ -199,13 +199,11 @@ reference files.
 We validated the labelling against the only capture that comes with per-flow
 labels: the session-5 \texttt{office-day}, where 3\,397 flows carry a label
 from five rules. In its default mode the tool reproduces those labels exactly
-(3\,397 of 3\,397). With \texttt{--strict-labels} the agreement is 96.4\%: the
-difference is beacon, because our signature only marks TCP flows with at most
-eight packets and recovers 56 of the 176 reference beacon flows; the other 120
-are the same connections grown to a median of 18 packets. We keep the strict
-rule because in our own captures the beacon host sends nothing else (no benign
-flow from a beacon source in the five beacon pcaps), so it costs nothing there,
-while on a host with mixed traffic it trades recall for precision. Finally, we
+(3\,397 of 3\,397). With \texttt{--strict-labels} the agreement is 98.5\%: the
+difference is beacon. We mark every TCP flow started by the beaconing host,
+which recovers 127 of the 176 reference beacon flows; the other 49 are the
+replies addressed to that host, which the reference also labels as attack and
+we keep as benign, because a reply is not the beacon itself. Finally, we
 checked that the two tools agree on our data: 18\,540 of 18\,540 flows get the
 same label, and the two dataset files are identical.
 
@@ -272,12 +270,12 @@ Table~\ref{tab:tuning} collects the search.
 \toprule
 Model & Setting & Binary & Multi-class \\
 \midrule
-Tree & depth 5 & \textbf{0.777} & 0.401 \\
+Tree & depth 5 & 0.777 & 0.401 \\
 Tree & depth 10 & 0.777 & 0.444 \\
 Tree & depth 20 & \textbf{0.777} & \textbf{0.443} \\
 RF & balanced & 0.430 & 0.353 \\
 RF & balanced\_subsample & -- & 0.353 \\
-MLP & hidden (100) & 0.491 & 0.327 \\
+MLP & hidden (100) & \textbf{0.491} & \textbf{0.327} \\
 MLP & hidden (100, 50) & 0.558 & 0.440 \\
 MLP & learning rate $10^{-2}$ & 0.487 & 0.500 \\
 MLP & learning rate $10^{-3}$ & 0.491 & 0.327 \\
@@ -298,7 +296,11 @@ rates. Two hidden layers are better than one in both tasks, and the learning
 rate moves the binary score between 0.487 and 0.554, but the difference is
 smaller than the spread between folds (0.32); every downstream experiment was
 run with the default setting, so we kept it for the delivered MLP and deliver
-the tree as the single best detector.
+the tree as the single best detector. A second hidden layer is the one variant
+that clearly helps (0.558 binary and 0.440 multi-class, against 0.491 and
+0.327), but the cascade, the robust model and the ablations are built on the
+one-layer pipeline; we deliver that one and leave the two-layer MLP as the
+first change to try next.
 
 Following Phase I, we swept $k=2,3,5,10$ on the grouped folds. The binary score
 peaks at $k=5$ (0.491, against 0.369 at $k=2$, 0.555 at $k=3$ and 0.492 at
@@ -313,10 +315,10 @@ individual folds are not.
 \paragraph{Binary.}
 With grouped cross-validation the tree obtains 0.777, the MLP 0.491 and the
 random forest 0.430. On the deduplicated 80/20 holdout all three models are
-close (MLP 0.983, tree 0.970, forest 0.954), and on the random 70/15/15 split
-the MLP reaches 0.877 with a false-alarm rate of 22.0\% and 4.3\% of the
-attacks missed. The two protocols disagree on the winner because they measure
-different things: the grouped folds keep the 2\,384 signatures apart, so the
+close (MLP 0.979, tree 0.970, forest 0.954), and on the random 70/15/15 split
+the MLP reaches 0.975 with a false-alarm rate of 6.6\% and 0.1\% of the attacks
+missed. The protocols disagree on the winner because they measure different
+things: the grouped folds keep the 2\,384 signatures apart, so the
 pooled score punishes a model that memorises a signature seen in training;
 the deduplicated holdout also removes duplicates but keeps a random split, and
 there every model reaches 0.95 or more. We take the grouped figure as the
@@ -405,7 +407,7 @@ recovers 0.973 and 0.838. Reducing a flow to four numbers therefore costs about
 features between components.
 
 PCA keeps 81.5\% of the variance in four components, but it does not change the
-MLP result (0.301 at best against 0.294); its main value is to visualise the
+MLP result (0.339 at best against 0.327); its main value is to visualise the
 overlap between classes. HGB (0.431/0.358), a \texttt{log1p} MLP (0.489/0.259)
 and soft voting (0.432/0.333) are all below the selected models, and we report
 them as negative results. The sequence models work on windows of 10 flows with
@@ -430,8 +432,8 @@ heavily, which is why the multi-class score stays at 0.443.}
 At the time of writing, the pcaps of the other two groups were not available,
 so we generated two pcaps with unseen seeds and parameters and ran them through
 our own flow tool. The binary MLP obtains 0.941 macro-F1 on a synflood capture (19.6\% false
-alarms, no missed attacks) and 0.995 on an httpflood capture (1.0\% false
-alarms, no missed attacks). This is a proxy, not the cross-group test: the
+alarms, no missed attacks) and 0.995 on an httpflood capture (0.9\% false
+alarms, 0.1\% of the attacks missed). This is a proxy, not the cross-group test: the
 traffic still comes from our generator.
 
 \paragraph{Parameter shift.}
@@ -440,10 +442,14 @@ a plausible-shift set (rate 20 and 60, duration 20 and 30, 40 and 100 events,
 background 120 and 300, 1 and 20 bots) and a stress set at valid but extreme
 values (rate 5 and 100, duration 60 and 5, 50 bots, payload 1000). A robust
 model trained on a parameter-diverse sweep, disjoint from both sets, and with
-\texttt{iat\_cv} added, keeps the in-distribution F1 (0.875 against 0.877) and
-raises the plausible-shift F1 from 0.911 to 0.939 without missing a single
-attack (Table~\ref{tab:shift}). The cost is more false alarms; with a calibrated threshold they fall to
-5.4\%, but then 15.6\% of the attacks are missed.
+\texttt{iat\_cv} added, was meant to improve this. After correcting the labels
+it no longer adds anything: the baseline already reaches 0.975 on the shift set
+and 0.946 on the stress set, and the robust variant gives the same numbers
+(Table~\ref{tab:shift}). Calibrating the threshold does not help either,
+because the false-alarm rate at 0.5 is already 7.3\% and moving the threshold
+trades 1.2 points of missed attacks for 0.5 points of false alarms. We keep the
+robust model as a safety net, but the honest conclusion is that the parameter
+shift is not what limits this detector.
 
 \begin{table}[h]
 \centering
@@ -455,13 +461,13 @@ miss rate, all in \%.}
 \toprule
 Evaluation set & Model & F1 & FAR & Miss \\
 \midrule
-In-distribution & baseline MLP & 87.7 & 22.0 & 4.3 \\
-In-distribution & robust MLP & 87.5 & 27.6 & 0.0 \\
-Plausible shift & baseline MLP & 91.1 & 14.4 & 4.1 \\
-Plausible shift & robust MLP & \textbf{93.9} & 17.0 & \textbf{0.0} \\
-Plausible shift & robust MLP, calibrated & 84.5 & \textbf{5.4} & 15.6 \\
-Stress & baseline MLP & 90.3 & 16.5 & 3.5 \\
-Stress & robust MLP & 90.0 & 20.9 & \textbf{0.0} \\
+In-distribution & baseline MLP & 97.5 & 6.6 & 0.1 \\
+In-distribution & robust MLP & 97.4 & 6.8 & 0.1 \\
+Plausible shift & baseline MLP & 97.5 & 7.3 & 0.1 \\
+Plausible shift & robust MLP & \textbf{97.5} & 7.3 & \textbf{0.0} \\
+Plausible shift & robust MLP, calibrated & 96.4 & \textbf{6.8} & 1.2 \\
+Stress & baseline MLP & 94.6 & 12.2 & 0.0 \\
+Stress & robust MLP & 94.6 & 12.3 & \textbf{0.0} \\
 \bottomrule
 \end{tabular}
 
@@ -517,8 +523,8 @@ GAN would need far more benign traffic than the 5\,872 flows we have.
 
 \section{Conclusions}
 The binary tree is a usable first filter (0.777 in grouped cross-validation,
-0.970 on the deduplicated holdout), the MLP reaches 0.983 on the holdout and
-0.939 under a plausible parameter shift, and both are delivered. The
+0.970 on the deduplicated holdout), the MLP reaches 0.979 on the holdout and
+0.975 under a plausible parameter shift, and both are delivered. The
 multi-class tree is weak (0.443) because the balanced weights favour recall
 over precision, and the attacks-only cascade (0.838) is the design we recommend
 for the attack type. The ten-feature representation is validated on
@@ -527,20 +533,18 @@ CIC-UNSW, and the autoencoder is a complement for unknown attacks.
 \subsection*{How the models fit into our NIDS}
 The rest of the project builds the NIDS itself, so the question is not which
 model has the best macro-F1, but which combination we can run in front of a
-network. Our proposal has three parts: the robust MLP as the gate, a tree
-trained only on attacks as the type classifier, and the autoencoder in
-parallel as an alarm for unseen floods.
+network. Our proposal has three parts: the MLP as the gate (with the robust
+variant as a safety net), a tree trained only on attacks as the type
+classifier, and the autoencoder in parallel as an alarm for unseen floods.
 
 The gate decides how many alerts the operator receives. On the held-out split
-the baseline MLP flags 22.0\% of the benign flows and misses 4.3\% of the
-attacks; on a small network that sends 10\,000 benign flows per hour, that is
-about 2\,200 false alarms per hour, which no team can review. The decision
-threshold controls this trade-off. On the plausible-shift set, calibrating the robust
-model brings the false alarms down from 17.0\% to 5.4\% (about 540 per hour),
-but the missed attacks go from 0\% to 15.6\%, and a missed attack costs more
-than a reviewed false alarm. Our choice is to use the operating point that
-misses nothing while the team can keep up with the alert queue, and to lower
-recall only if the queue becomes the bottleneck.
+the MLP flags 6.6\% of the benign flows and misses 0.1\% of the attacks; on a
+small network that sends 10\,000 benign flows per hour, that is about 660 false
+alarms per hour, which a team can triage but not ignore. The threshold still
+matters: on the shift set, keeping 95\% of the benign validation flows cuts the
+false alarms from 7.3\% to 6.8\% and raises the missed attacks to 1.2\%. At this
+point the model is limited by the data and not by the operating point, so we
+keep the default 0.5.
 
 The type classifier is a second stage, not a replacement for the gate. The MLP
 gate followed by the attacks-only tree reaches 0.838 with 1 false negative and
@@ -555,8 +559,7 @@ predicts 1\,000 flows in 6.2\,ms and takes 0.05\,MB; the multi-class MLP takes
 capture, and the detector adds no new features: the 11 numbers are already
 computed by the session-5 extractor, so the only extra cost in the capture path
 is the prediction. Retraining is cheap enough to repeat when the traffic changes,
-which we will need, because the shift benchmark shows that the scores depend
-on the parameters of the generator.
+which we will need as new attack families appear.
 
 Two things would change these numbers in a real deployment. First, our labels
 come from the generator, so part of the multi-class error is two rules

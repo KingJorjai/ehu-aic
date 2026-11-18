@@ -102,7 +102,7 @@
   \end{columns}
   \vfill
   \begin{itemize}
-    \item Tree wins binary (\textbf{0.777}); tree wins multi-class (\textbf{0.443}); MLP 0.983 on the dedup holdout.
+    \item Tree wins binary (\textbf{0.777}); tree wins multi-class (\textbf{0.443}); MLP 0.979 on the dedup holdout.
     \item Learning rate: $10^{-2}$ gives $+0.015$ in binary, inside the fold variation; default kept.
   \end{itemize}
 \end{frame}
@@ -150,7 +150,7 @@
         \item Trained on benign only; threshold on benign validation.
         \item AUC \textbf{0.934}, 1.3\% false alarms; finds the volumetric floods.
         \item Misses httpflood, dnsrandsub and beacon: a complement, not a replacement.
-        \item Its 4D bottleneck compresses without loss: 0.881 vs 0.872 binary F1.
+        \item Its 4D bottleneck compresses with a 0.01 loss: 0.968 vs 0.975 binary F1.
       \end{itemize}
     \end{column}
   \end{columns}
@@ -166,8 +166,8 @@
       \begin{itemize}
         \item Other groups = same generator, different parameters.
         \item Robust model: diverse sweep + \texttt{iat\_cv}.
-        \item Same in-distribution F1, \textbf{0.939} on plausible shift, 0 missed attacks.
-        \item Cost: higher FAR; calibration cuts it to 5.4\%.
+        \item After the label fix the baseline already reaches \textbf{0.975} on plausible shift, 0 missed attacks.
+        \item The robust variant adds nothing; calibration trades 1.2 pts of misses for 0.5 of FAR.
       \end{itemize}
     \end{column}
   \end{columns}
@@ -187,14 +187,14 @@
 \begin{frame}{Conclusions: what we would deploy}
   \centering
   \begin{tikzpicture}[node distance=8mm]
-    \node[big] (a) {\textbf{0.939}\\shift F1\\\scriptsize robust MLP};
+    \node[big] (a) {\textbf{0.975}\\shift F1\\\scriptsize binary MLP};
     \node[big, right=of a] (b) {\textbf{0.0}\%\\missed attacks\\\scriptsize robust MLP};
     \node[big, right=of b] (c) {\textbf{6.2}\,ms\\per 1{,}000 flows\\\scriptsize 0.05\,MB};
   \end{tikzpicture}
   \vfill
   \begin{itemize}
     \item Gate: robust MLP. Type: attacks-only tree (0.838). Autoencoder in parallel for unseen floods.
-    \item 22\% false alarms $=$ 2{,}200 per hour on 10k benign flows; calibration trades them for misses.
+    \item 6.6\% false alarms $=$ 660 per hour on 10k benign flows; the threshold is not the bottleneck.
     \item Removing IPs is the price of generalising. Real pcaps are still pending; the protocol is ready.
   \end{itemize}
 \end{frame}
@@ -250,7 +250,7 @@
     \midrule
     benign & 824 & 100\% & 100\% \\
     synflood & 1\,186 & 100\% & 99.9\% \\
-    beacon & 176 & 100\% & 32\% \\
+    beacon & 176 & 100\% & 72\% \\
     portscan & 1\,139 & 100\% & 100\% \\
     sweep & 72 & 100\% & 100\% \\
     \bottomrule
@@ -259,7 +259,7 @@
   \vfill
   \begin{itemize}
     \item On our 18\,540 flows both modes give the same label as session 3 (100\%).
-    \item Beacon misses are long flows (median 18 packets): our rule keeps only $\leq 8$.
+    \item The 49 beacon misses are the replies to the beacon host, which we keep as benign.
   \end{itemize}
 \end{frame}
 

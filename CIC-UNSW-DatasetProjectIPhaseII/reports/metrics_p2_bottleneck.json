@@ -6,8 +6,8 @@
   "epochs": 150,
   "lr": 0.001,
   "ae_train_seconds": {
-    "AE under 4": 15.2,
-    "AE over 64": 35.0
+    "AE under 4": 20.3,
+    "AE over 64": 50.6
   },
   "variants": {
     "raw (11)": {

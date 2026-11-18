@@ -1,18 +1,18 @@
 {
   "binary": {
     "hgb": 0.4310445631264294,
-    "hgb_seconds": 7.3,
+    "hgb_seconds": 6.4,
     "log1p_mlp": 0.4885573771995456,
-    "log1p_seconds": 7.9,
+    "log1p_seconds": 6.8,
     "soft_voting": 0.4319117205930138,
-    "voting_seconds": 11.8
+    "voting_seconds": 9.9
   },
   "multi": {
     "hgb": 0.35757080129716085,
-    "hgb_seconds": 20.2,
+    "hgb_seconds": 14.1,
     "log1p_mlp": 0.25857521043338594,
-    "log1p_seconds": 25.3,
+    "log1p_seconds": 12.9,
     "soft_voting": 0.3330983135866877,
-    "voting_seconds": 37.2
+    "voting_seconds": 34.8
   }
 }
