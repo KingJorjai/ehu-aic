@@ -42,7 +42,7 @@ cd reports && pdflatex slides.tex && pdflatex slides.tex   # slides
 
 Phase II builds the dataset instead of using a public one: we generate 36 pcaps
 with the lab generator, extract and label flows with the **session-5 tool**
-(`--labels --strict-labels --t-start`), and train a binary and a multi-class
+(`--labels --t-start`), and train a binary and a multi-class
 detector. Main results: binary tree 0.777 macro-F1 in grouped 5-fold CV
 (MLP 0.491; 0.983 on a deduplicated holdout and 0.975 on a random 70/15/15
 split), multi-class tree 0.443, MLP-gate cascade 0.838, binary MLP 0.975 under

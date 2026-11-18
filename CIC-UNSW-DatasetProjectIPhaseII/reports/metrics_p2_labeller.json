@@ -1,126 +1,40 @@
 {
   "reference": "../../bocata-de-jamon/session_5/reference/office-day.features.csv",
-  "flows_reference": 3397,
-  "modes": {
-    "default": {
-      "flows_ours": 3397,
-      "matched": 3397,
-      "agreement": 1.0,
-      "recall": {
-        "beacon": 1.0,
-        "benign": 1.0,
-        "portscan": 1.0,
-        "sweep": 1.0,
-        "synflood": 1.0
-      },
-      "confusion": {
-        "beacon": {
-          "beacon": 176,
-          "benign": 0,
-          "portscan": 0,
-          "sweep": 0,
-          "synflood": 0
-        },
-        "benign": {
-          "beacon": 0,
-          "benign": 824,
-          "portscan": 0,
-          "sweep": 0,
-          "synflood": 0
-        },
-        "portscan": {
-          "beacon": 0,
-          "benign": 0,
-          "portscan": 1139,
-          "sweep": 0,
-          "synflood": 0
-        },
-        "sweep": {
-          "beacon": 0,
-          "benign": 0,
-          "portscan": 0,
-          "sweep": 72,
-          "synflood": 0
-        },
-        "synflood": {
-          "beacon": 0,
-          "benign": 0,
-          "portscan": 0,
-          "sweep": 0,
-          "synflood": 1186
-        }
-      },
-      "feature_max_abs_diff": {
-        "pkts": 0.0,
-        "bytes": 0.0,
-        "bytes_per_s": 0.0,
-        "pkts_per_s": 0.0,
-        "fwd_byte_share": 0.0,
-        "mean_pkt_size": 0.0,
-        "mean_iat": 0.0,
-        "std_iat": 0.0,
-        "syn_only_frac": 0.0
-      }
+  "flows": {
+    "reference": 3397,
+    "matched": 3397,
+    "agreement": 0.9997,
+    "recall": {
+      "beacon": 1.0,
+      "benign": 1.0,
+      "portscan": 1.0,
+      "sweep": 1.0,
+      "synflood": 0.999
     },
-    "strict": {
-      "flows_ours": 3397,
-      "matched": 3397,
-      "agreement": 0.9853,
-      "recall": {
-        "beacon": 0.722,
-        "benign": 1.0,
-        "portscan": 1.0,
-        "sweep": 1.0,
-        "synflood": 0.999
-      },
-      "confusion": {
-        "beacon": {
-          "beacon": 127,
-          "benign": 49,
-          "portscan": 0,
-          "sweep": 0,
-          "synflood": 0
-        },
-        "benign": {
-          "beacon": 0,
-          "benign": 824,
-          "portscan": 0,
-          "sweep": 0,
-          "synflood": 0
-        },
-        "portscan": {
-          "beacon": 0,
-          "benign": 0,
-          "portscan": 1139,
-          "sweep": 0,
-          "synflood": 0
-        },
-        "sweep": {
-          "beacon": 0,
-          "benign": 0,
-          "portscan": 0,
-          "sweep": 72,
-          "synflood": 0
-        },
-        "synflood": {
-          "beacon": 0,
-          "benign": 1,
-          "portscan": 0,
-          "sweep": 0,
-          "synflood": 1185
-        }
-      },
-      "feature_max_abs_diff": {
-        "pkts": 0.0,
-        "bytes": 0.0,
-        "bytes_per_s": 0.0,
-        "pkts_per_s": 0.0,
-        "fwd_byte_share": 0.0,
-        "mean_pkt_size": 0.0,
-        "mean_iat": 0.0,
-        "std_iat": 0.0,
-        "syn_only_frac": 0.0
+    "feature_max_abs_diff": {
+      "pkts": 0.0,
+      "bytes": 0.0,
+      "bytes_per_s": 0.0,
+      "pkts_per_s": 0.0,
+      "fwd_byte_share": 0.0,
+      "mean_pkt_size": 0.0,
+      "mean_iat": 0.0,
+      "std_iat": 0.0,
+      "syn_only_frac": 0.0
+    },
+    "differences": [
+      {
+        "rule_ref": "synflood",
+        "rule_our": "benign",
+        "src": "10.1.0.28",
+        "dst": "10.1.0.4",
+        "dst_port": 993
       }
-    }
+    ]
+  },
+  "windows": {
+    "reference": 1811,
+    "matched": 1811,
+    "agreement": 1.0
   }
 }

@@ -63,5 +63,5 @@ def extract(nids, pcap, labels, out):
     cmd = [nids, "--pcap", pcap, "--labels", labels, "--output", out]
     conf = os.path.join(os.path.dirname(nids), "nids.conf")
     if os.path.exists(conf):
-        cmd[1:1] = ["--strict-labels", "--conf", conf]
+        cmd[1:1] = ["--conf", conf]
     return cmd

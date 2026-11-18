@@ -244,22 +244,22 @@
 \begin{frame}{Backup: labeller validation}
   \centering
   \small
-  \begin{tabular}{lccc}
+  \begin{tabular}{lcc}
     \toprule
-    Reference rule & flows & default & \texttt{--strict-labels} \\
+    Reference rule & flows & recovered \\
     \midrule
-    benign & 824 & 100\% & 100\% \\
-    synflood & 1\,186 & 100\% & 99.9\% \\
-    beacon & 176 & 100\% & 72\% \\
-    portscan & 1\,139 & 100\% & 100\% \\
-    sweep & 72 & 100\% & 100\% \\
+    benign & 824 & 824 (100\%) \\
+    synflood & 1\,186 & 1\,185 (99.9\%) \\
+    beacon & 176 & 176 (100\%) \\
+    portscan & 1\,139 & 1\,139 (100\%) \\
+    sweep & 72 & 72 (100\%) \\
     \bottomrule
   \end{tabular}
 
   \vfill
   \begin{itemize}
-    \item On our 18\,540 flows both modes give the same label as session 3 (100\%).
-    \item The 49 beacon misses are the replies to the beacon host, which we keep as benign.
+    \item One labelling mode: 3\,396 of 3\,397 flows and 1\,811 of 1\,811 windows.
+    \item The only difference is one long connection (0.3\% SYN) that the reference calls synflood.
   \end{itemize}
 \end{frame}
 

@@ -22,7 +22,7 @@ def load(name):
 def main():
     tex_path = os.path.join(REP, "report_phase2.tex")
     slides_path = os.path.join(REP, "slides_phase2.tex")
-    tex = open(tex_path).read()
+    tex = open(tex_path).read().replace("\\,", "")
     slides = open(slides_path).read()
 
     bs = load("metrics_p2_binary_screen.json")
@@ -56,7 +56,9 @@ def main():
         ("calibrated FAR", f"{100 * r2['benchmark']['shift']['thr_0.921']['far']:.1f}"),
         ("AE AUC", f"{ae['over']['auc']:.3f}"),
         ("bottleneck 4D", f"{bn['variants']['AE under 4']['binary_f1']:.3f}"),
-        ("labeller strict", f"{100 * lab['modes']['strict']['agreement']:.1f}"),
+        ("labeller flows matched", str(lab['flows']['matched'])),
+        ("labeller flows total", str(lab['flows']['reference'])),
+        ("labeller windows", str(lab['windows']['reference'])),
         ("kfold k=5", f"{kf['binary']['sweep']['ks']['5']['pooled']:.3f}"),
         ("proxy synflood", f"{cg['p1_synflood_bots3']['f1_macro']:.3f}"),
         ("proxy httpflood", f"{cg['p2_httpflood_bots15']['f1_macro']:.3f}"),

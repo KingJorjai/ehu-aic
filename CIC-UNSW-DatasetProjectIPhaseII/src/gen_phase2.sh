@@ -38,7 +38,7 @@ run_one() {
   fi
   "$GEN" --out "$pcap" --seed "$seed" --background "$bg" --events "$events" $extra >/dev/null 2>&1
   # extract flows with labels
-  "$NIDS" --pcap "$pcap" --labels "$pcap.labels.csv" --strict-labels \
+  "$NIDS" --pcap "$pcap" --labels "$pcap.labels.csv" \
     --conf "$BUILD/nids.conf" --t-start --output "$DATA_DIR/$name" >/dev/null 2>&1
   echo "$name.pcap,$seed,${pattern:-clean},$bots,$rate,$dur,$start,$events" >> "$manifest"
 }
