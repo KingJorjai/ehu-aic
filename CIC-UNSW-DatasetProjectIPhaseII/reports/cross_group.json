@@ -1,20 +1,59 @@
 {
   "kind": "proxy",
   "note": "Held-out-seed captures from our own generator, not other groups' pcaps. Replace when the real captures arrive.",
-  "results": {
-    "g1_synflood_bots3": {
-      "n_flows": 1058,
-      "accuracy": 0.988,
-      "f1_macro": 0.944,
-      "FAR": 0.191,
+  "model": "models/p2_binary_mlp.pkl",
+  "cases": {
+    "p1_synflood_bots3": {
+      "args": [
+        "--pattern",
+        "synflood",
+        "--bots",
+        "3",
+        "--rate",
+        "25",
+        "--duration",
+        "20",
+        "--start",
+        "60",
+        "--events",
+        "40",
+        "--background",
+        "120",
+        "--seed",
+        "91"
+      ],
+      "n_flows": 546,
+      "attack_flows": 500,
+      "accuracy": 0.9835164835164835,
+      "f1_macro": 0.9413232712813593,
+      "FAR": 0.196,
       "miss_rate": 0.0
     },
-    "g2_httpflood_bots15": {
-      "n_flows": 2059,
-      "accuracy": 0.87,
-      "f1_macro": 0.867,
-      "FAR": 0.008,
-      "miss_rate": 0.259
+    "p2_httpflood_bots15": {
+      "args": [
+        "--pattern",
+        "httpflood",
+        "--bots",
+        "15",
+        "--rate",
+        "40",
+        "--duration",
+        "25",
+        "--start",
+        "55",
+        "--events",
+        "60",
+        "--background",
+        "150",
+        "--seed",
+        "92"
+      ],
+      "n_flows": 2048,
+      "attack_flows": 996,
+      "accuracy": 0.9951171875,
+      "f1_macro": 0.9951147229084192,
+      "FAR": 0.01,
+      "miss_rate": 0.0
     }
   }
 }

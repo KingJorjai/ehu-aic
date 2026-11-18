@@ -2,8 +2,8 @@
   "contradictory": {
     "unique_vectors": 2384,
     "largest_group": 4534,
-    "contradictory_groups": 1801,
-    "rows_in_conflict": 9286,
+    "contradictory_groups": 3,
+    "rows_in_conflict": 5690,
     "rows_in_duplicate_groups": 18142
   },
   "variance": {
@@ -20,42 +20,34 @@
     "bytes_per_s": 509510017.2698811
   },
   "train_vs_cv": {
-    "train_f1_macro": 0.787964981878354,
-    "cv_f1_macro_mean": 0.6625619449525669,
-    "cv_f1_macro_std": 0.1802746464579741,
-    "gap": 0.12540303692578703
+    "train_f1_macro": 0.8395947042896594,
+    "cv_f1_macro_mean": 0.7186801844978332,
+    "cv_f1_macro_std": 0.17288942029102175,
+    "gap": 0.12091451979182621
   },
   "permutation_importance": [
     {
       "feature": "bytes",
-      "importance": 0.25585984673675244
-    },
-    {
-      "feature": "mean_pkt_size",
-      "importance": 0.252120515402216
+      "importance": 0.31646928541461455
     },
     {
       "feature": "syn_only_frac",
-      "importance": 0.22914313639827624
+      "importance": 0.25505150377089436
+    },
+    {
+      "feature": "mean_pkt_size",
+      "importance": 0.2539482994720535
     },
     {
       "feature": "proto",
-      "importance": 0.20735973323625134
+      "importance": 0.22370083140584646
     },
     {
       "feature": "fwd_byte_share",
-      "importance": 0.004862593027076612
+      "importance": 0.008849545817933424
     },
     {
-      "feature": "mean_iat",
-      "importance": 0.0006622927294692938
-    },
-    {
-      "feature": "std_iat",
-      "importance": 4.162858149880932e-06
-    },
-    {
-      "feature": "duration",
+      "feature": "pkts",
       "importance": 0.0
     },
     {
@@ -63,17 +55,25 @@
       "importance": 0.0
     },
     {
-      "feature": "pkts",
-      "importance": -0.02917351032302882
+      "feature": "mean_iat",
+      "importance": 0.0
+    },
+    {
+      "feature": "std_iat",
+      "importance": 0.0
+    },
+    {
+      "feature": "duration",
+      "importance": -0.00021907409291850312
     },
     {
       "feature": "bytes_per_s",
-      "importance": -0.02925031878837834
+      "importance": -0.02844113310757048
     }
   ],
   "timing_mlp": {
-    "train_seconds": 6.58,
-    "predict_ms_per_1000": 16.3,
+    "train_seconds": 3.63,
+    "predict_ms_per_1000": 6.33,
     "model_size_mb": 0.08
   }
 }

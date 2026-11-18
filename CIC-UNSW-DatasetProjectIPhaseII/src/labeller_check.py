@@ -33,6 +33,7 @@ def ensure_tool():
 
 def main():
     ensure_tool()
+    os.makedirs(TMP, exist_ok=True)
     out = os.path.join(TMP, "office-day")
     subprocess.run([NIDS, "--pcap", PCAP, "--labels", LABELS, "--output", out],
                    cwd=TMP, check=True, stdout=subprocess.DEVNULL)

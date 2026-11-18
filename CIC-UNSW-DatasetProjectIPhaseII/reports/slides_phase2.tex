@@ -67,7 +67,7 @@
     \begin{column}{0.38\textwidth}
       \small
       \begin{itemize}
-        \item 36 pcaps, 18{,}540 flows but only 2{,}384 distinct signatures; benign 41\%.
+        \item 36 pcaps, 18{,}540 flows but only 2{,}384 distinct signatures; benign 32\%.
         \item Deterministic seeds; reference KS: synflood 0.07, background 0.56, beacon 0.72 (limitation).
         \item \alert{Macro-F1}, never accuracy alone.
       \end{itemize}
@@ -102,7 +102,7 @@
   \end{columns}
   \vfill
   \begin{itemize}
-    \item MLP wins binary (\textbf{0.571}); tree wins multi-class (\textbf{0.468}).
+    \item Tree wins binary (\textbf{0.777}); tree wins multi-class (\textbf{0.443}); MLP 0.983 on the dedup holdout.
     \item Learning rate: $10^{-2}$ gives $+0.015$ in binary, inside the fold variation; default kept.
   \end{itemize}
 \end{frame}
@@ -116,7 +116,7 @@
       \small
       \begin{itemize}
         \item 87\% of the rows repeat a signature: 16{,}156 duplicates.
-        \item 1{,}801 signatures carry more than one attack class (9{,}286 rows).
+        \item Only 3 signatures carry more than one attack class (5{,}690 rows).
         \item Balanced weights: beacon precision 0.02; synflooddist/udpflood recall 0.
       \end{itemize}
     \end{column}
@@ -131,7 +131,7 @@
     \begin{column}{0.34\textwidth}
       \small
       \begin{itemize}
-        \item Best: MLP gate + attacks-only tree (0.781, 24 FN).
+        \item Best: MLP gate + attacks-only tree (0.838, 1 FN).
         \item AE gate misses 34\% of attacks.
         \item Double check only helps with a benign-aware stage 2.
       \end{itemize}
@@ -148,7 +148,7 @@
       \small
       \begin{itemize}
         \item Trained on benign only; threshold on benign validation.
-        \item AUC \textbf{0.913}, 0.6\% false alarms; finds all volumetric floods.
+        \item AUC \textbf{0.934}, 1.3\% false alarms; finds the volumetric floods.
         \item Misses httpflood, dnsrandsub and beacon: a complement, not a replacement.
         \item Its 4D bottleneck compresses without loss: 0.881 vs 0.872 binary F1.
       \end{itemize}
@@ -189,11 +189,11 @@
   \begin{tikzpicture}[node distance=8mm]
     \node[big] (a) {\textbf{0.939}\\shift F1\\\scriptsize robust MLP};
     \node[big, right=of a] (b) {\textbf{0.0}\%\\missed attacks\\\scriptsize robust MLP};
-    \node[big, right=of b] (c) {\textbf{4.4}\,ms\\per 1{,}000 flows\\\scriptsize 0.05\,MB};
+    \node[big, right=of b] (c) {\textbf{6.2}\,ms\\per 1{,}000 flows\\\scriptsize 0.05\,MB};
   \end{tikzpicture}
   \vfill
   \begin{itemize}
-    \item Gate: robust MLP. Type: attacks-only tree (0.781). Autoencoder in parallel for unseen floods.
+    \item Gate: robust MLP. Type: attacks-only tree (0.838). Autoencoder in parallel for unseen floods.
     \item 22\% false alarms $=$ 2{,}200 per hour on 10k benign flows; calibration trades them for misses.
     \item Removing IPs is the price of generalising. Real pcaps are still pending; the protocol is ready.
   \end{itemize}
@@ -204,6 +204,22 @@
 \end{frame}
 
 \appendix
+
+\begin{frame}{Backup: choosing k}
+  \begin{columns}[c]
+    \begin{column}{0.52\textwidth}
+      \includegraphics[width=\linewidth]{figs/p2_kfold.png}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \small
+      \begin{itemize}
+        \item Binary peaks at $k=5$: 0.491 (k=2: 0.369, k=10: 0.492).
+        \item Multi-class grows with $k$ (0.517) only because 32 of 90 fold-class cells are empty.
+        \item 5 repeated runs: 0.491 $\pm$ 0.001 and 0.456 $\pm$ 0.027.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
 
 \begin{frame}{Backup: cross-group protocol}
   \centering
@@ -270,7 +286,7 @@
       \small
       \begin{itemize}
         \item 11 features + protocol; IPs, ports and time dropped.
-        \item Two pairs $|r|>0.94$; dropping one of each leaves the tree at 0.468.
+        \item Two pairs $|r|>0.94$; dropping one of each leaves the tree within 0.01.
         \item Robust variant adds \texttt{iat\_cv} and a parameter-diverse sweep.
       \end{itemize}
     \end{column}
@@ -286,7 +302,7 @@
       \small
       \begin{itemize}
         \item Most attacks are found: recall is high.
-        \item Precision is the problem: beacon 0.02, synflood/httpflood 0.50.
+        \item httpflood is 0.99; synflood, dnsrandsub and udpflood collapse.
         \item synflooddist/udpflood are never predicted.
       \end{itemize}
     \end{column}

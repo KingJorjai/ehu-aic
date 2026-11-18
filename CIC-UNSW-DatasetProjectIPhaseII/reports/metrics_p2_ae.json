@@ -1,58 +1,58 @@
 {
   "split": {
-    "train_benign": 5369,
-    "val_benign": 1150,
-    "test_benign": 1151,
-    "test_attack": 1630
+    "train_benign": 4110,
+    "val_benign": 881,
+    "test_benign": 881,
+    "test_attack": 1900
   },
   "lr": 0.001,
   "epochs": 150,
   "under": {
     "latent": 4,
-    "auc": 0.9090604062618262,
-    "f1_macro": 0.6852167732764747,
-    "accuracy": 0.6907587198849334,
-    "threshold": 0.1849299818277359,
-    "far": 0.005212858384013901,
-    "miss_rate": 0.5239263803680981,
+    "auc": 0.9604850946890496,
+    "f1_macro": 0.6101189429227099,
+    "accuracy": 0.6102121539014743,
+    "threshold": 0.11236726492643356,
+    "far": 0.012485811577752554,
+    "miss_rate": 0.5647368421052632,
     "per_class_detection": {
       "beacon": 0.0,
-      "benign": 0.005212858384013901,
-      "dnsrandsub": 0.0035714285714285713,
-      "httpflood": 0.0,
+      "benign": 0.012485811577752554,
+      "dnsrandsub": 0.007194244604316547,
+      "httpflood": 0.015180265654648957,
       "icmpflood": 1.0,
       "reflection": 1.0,
       "synflood": 1.0,
       "synflooddist": 1.0,
       "udpflood": 0.0
     },
-    "train_seconds": 7.3,
+    "train_seconds": 13.7,
     "n_params": 271
   },
   "over": {
     "latent": 64,
-    "auc": 0.9125116596397904,
-    "f1_macro": 0.7974264920408831,
-    "accuracy": 0.7975548363897879,
-    "threshold": 0.004815366584807634,
-    "far": 0.006081668114682885,
-    "miss_rate": 0.3411042944785276,
+    "auc": 0.9341047852320927,
+    "f1_macro": 0.7080918005255031,
+    "accuracy": 0.7101761956130889,
+    "threshold": 0.010673615150153637,
+    "far": 0.012485811577752554,
+    "miss_rate": 0.41842105263157897,
     "per_class_detection": {
-      "beacon": 0.1,
-      "benign": 0.006081668114682885,
-      "dnsrandsub": 0.0035714285714285713,
-      "httpflood": 0.0,
+      "beacon": 1.0,
+      "benign": 0.012485811577752554,
+      "dnsrandsub": 0.007194244604316547,
+      "httpflood": 0.015180265654648957,
       "icmpflood": 1.0,
       "reflection": 1.0,
       "synflood": 1.0,
       "synflooddist": 1.0,
       "udpflood": 1.0
     },
-    "train_seconds": 29.0,
+    "train_seconds": 39.7,
     "n_params": 4939
   },
   "supervised_mlp": {
-    "f1_macro": 0.8816179003053299,
-    "accuracy": 0.8852930600503416
+    "f1_macro": 0.9750331602371742,
+    "accuracy": 0.978784609852571
   }
 }
