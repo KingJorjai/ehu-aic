@@ -12,15 +12,15 @@ WORKSPACE="$(dirname "$(dirname "$PROJECT")")"
 BOCATA="${BOCATA_DIR:-$WORKSPACE/bocata-de-jamon}"
 GEN="$BOCATA/session_6/gen_traffic"
 TMP="${AIC_TMP:-/tmp/opencode}"
-BUILD="$TMP/nids_build"
+BUILD="$TMP/session5_build"
 NIDS="$BUILD/nids"
 mkdir -p "$DATA_DIR"
 
 # build the extractor in a scratch copy; rebuild if its sources are newer
-if [ ! -x "$NIDS" ] || [ -n "$(find "$BOCATA/session_3" -maxdepth 1 \
+if [ ! -x "$NIDS" ] || [ -n "$(find "$BOCATA/session_5" -maxdepth 1 \
       \( -name '*.c' -o -name '*.h' -o -name 'Makefile' \) -newer "$NIDS" | head -1)" ]; then
   rm -rf "$BUILD"
-  cp -r "$BOCATA/session_3" "$BUILD"
+  cp -r "$BOCATA/session_5" "$BUILD"
   (cd "$BUILD" && make >/dev/null 2>&1)
 fi
 
@@ -38,7 +38,8 @@ run_one() {
   fi
   "$GEN" --out "$pcap" --seed "$seed" --background "$bg" --events "$events" $extra >/dev/null 2>&1
   # extract flows with labels
-  "$NIDS" --pcap "$pcap" --output "$DATA_DIR/$name" --labels "$pcap.labels.csv" >/dev/null 2>&1
+  "$NIDS" --pcap "$pcap" --labels "$pcap.labels.csv" --strict-labels \
+    --conf "$BUILD/nids.conf" --t-start --output "$DATA_DIR/$name" >/dev/null 2>&1
   echo "$name.pcap,$seed,${pattern:-clean},$bots,$rate,$dur,$start,$events" >> "$manifest"
 }
 

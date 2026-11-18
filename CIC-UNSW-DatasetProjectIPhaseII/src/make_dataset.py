@@ -18,9 +18,10 @@ for f in files:
     d = pd.read_csv(f)
     if "label" not in d.columns:
         d["label"] = "benign"
-    if "label_bin" not in d.columns:
-        d["label_bin"] = 0
     d["label"] = d["label"].fillna("benign")
+    if "label_bin" not in d.columns:
+        # the session-5 tool writes only the class name; derive the binary flag
+        d["label_bin"] = (d["label"] != "benign").astype(int)
     d["label_bin"] = d["label_bin"].fillna(0).astype(int)
     dfs.append(d)
 df = pd.concat(dfs, ignore_index=True)
