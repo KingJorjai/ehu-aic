@@ -64,6 +64,11 @@ if [ "$FULL" -eq 1 ]; then
   "$PY" src/feature_selection.py --cv 5 --seeds 0 1 2 3 4
   "$PY" src/model_feature_sweep.py --cv 5 --seeds 0 1 2
   "$PY" src/nontabular_feature_sweep.py --sections all --epochs-ae 150 --epochs-seq 8 --folds-seq 3
+  "$PY" src/operating_point.py
+  "$PY" src/nested_threshold.py
+  "$PY" src/merge_classes.py
+  "$PY" src/rules_baseline.py
+  "$PY" src/train_final.py
   "$PY" src/tsne_plot.py
   "$PY" src/make_slides_figs.py
 else

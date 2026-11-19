@@ -1,0 +1,131 @@
+{
+  "features": [
+    "proto",
+    "pkts_per_s",
+    "mean_pkt_size",
+    "mean_iat",
+    "std_iat",
+    "bytes",
+    "fwd_byte_share",
+    "syn_only_frac"
+  ],
+  "n_rows": 18540,
+  "grouped_cv": {
+    "binary_tree": {
+      "accuracy": 0.7830636461704423,
+      "precision_macro": 0.7810428108331264,
+      "recall_macro": 0.8246259105953855,
+      "f1_macro": 0.7750371954910489,
+      "f1_weighted": 0.790613368768364,
+      "f1_folds": [
+        0.9904914281289336,
+        0.9777059968510703,
+        0.9857166763825879,
+        0.0691975012013455,
+        0.6694243856093591
+      ],
+      "f1_folds_std": 0.35625062779008954
+    },
+    "binary_mlp": {
+      "accuracy": 0.6372707659115426,
+      "precision_macro": 0.5167875285159989,
+      "recall_macro": 0.5098201695103369,
+      "f1_macro": 0.49213999355178706,
+      "f1_weighted": 0.5916565639237877,
+      "f1_folds": [
+        0.24484304932735426,
+        0.9802261094755873,
+        0.30111080515938815,
+        0.9848991588122022,
+        0.6668238859128122
+      ],
+      "f1_folds_std": 0.318221936017406
+    },
+    "multi_tree": {
+      "accuracy": 0.5407766990291262,
+      "precision_macro": 0.647023756429561,
+      "recall_macro": 0.6845237181410141,
+      "f1_macro": 0.5123636741971924,
+      "f1_weighted": 0.5060981377429334,
+      "f1_folds": [
+        0.5009449713326054,
+        0.7640777925427545,
+        0.7626209977758078,
+        0.7461136761779648,
+        0.9946920760738092
+      ],
+      "f1_folds_std": 0.15633753217046767
+    }
+  },
+  "per_class_multi": {
+    "beacon": {
+      "precision": 0.017,
+      "recall": 1.0,
+      "f1": 0.034,
+      "support": 79
+    },
+    "benign": {
+      "precision": 0.968,
+      "recall": 0.166,
+      "f1": 0.283,
+      "support": 5872
+    },
+    "dnsrandsub": {
+      "precision": 0.456,
+      "recall": 1.0,
+      "f1": 0.626,
+      "support": 1787
+    },
+    "httpflood": {
+      "precision": 0.991,
+      "recall": 0.991,
+      "f1": 0.991,
+      "support": 3596
+    },
+    "icmpflood": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 25
+    },
+    "reflection": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 1793
+    },
+    "synflood": {
+      "precision": 0.889,
+      "recall": 0.004,
+      "f1": 0.009,
+      "support": 1791
+    },
+    "synflooddist": {
+      "precision": 0.502,
+      "recall": 0.999,
+      "f1": 0.668,
+      "support": 1798
+    },
+    "udpflood": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 1799
+    }
+  },
+  "dedup_holdout": {
+    "binary_tree": {
+      "f1_macro": 0.98,
+      "accuracy": 0.983
+    },
+    "binary_mlp": {
+      "f1_macro": 0.978,
+      "accuracy": 0.981
+    },
+    "multi_tree": {
+      "f1_macro": 0.841,
+      "accuracy": 0.887
+    }
+  },
+  "holdout_mode": "stratified-no-dedup"
+}

@@ -1,0 +1,8 @@
+proto
+pkts_per_s
+mean_pkt_size
+mean_iat
+std_iat
+bytes
+fwd_byte_share
+syn_only_frac

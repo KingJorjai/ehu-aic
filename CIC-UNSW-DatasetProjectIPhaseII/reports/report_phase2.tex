@@ -18,7 +18,7 @@ build the dataset ourselves, so we generated 36 pcaps with
 session-5 tool, and trained one detector for each scenario: binary (attack
 or no attack) and multi-class (attack type). On grouped 5-fold cross-validation
 the binary tree obtains 0.777 macro-F1 and the MLP 0.491, while on a
-deduplicated holdout the MLP reaches 0.979. The multi-class tree reaches 0.443;
+stratified 80/20 holdout the MLP reaches 0.979. The multi-class tree reaches 0.443;
 an 8-feature ablation raises it to 0.512 while the gate cascade remains below
 the single tree, but the delivered models keep 11 features for comparability. On a plausible parameter shift
 the binary MLP reaches 0.975. On 34 captures from four other groups
@@ -49,7 +49,7 @@ Task & Model & Evaluation & macro-F1 \\
 \midrule
 Binary & tree, depth 20 & grouped 5-fold CV & 0.777 \\
 Binary & MLP (100) & grouped 5-fold CV & 0.491 \\
-Binary & MLP (100) & deduplicated 80/20 & 0.979 \\
+Binary & MLP (100) & stratified 80/20* & 0.979 \\
 Binary & MLP (100) & random 70/15/15 & 0.975 \\
 Multi-class & tree, depth 20 & grouped 5-fold CV & 0.443 \\
 Multi-class & tree, depth 20, 8f & grouped 5-fold CV & 0.512 \\
@@ -62,7 +62,9 @@ Binary & MLP (100) & plausible parameter shift & 0.975 \\
 
 \smallskip
 \parbox{0.9\linewidth}{\footnotesize 8f = 8-feature ablation; the other rows
-are the delivered models. Gate = gate followed by an attacks-only tree.}
+are the delivered models. Gate = gate followed by an attacks-only tree.
+*The deduplicated split is impossible because udpflood has one unique
+signature; this row uses a stratified split with duplicates present.}
 \end{table}
 
 \section{Traffic generation strategy}
@@ -234,10 +236,12 @@ counterpart and is always kept. The 8-feature set leaves the binary tree, MLP
 and RF unchanged and raises the multi-class tree from 0.443 to 0.512; the gate
 cascade improves to 0.460/0.477 in grouped CV but remains below the single
 tree. The robust MLP/tree, autoencoder and recurrent models stay essentially
-unchanged in their own protocols, and the CNN is unstable and is not selected. We keep 11 features for the delivered artifact
-because the cross-group, robust and cascade models are built on it; changing
-only the tree would mix feature sets. The 8-feature set is the first coordinated
-rebuild. The ranking uses
+unchanged in their own protocols, and the CNN is unstable and is not selected.
+However, on the stress benchmark the 8-feature binary model falls from 0.946 to
+0.801, so it is not a free win. We keep 11 features for the delivered artifact
+because the cross-group, robust and cascade models are built on it and because
+of that stress result; changing only the tree would mix feature sets. The
+8-feature set remains a multi-class/cascade candidate. The ranking uses
 3,000 held-out rows and three permutation repeats; the 8-feature subset is a
 pre-specified sensitivity, not a nested selection. The 8-feature binary models
 are within 0.001 macro-F1 in grouped CV, so we do not rerun the cross-group
@@ -298,7 +302,8 @@ the per-fold macro-F1 goes from 0.00 to 1.00. We therefore compute the metrics o
 of the five folds pooled together, and we read the fold spread as a warning
 about how much the score depends on the fold composition, not as a confidence
 interval. We also use two held-out splits, a random 70/15/15 (for the robust
-model and the cascade) and a deduplicated 80/20, and a parameter-shift
+model and the cascade) and a stratified 80/20 (the deduplicated split is
+impossible because udpflood has one unique signature), and a parameter-shift
 benchmark. We use class weights instead of jittering the
 rare classes inside the training folds, because replicating the 25 icmpflood
 rows up to 4\,000 would overfit. All preprocessing steps (imputer, scaler and
@@ -362,16 +367,14 @@ across seeds even though the individual folds are not.
 \section{Experiments on our dataset}
 \paragraph{Binary.}
 With grouped cross-validation the tree obtains 0.777, the MLP 0.491 and the
-random forest 0.430. On the deduplicated 80/20 holdout all three models are
-close (MLP 0.979, tree 0.970, forest 0.954), and on the random 70/15/15 split
-the MLP reaches 0.975 with a false-alarm rate of 6.6\% and 0.1\% of the attacks
-missed. The protocols disagree on the winner because they measure different
-things: the grouped folds keep the 2\,384 signatures apart, so the
-pooled score punishes a model that memorises a signature seen in training;
-the deduplicated holdout also removes duplicates but keeps a random split, and
-there every model reaches 0.95 or more. We take the grouped figure as the
-honest one, which makes the tree the best single binary detector and the MLP
-the second. Figure~\ref{fig:cm} (left) shows that the errors are mostly benign
+random forest 0.430. On a stratified 80/20 holdout all three models are close
+(MLP 0.979, tree 0.970, forest 0.954), and on a random 70/15/15 split the MLP
+reaches 0.975 with a false-alarm rate of 6.6\% and 0.1\% of the attacks
+missed. The grouped folds keep the 2\,384 signatures apart, while the
+stratified and random splits let duplicate signatures appear on both sides; a
+deduplicated split is impossible because udpflood has one unique signature. We
+take the grouped figure as the honest one, which makes the tree the best single
+binary detector and the MLP the second. Figure~\ref{fig:cm} (left) shows that the errors are mostly benign
 flows flagged as attacks, not missed attacks.
 
 \paragraph{Multi-class.}
@@ -382,8 +385,12 @@ but \texttt{synflood} (recall 0.00), \texttt{synflooddist} (precision 0.50),
 \texttt{dnsrandsub} (F1 0.01) and \texttt{udpflood} (never predicted) collapse
 into each other, and benign recall is only 0.17. The balanced weights buy
 recall on the rare classes at the cost of precision, and the floods that share
-signatures cannot be separated. In the right panel of Figure~\ref{fig:cm}
-almost every benign flow leaves the diagonal.
+signatures cannot be separated. Merging \texttt{synflood} and
+\texttt{synflooddist}, which share signatures, raises the grouped score from
+0.443 to 0.538 (0.539 with 8 features). We keep the 9-class model because the
+statement asks for the attack types, but the overlap is a data limitation. In
+the right panel of Figure~\ref{fig:cm} almost every benign flow leaves the
+diagonal.
 
 \begin{table}[h]
 \centering
@@ -527,8 +534,13 @@ from our sweep. Running the same frozen protocol with the tree gives a mean
 per-capture F1 of 0.889--0.911 and a mean FAR of 13.6--18.3\%, so the two
 binary models transfer similarly and the choice between them is not driven by
 the cross-group test (the per-group JSON is in
-\texttt{reports/cross\_group\_tree.json}). The type model was not tested here, because the statement
-asks for the binary case only.
+\texttt{reports/cross\_group\_tree.json}). An operating-point test makes the
+trade-off explicit: a threshold chosen on our grouped out-of-fold scores for a
+5\% FAR is 0.9999 (nested CV: 1.0); applied to the other groups it gives zero
+false alarms but misses 40--49\% of the attacks. Thresholding alone therefore
+does not fix the background shift; we keep 0.5 and report the trade-off. The
+type model was not tested here, because the statement asks for the binary case
+only.
 
 \paragraph{Parameter shift.}
 The other groups use the same generator with different parameters, so we built
@@ -574,7 +586,7 @@ model with a different decision threshold, not a separate model.}
 \section{Discussion}
 \paragraph{Binary vs.\ multi-class.}
 Under grouped CV the tree is the strongest single binary detector; the MLP
-wins on the deduplicated holdout and is the model we froze for the cross-group
+wins on the stratified 80/20 holdout and is the model we froze for the cross-group
 test, where it keeps 0.89 macro-F1. The MLP is also a natural first filter
 because it gives calibrated probabilities. The multi-class tree is easy to
 interpret but limited by precision. The cascade was
@@ -605,13 +617,14 @@ not match the reference captures; our models cover nine classes while the
 session-5 detectors cover four; and the labels are synthetic. All of them are properties of the data and of the tool, not of the tables. We
 also left out two families from the course: a transformer or a graph network
 would add parameters without new information on 11 features, and a VAE or a
-GAN would need far more benign traffic than the 5\,872 flows we have. We do not
-report a like-for-like comparison with the session-5 rule detectors: they
-operate on windows and are the labelling reference, not a per-flow baseline.
+GAN would need far more benign traffic than the 5\,872 flows we have. The
+session-5 rule detectors cover four rules; on the 34 cross-group captures they
+raise 16 alerts on only four attack captures and twice on one clean capture, so
+they are not a per-flow baseline for all attack types.
 
 \section{Conclusions}
 The binary tree is a usable first filter (0.777 in grouped cross-validation,
-0.970 on the deduplicated holdout), the MLP reaches 0.979 on the holdout and
+0.970 on the stratified holdout), the MLP reaches 0.979 on the holdout and
 0.975 under a plausible parameter shift, and both are delivered. The
 multi-class tree is weak (0.443) because the balanced weights favour recall
 over precision, and it remains our multi-class model: the cascade does not

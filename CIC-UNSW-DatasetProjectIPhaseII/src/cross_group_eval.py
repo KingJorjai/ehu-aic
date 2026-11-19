@@ -32,7 +32,7 @@ REPORTS = os.path.join(BASE, "reports")
 MODELS = os.path.join(BASE, "models")
 sys.path.insert(0, HERE)
 from toolchain import ensure_session5, extract, workdir  # noqa: E402
-from preprocess2 import prepare_features  # noqa: E402
+from preprocess2 import prepare_features, select_model_features  # noqa: E402
 
 KEYS = ["src_ip", "src_port", "dst_ip", "dst_port", "proto"]
 
@@ -55,6 +55,7 @@ def predict(df, model, threshold):
     if "iat_cv" in expected:
         X = X.copy()
         X["iat_cv"] = X["std_iat"] / (X["mean_iat"].abs() + 1e-6)
+    X = select_model_features(model, X)
     score = model.predict_proba(X)[:, list(model.classes_).index(1)]
     return (score >= threshold).astype(int)
 

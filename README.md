@@ -59,12 +59,14 @@ cross-validation numbers.
   `shift_benchmark.py`, `train_robust.py`, `compare_phases.py`, `per_class.py`,
   `representativeness.py`, `ae_bottleneck.py`, `labeller_check.py`,
   `phase1_importance.py`, `feature_selection.py`, `model_feature_sweep.py`,
-  `nontabular_feature_sweep.py`, ...).
+  `nontabular_feature_sweep.py`, `train_final.py`, `operating_point.py`,
+  `nested_threshold.py`, `merge_classes.py`, `rules_baseline.py`, ...).
 - `data/` - generated pcaps and flows (git-ignored). `reports/manifest.csv` is
   the tracked copy of the sweep manifest.
 - `models/` - `p2_binary_*`, `p2_multi_*` and `*_robust.pkl` pipelines.
 - `reports/` - LaTeX report, Beamer slides, figures and `metrics_*.json`.
-- root - `phase2_flows_{bin,multi}.csv`, `features.txt`, `features_robust.txt`.
+- root - `phase2_flows_{bin,multi}.csv`, `features.txt`,
+  `features_final.txt`, `features_robust.txt`.
 
 The scripts expect `bocata-de-jamon/` (the team repo with the C tools) next to
 `ehu-aic/`; override the location with `BOCATA_DIR` and the scratch directory
@@ -92,6 +94,11 @@ python src/model_feature_sweep.py --cv 5 --seeds 0 1 2
                                  # tree/RF/MLP on every feature subset
 python src/nontabular_feature_sweep.py --sections all --epochs-ae 150 --epochs-seq 8 --folds-seq 3
                                  # cascade/AE/robust/CNN/GRU/LSTM sweep
+python src/operating_point.py    # 0.5 vs threshold chosen for 5% FAR
+python src/nested_threshold.py   # nested grouped threshold
+python src/merge_classes.py      # synflood + synflooddist ablation
+python src/train_final.py        # experimental 8-feature models
+python src/rules_baseline.py     # session-5 rule alerts on other groups
 cd reports && pdflatex report_phase2.tex && pdflatex report_phase2.tex
 cd reports && pdflatex slides_phase2.tex && pdflatex slides_phase2.tex
 ```

@@ -39,15 +39,23 @@ def main():
     db = load("diagnostics_binary.json")
     dm = load("diagnostics_multi.json")
     fs = load("metrics_p2_feature_selection.json")
+    mg = load("metrics_p2_merge_classes.json")
+    f8 = load("metrics_p2_final_8f_extra.json")
+    op = load("metrics_p2_operating_point.json")
+    rules = load("metrics_p2_rules_cross.json")
 
     exact = [
         ("tree CV", f"{bs['tree_depth_20']['f1_macro']:.3f}"),
         ("MLP CV", f"{bs['mlp_100']['f1_macro']:.3f}"),
         ("multi CV", f"{ms['tree_depth_20']['f1_macro']:.3f}"),
         ("multi top7", f"{fs['results']['top_7']['multi']:.3f}"),
-        ("dedup MLP", f"{bh['mlp']['f1_macro']:.3f}"),
-        ("dedup tree", f"{bh['tree']['f1_macro']:.3f}"),
-        ("dedup RF", f"{bh['rf']['f1_macro']:.3f}"),
+        ("merge 11f", f"{mg['11f']['f1_macro']:.3f}"),
+        ("8f stress", f"{f8['stress']['baseline']['f1_macro']:.3f}"),
+        ("operating thr", f"{op['threshold']:.4f}"),
+        ("rules alerts", str(rules["n_alerts"])),
+        ("stratified MLP", f"{bh['mlp']['f1_macro']:.3f}"),
+        ("stratified tree", f"{bh['tree']['f1_macro']:.3f}"),
+        ("stratified RF", f"{bh['rf']['f1_macro']:.3f}"),
         ("cascade", f"{ca['mlp_attacks']['f1_macro']:.3f}"),
         ("cascade FN", str(ca['mlp_attacks']['false_negatives'])),
         ("cascade FP", str(ca['mlp_attacks']['false_positives'])),

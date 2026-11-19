@@ -102,7 +102,7 @@
   \end{columns}
   \vfill
   \begin{itemize}
-    \item Tree wins grouped CV (\textbf{0.777}); MLP wins dedup holdout (\textbf{0.979}) and is the frozen cross-group model; tree wins multi-class (\textbf{0.443}; 0.512 with 8f).
+    \item Tree wins grouped CV (\textbf{0.777}); MLP wins stratified holdout (\textbf{0.979}) and is the frozen cross-group model; tree wins multi-class (\textbf{0.443}; 0.512 with 8f).
     \item Learning rate $10^{-2}$: 0.487 vs 0.491 default, no material gain; default kept.
   \end{itemize}
 \end{frame}
@@ -119,6 +119,7 @@
         \item 87\% of the rows repeat a signature: 16{,}156 duplicates.
         \item Only 3 signatures carry more than one attack class (5{,}690 rows).
         \item Balanced weights: beacon precision 0.02; synflood/udpflood recall 0.
+        \item Merge synflood/synflooddist: 0.443 $\to$ 0.538; overlap is a data limit.
       \end{itemize}
     \end{column}
   \end{columns}
@@ -132,6 +133,7 @@
   \begin{itemize}
     \item 8-feature subset: only the multi-class tree moves (0.443 $\to$ 0.512); binary tree, MLP and RF are unchanged.
     \item Dropping \texttt{bytes\_per\_s} is enough (multi tree 0.510); top-6 loses binary performance.
+    \item On stress, 8f binary F1 drops to 0.801 vs 0.946, so 11 features stay delivered.
   \end{itemize}
 \end{frame}
 
@@ -273,6 +275,28 @@
   \begin{itemize}
     \item The small captures (beacon 5--21 attack flows; some icmpflood 1--150) are where the per-capture F1 falls.
     \item Clean captures: FAR 15--25\% with no attacks present.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Backup: operating point}
+  \centering
+  \includegraphics[width=0.45\linewidth]{figs/p2_operating_point.png}
+  \vfill
+  \small
+  \begin{itemize}
+    \item At 0.5: cross-group FAR 14--20\%, pooled miss 0.0\%.
+    \item Threshold for 5\% FAR on our grouped OOF: 0.9999; cross-group miss 40--49\%.
+    \item Nested CV threshold: 1.0; FAR 0.1\%, miss 71\%. Thresholding alone does not fix the background shift.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Backup: rule baseline}
+  \centering
+  \small
+  \begin{itemize}
+    \item Session-5 rules on 34 cross-group captures: 16 alerts on four attack captures, plus 2 on one clean capture.
+    \item They cover four rules (synflood, portscan, sweep, beacon), so they cannot score the other attack types per flow.
+    \item The ML detector covers all patterns but pays with FAR; the rules miss most of these captures.
   \end{itemize}
 \end{frame}
 

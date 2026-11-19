@@ -34,6 +34,21 @@ def prepare_features(df, label_col):
     return X, y, X.columns.tolist()
 
 
+def select_model_features(model, X):
+    """Keep the columns the saved pipeline expects (11 vs 8 feature sets)."""
+    expected = None
+    try:
+        expected = list(model.named_steps["pre"].feature_names_in_)
+    except Exception:
+        expected = getattr(model, "feature_names_in_", None)
+    if expected is None:
+        return X
+    missing = [c for c in expected if c not in X.columns]
+    if missing:
+        raise ValueError(f"model expects missing columns: {missing}")
+    return X[expected]
+
+
 def make_preprocessor(columns):
     numeric = Pipeline([("imp", SimpleImputer(strategy="median")), ("sc", StandardScaler())])
     return ColumnTransformer([("num", numeric, columns)])

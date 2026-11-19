@@ -1,0 +1,70 @@
+{
+  "own_grouped_oof": {
+    "threshold_0.5": {
+      "f1_macro": 0.491,
+      "far": 0.838,
+      "miss": 0.144
+    },
+    "threshold_far5": {
+      "f1_macro": 0.601,
+      "far": 0.057,
+      "miss": 0.557
+    },
+    "threshold": 0.9999
+  },
+  "cross_group": {
+    "A": {
+      "n_flows": 18469,
+      "threshold_0.5": {
+        "f1_macro": 0.982,
+        "far": 0.063,
+        "miss": 0.0
+      },
+      "threshold_far5": {
+        "f1_macro": 0.54,
+        "far": 0.0,
+        "miss": 0.423
+      }
+    },
+    "B": {
+      "n_flows": 1141,
+      "threshold_0.5": {
+        "f1_macro": 0.903,
+        "far": 0.2,
+        "miss": 0.0
+      },
+      "threshold_far5": {
+        "f1_macro": 1.0,
+        "far": 0.0,
+        "miss": 0.0
+      }
+    },
+    "C": {
+      "n_flows": 28267,
+      "threshold_0.5": {
+        "f1_macro": 0.858,
+        "far": 0.175,
+        "miss": 0.0
+      },
+      "threshold_far5": {
+        "f1_macro": 0.842,
+        "far": 0.0,
+        "miss": 0.396
+      }
+    },
+    "D": {
+      "n_flows": 92713,
+      "threshold_0.5": {
+        "f1_macro": 0.997,
+        "far": 0.011,
+        "miss": 0.0
+      },
+      "threshold_far5": {
+        "f1_macro": 0.557,
+        "far": 0.0,
+        "miss": 0.491
+      }
+    }
+  },
+  "threshold": 0.9999
+}

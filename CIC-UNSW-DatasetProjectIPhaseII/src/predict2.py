@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from preprocess2 import prepare_features
+from preprocess2 import prepare_features, select_model_features
 
 ID_COLUMNS = ["src_ip", "src_port", "dst_ip", "dst_port", "proto", "t_start"]
 
@@ -53,6 +53,7 @@ def main():
     X, _, _ = prepare_features(work, label_col)
     model = joblib.load(args.model)
     X = add_derived_features(X, model)
+    X = select_model_features(model, X)
     pred = model.predict(X)
     out["label"] = pred
 

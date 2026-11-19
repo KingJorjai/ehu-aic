@@ -1,0 +1,21 @@
+{
+  "classes": [
+    "beacon",
+    "benign",
+    "dnsrandsub",
+    "httpflood",
+    "icmpflood",
+    "reflection",
+    "synflood",
+    "udpflood"
+  ],
+  "n_classes": 8,
+  "11f": {
+    "f1_macro": 0.538,
+    "accuracy": 0.54
+  },
+  "8f": {
+    "f1_macro": 0.539,
+    "accuracy": 0.54
+  }
+}
