@@ -251,11 +251,12 @@ artifact because the cross-group, robust and cascade models are built on it and
 because of these two results; changing only the tree would mix feature sets.
 The 8-feature set remains a multi-class/cascade candidate. The ranking uses
 3,000 held-out rows and three permutation repeats; the 8-feature subset is a
-pre-specified sensitivity, not a nested selection. The 8-feature binary models
-are within 0.001 macro-F1 in grouped CV, so we do not rerun the cross-group
-test; this is a limitation. The ranking
-also flags extractor signals not computed yet (minimum segment size, PSH
-flags, packet-length std, initial window bytes).
+pre-specified sensitivity, not a nested selection. We also reran the 8-feature
+models on the 34 captures: MLP 0.887--0.905 and tree 0.888--0.910, with FAR
+13.8--19.6\%, so transfer is unchanged; the reason not to deliver 8 is stress
+and nested selection, not cross-group. The ranking also flags extractor signals
+not computed yet (minimum segment size, PSH flags, packet-length std, initial
+window bytes).
 
 \begin{table}[h]
 \centering
@@ -296,6 +297,7 @@ Model & 11 features & 8 features & Read \\
 Binary tree & 0.777 & 0.775 & same \\
 Binary MLP & 0.491 & 0.492 & same \\
 Multi-class tree & 0.443 & 0.512 & better \\
+Multi-class tree, nested selection & 0.443 & 0.358 & unstable \\
 Tree gate + attacks tree & 0.416 & 0.477 & better \\
 Robust MLP, shift & 0.975 & 0.976 & same \\
 Binary MLP, stress & 0.946 & 0.801 & worse \\
@@ -388,9 +390,10 @@ recall on the rare classes at the cost of precision, and the floods that share
 signatures cannot be separated. Merging \texttt{synflood} and
 \texttt{synflooddist}, which share signatures, raises the grouped score from
 0.443 to 0.538 (0.539 with 8 features). We keep the 9-class model because the
-statement asks for the attack types, but the overlap is a data limitation. In
-the right panel of Figure~\ref{fig:cm} almost every benign flow leaves the
-diagonal.
+statement asks for the attack types, but the overlap is a data limitation. The
+8-feature variant mainly moves \texttt{dnsrandsub} (F1 0.63 against 0.01);
+\texttt{synflood} and \texttt{udpflood} still collapse. In the right panel of
+Figure~\ref{fig:cm} almost every benign flow leaves the diagonal.
 
 \begin{table}[h]
 \centering
@@ -534,13 +537,31 @@ from our sweep. Running the same frozen protocol with the tree gives a mean
 per-capture F1 of 0.889--0.911 and a mean FAR of 13.6--18.3\%, so the two
 binary models transfer similarly and the choice between them is not driven by
 the cross-group test (the per-group JSON is in
-\texttt{reports/cross\_group\_tree.json}). An operating-point test makes the
-trade-off explicit: a threshold chosen on our grouped out-of-fold scores for a
-5\% FAR is 0.9999 (nested CV: 1.0); applied to the other groups it gives zero
-false alarms but misses 40--49\% of the attacks. Thresholding alone therefore
-does not fix the background shift; we keep 0.5 and report the trade-off. The
-type model was not tested here, because the statement asks for the binary case
-only.
+\texttt{reports/cross\_group\_tree.json}). Table~\ref{tab:operating} makes the
+operating-point trade-off explicit: 0.5 gives no pooled misses but FAR 14--20\%;
+a threshold chosen for 5\% FAR on our data misses 40--49\% of their attacks,
+and nested CV misses 71\%. Thresholding alone does not fix the background
+shift; we keep 0.5 and report the trade-off. The type model was not tested
+here, because the statement asks for the binary case only.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\caption{Deployment evidence. Thresholds are chosen on our grouped out-of-fold
+scores and applied unchanged to the other groups (the 5\% FAR threshold is
+0.9999); the rules are counts, not a per-flow F1.}
+\label{tab:operating}
+\begin{tabular}{lccc}
+\toprule
+Setting & F1 & FAR & Miss/note \\
+\midrule
+MLP @0.5 & 0.89 & 14--20\% & 0.0\% \\
+MLP @5\% FAR & 0.54--1.00 & 0\% & 40--49\% \\
+Nested 5\% FAR & 0.51 & 0.1\% & 71\% \\
+Session-5 rules & -- & -- & 16 (4+1 capt.) \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \paragraph{Parameter shift.}
 The other groups use the same generator with different parameters, so we built
@@ -618,9 +639,8 @@ session-5 detectors cover four; and the labels are synthetic. All of them are pr
 also left out two families from the course: a transformer or a graph network
 would add parameters without new information on 11 features, and a VAE or a
 GAN would need far more benign traffic than the 5\,872 flows we have. The
-session-5 rule detectors cover four rules; on the 34 cross-group captures they
-raise 16 alerts on only four attack captures and twice on one clean capture, so
-they are not a per-flow baseline for all attack types.
+session-5 rules cover four patterns and are not a per-flow baseline for all
+attack types (Table~\ref{tab:operating}).
 
 \section{Conclusions}
 The binary tree is a usable first filter (0.777 in grouped cross-validation,
@@ -637,9 +657,9 @@ model has the best macro-F1, but which combination we can run in front of a
 network. Our proposal has three parts: the MLP as the gate (with the robust
 variant as a safety net), a tree trained only on attacks as the type
 classifier, and the autoencoder in parallel as an alarm for unseen floods. We
-use the MLP in the gate because it gives calibrated probabilities and passed
-the cross-group test alongside the tree; the tree remains the safer choice
-under grouped CV, and we report both.
+The tree is the primary detector under grouped CV; the MLP is the
+calibrated/robust alternative and the model frozen for cross-group. We deploy
+the MLP gate for calibrated probabilities, but do not claim it dominates.
 
 The gate decides how many alerts the operator receives. On the held-out split
 the MLP flags 6.6\% of the benign flows and misses 0.1\% of the attacks; on a

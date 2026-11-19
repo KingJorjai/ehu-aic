@@ -44,6 +44,8 @@ def main():
     op = load("metrics_p2_operating_point.json")
     rules = load("metrics_p2_rules_cross.json")
     ns = load("metrics_p2_nested_selection.json")
+    c8m = load("cross_group_8f_mlp.json")["groups"]
+    c8t = load("cross_group_8f_tree.json")["groups"]
 
     exact = [
         ("tree CV", f"{bs['tree_depth_20']['f1_macro']:.3f}"),
@@ -55,6 +57,10 @@ def main():
         ("operating thr", f"{op['threshold']:.4f}"),
         ("rules alerts", str(rules["n_alerts"])),
         ("nested select", f"{ns['f1_macro']:.3f}"),
+        ("8f MLP A", f"{c8m['Group A']['pooled']['mean_f1_attack_captures']:.3f}"),
+        ("8f MLP B", f"{c8m['Group B']['pooled']['mean_f1_attack_captures']:.3f}"),
+        ("8f tree A", f"{c8t['Group A']['pooled']['mean_f1_attack_captures']:.3f}"),
+        ("8f tree B", f"{c8t['Group B']['pooled']['mean_f1_attack_captures']:.3f}"),
         ("stratified MLP", f"{bh['mlp']['f1_macro']:.3f}"),
         ("stratified tree", f"{bh['tree']['f1_macro']:.3f}"),
         ("stratified RF", f"{bh['rf']['f1_macro']:.3f}"),

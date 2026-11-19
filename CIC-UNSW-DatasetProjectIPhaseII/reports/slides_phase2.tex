@@ -173,6 +173,7 @@
     \item Frozen models, nothing trained or tuned on their data; 34 pcaps in total.
     \item Both models transfer similarly ($\approx$0.89); pooled miss 0.0\% (MLP), 0.1--0.2\% (tree).
     \item FAR 14--20\% because their background is not ours (longer flows).
+    \item Threshold for 5\% FAR misses 40--49\%; background, not threshold.
   \end{itemize}
 \end{frame}
 
@@ -246,6 +247,7 @@
   \begin{itemize}
     \item 8 features: multi-class tree 0.512 vs 0.443; gate cascade 0.477 vs 0.416.
     \item But stress binary F1 drops to 0.801 vs 0.946.
+    \item 8f cross-group also transfers: MLP 0.887--0.905, tree 0.888--0.910.
     \item Nested grouped selection of k gives 0.358 and picks k=2--10; the 8-feature gain is not stable.
     \item Decision: keep 11 delivered; 8 is a multi-class/cascade candidate.
   \end{itemize}
@@ -389,6 +391,7 @@
         \item httpflood, reflection and icmpflood are found (recall/F1 near 1).
         \item synflood, dnsrandsub and udpflood collapse.
         \item synflood and udpflood are never predicted; synflooddist has recall 1.00 but precision 0.50.
+        \item 8f variant: dnsrandsub F1 0.63 vs 0.01; synflood/udpflood still collapse.
       \end{itemize}
     \end{column}
   \end{columns}
