@@ -68,6 +68,7 @@ if [ "$FULL" -eq 1 ]; then
   "$PY" src/nested_threshold.py
   "$PY" src/merge_classes.py
   "$PY" src/rules_baseline.py
+  "$PY" src/nested_selection.py
   "$PY" src/train_final.py
   "$PY" src/tsne_plot.py
   "$PY" src/make_slides_figs.py

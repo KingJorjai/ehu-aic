@@ -43,6 +43,7 @@ def main():
     f8 = load("metrics_p2_final_8f_extra.json")
     op = load("metrics_p2_operating_point.json")
     rules = load("metrics_p2_rules_cross.json")
+    ns = load("metrics_p2_nested_selection.json")
 
     exact = [
         ("tree CV", f"{bs['tree_depth_20']['f1_macro']:.3f}"),
@@ -53,6 +54,7 @@ def main():
         ("8f stress", f"{f8['stress']['baseline']['f1_macro']:.3f}"),
         ("operating thr", f"{op['threshold']:.4f}"),
         ("rules alerts", str(rules["n_alerts"])),
+        ("nested select", f"{ns['f1_macro']:.3f}"),
         ("stratified MLP", f"{bh['mlp']['f1_macro']:.3f}"),
         ("stratified tree", f"{bh['tree']['f1_macro']:.3f}"),
         ("stratified RF", f"{bh['rf']['f1_macro']:.3f}"),

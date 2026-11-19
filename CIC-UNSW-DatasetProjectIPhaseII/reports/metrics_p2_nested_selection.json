@@ -1,0 +1,13 @@
+{
+  "outer_folds": 5,
+  "inner_folds": 3,
+  "chosen_k": [
+    8,
+    2,
+    10,
+    7,
+    6
+  ],
+  "f1_macro": 0.358,
+  "accuracy": 0.346
+}

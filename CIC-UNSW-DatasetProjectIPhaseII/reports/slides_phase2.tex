@@ -55,7 +55,7 @@
   \begin{itemize}
     \item Build the data ourselves: 7 attack patterns, 36 pcaps, deterministic seeds.
     \item Two models: attack/no-attack and attack type.
-    \item Test the binary model on other groups' pcaps (20\% of the grade).
+    \item Cross-group: 4 groups, 34 captures, 0.89 F1, FAR 14--20\%, pooled miss 0.0\%.
   \end{itemize}
 \end{frame}
 
@@ -237,6 +237,17 @@
   \begin{itemize}
     \item 76 $\to$ 10 features: $-0.006$ F1. 10-feature MLP: 0.21\,MB; 10-feature RF: 93\,MB; 76-feature RF: 328\,MB.
     \item Phase I wins on its own benchmark; Phase II adds control and robustness.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Backup: why 11 features}
+  \centering
+  \small
+  \begin{itemize}
+    \item 8 features: multi-class tree 0.512 vs 0.443; gate cascade 0.477 vs 0.416.
+    \item But stress binary F1 drops to 0.801 vs 0.946.
+    \item Nested grouped selection of k gives 0.358 and picks k=2--10; the 8-feature gain is not stable.
+    \item Decision: keep 11 delivered; 8 is a multi-class/cascade candidate.
   \end{itemize}
 \end{frame}
 

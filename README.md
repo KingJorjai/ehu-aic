@@ -60,7 +60,8 @@ cross-validation numbers.
   `representativeness.py`, `ae_bottleneck.py`, `labeller_check.py`,
   `phase1_importance.py`, `feature_selection.py`, `model_feature_sweep.py`,
   `nontabular_feature_sweep.py`, `train_final.py`, `operating_point.py`,
-  `nested_threshold.py`, `merge_classes.py`, `rules_baseline.py`, ...).
+  `nested_threshold.py`, `nested_selection.py`, `merge_classes.py`,
+  `rules_baseline.py`, ...).
 - `data/` - generated pcaps and flows (git-ignored). `reports/manifest.csv` is
   the tracked copy of the sweep manifest.
 - `models/` - `p2_binary_*`, `p2_multi_*` and `*_robust.pkl` pipelines.
@@ -99,6 +100,7 @@ python src/nested_threshold.py   # nested grouped threshold
 python src/merge_classes.py      # synflood + synflooddist ablation
 python src/train_final.py        # experimental 8-feature models
 python src/rules_baseline.py     # session-5 rule alerts on other groups
+python src/nested_selection.py   # nested grouped selection of k
 cd reports && pdflatex report_phase2.tex && pdflatex report_phase2.tex
 cd reports && pdflatex slides_phase2.tex && pdflatex slides_phase2.tex
 ```

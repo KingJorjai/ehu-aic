@@ -36,7 +36,9 @@ scenario and tune it, and (4) test the binary model on captures from two other
 groups. The report follows the structure of the statement: traffic strategy,
 features and tool, models and tuning, experiments on our data and on other
 data, conclusions and the reflection on AI tools. Table~\ref{tab:glance}
-summarises the results.
+summarises the results. The cross-group test is the strongest evidence: four
+other groups, 34 captures and 140\,590 flows, mean per-capture F1 0.89, FAR
+14--20\% and pooled miss 0.0\%.
 
 \begin{table}[h]
 \centering
@@ -55,6 +57,8 @@ Multi-class & tree, depth 20 & grouped 5-fold CV & 0.443 \\
 Multi-class & tree, depth 20, 8f & grouped 5-fold CV & 0.512 \\
 Multi-class & MLP gate + attacks tree & grouped 5-fold CV & 0.403 \\
 Multi-class & tree gate + attacks tree & grouped 5-fold CV & 0.416 \\
+Binary & frozen MLP & 4 groups, 34 captures & 0.89 \\
+Binary & frozen tree & 4 groups, 34 captures & 0.89 \\
 Binary & MLP (100) & plausible parameter shift & 0.975 \\
 \midrule
 \bottomrule
@@ -64,7 +68,9 @@ Binary & MLP (100) & plausible parameter shift & 0.975 \\
 \parbox{0.9\linewidth}{\footnotesize 8f = 8-feature ablation; the other rows
 are the delivered models. Gate = gate followed by an attacks-only tree.
 *The deduplicated split is impossible because udpflood has one unique
-signature; this row uses a stratified split with duplicates present.}
+signature; this row uses a stratified split with duplicates present.
+Cross-group rows are mean per-capture macro-F1; FAR is 14--20\% and pooled
+miss is 0.0\%.}
 \end{table}
 
 \section{Traffic generation strategy}
@@ -238,10 +244,12 @@ cascade improves to 0.460/0.477 in grouped CV but remains below the single
 tree. The robust MLP/tree, autoencoder and recurrent models stay essentially
 unchanged in their own protocols, and the CNN is unstable and is not selected.
 However, on the stress benchmark the 8-feature binary model falls from 0.946 to
-0.801, so it is not a free win. We keep 11 features for the delivered artifact
-because the cross-group, robust and cascade models are built on it and because
-of that stress result; changing only the tree would mix feature sets. The
-8-feature set remains a multi-class/cascade candidate. The ranking uses
+0.801, so it is not a free win. Under nested grouped selection of $k$ the
+multi-class score drops to 0.358 (the chosen $k$ varies from 2 to 10), so the
+8-feature gain is not stable either. We keep 11 features for the delivered
+artifact because the cross-group, robust and cascade models are built on it and
+because of these two results; changing only the tree would mix feature sets.
+The 8-feature set remains a multi-class/cascade candidate. The ranking uses
 3,000 held-out rows and three permutation repeats; the 8-feature subset is a
 pre-specified sensitivity, not a nested selection. The 8-feature binary models
 are within 0.001 macro-F1 in grouped CV, so we do not rerun the cross-group
@@ -270,6 +278,27 @@ Feature & Family & Mean rank & Final \\
 \texttt{duration} & timing & 32.3 & drop \\
 \texttt{bytes\_per\_s} & rate & 36.7 & drop \\
 \texttt{proto} & protocol & -- & keep \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\small
+\caption{11 versus 8 features. The 8-feature set improves the multi-class tree
+and the gate cascade but loses stress robustness; this is why the delivered
+models keep 11 features.}
+\label{tab:11v8}
+\begin{tabular}{lccc}
+\toprule
+Model & 11 features & 8 features & Read \\
+\midrule
+Binary tree & 0.777 & 0.775 & same \\
+Binary MLP & 0.491 & 0.492 & same \\
+Multi-class tree & 0.443 & 0.512 & better \\
+Tree gate + attacks tree & 0.416 & 0.477 & better \\
+Robust MLP, shift & 0.975 & 0.976 & same \\
+Binary MLP, stress & 0.946 & 0.801 & worse \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -310,35 +339,6 @@ rows up to 4\,000 would overfit. All preprocessing steps (imputer, scaler and
 the optional \texttt{iat\_cv}) are part of the pipeline and are fitted inside
 each fold. The saved \texttt{p2\_*} models are refitted on all available rows
 after model selection. All experiments use scikit-learn 1.9.1.
-Table~\ref{tab:tuning} collects the search.
-
-\begin{table}[h]
-\centering
-\small
-\caption{Hyperparameter search, macro-F1 under grouped 5-fold CV.}
-\label{tab:tuning}
-\begin{tabular}{llcc}
-\toprule
-Model & Setting & Binary & Multi-class \\
-\midrule
-Tree & depth 5 & 0.777 & 0.401 \\
-Tree & depth 10 & 0.777 & 0.444 \\
-Tree & depth 20 & \textbf{0.777} & \textbf{0.443} \\
-RF & balanced & 0.430 & 0.353 \\
-RF & balanced\_subsample & -- & 0.353 \\
-MLP & hidden (100) & \textbf{0.491} & \textbf{0.327} \\
-MLP & hidden (100, 50) & 0.558 & 0.440 \\
-MLP & learning rate $10^{-2}$ & 0.487 & 0.500 \\
-MLP & learning rate $10^{-3}$ & 0.491 & 0.327 \\
-MLP & learning rate $10^{-4}$ & 0.554 & 0.324 \\
-\bottomrule
-\end{tabular}
-
-\smallskip
-\parbox{0.92\linewidth}{\footnotesize The random forest was run with one
-class-weight setting for the binary task only. Values in bold are the
-configurations we deliver.}
-\end{table}
 
 Depth has little effect on the tree: the binary tree stays at 0.777 from depth
 5 to depth 20, and the multi-class tree peaks at depth 10 and is flat
