@@ -106,6 +106,8 @@ def cascade_sweep(X, y_m, y_b, groups, epochs=100):
         out[name] = {
             "n_features": len(feats),
             "features": feats,
+            "note": "mlp_all is the all-class tree; mlp_attacks and "
+                    "tree_attacks are the gate cascades",
             "seconds": round(time.time() - t0, 1),
             "gate_f1": {k: round(float(np.mean(v)), 3) for k, v in gates.items()},
             "variants": {
@@ -141,6 +143,7 @@ def ae_sweep(X, y_b, groups, epochs=30):
         out[name] = {
             "n_features": len(feats),
             "features": feats,
+            "epochs": epochs,
             "auc": round(float(roc_auc_score(Y, err_te)), 3),
             "f1_macro": round(float(f1_score(Y, P, average="macro")), 3),
             "far": round(float(((P == 1) & (Y == 0)).sum() / max((Y == 0).sum(), 1)), 3),

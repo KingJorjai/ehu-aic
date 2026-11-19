@@ -77,7 +77,8 @@
         "mlp_all": 0.443,
         "mlp_attacks": 0.384,
         "tree_attacks": 0.385
-      }
+      },
+      "note": "mlp_all is the all-class tree; mlp_attacks and tree_attacks are the gate cascades"
     },
     "top_7": {
       "n_features": 8,
@@ -100,7 +101,8 @@
         "mlp_all": 0.517,
         "mlp_attacks": 0.46,
         "tree_attacks": 0.477
-      }
+      },
+      "note": "mlp_all is the all-class tree; mlp_attacks and tree_attacks are the gate cascades"
     },
     "without_bytes_per_s": {
       "n_features": 10,
@@ -125,7 +127,8 @@
         "mlp_all": 0.442,
         "mlp_attacks": 0.492,
         "tree_attacks": 0.477
-      }
+      },
+      "note": "mlp_all is the all-class tree; mlp_attacks and tree_attacks are the gate cascades"
     },
     "top_6": {
       "n_features": 7,
@@ -147,7 +150,8 @@
         "mlp_all": 0.466,
         "mlp_attacks": 0.412,
         "tree_attacks": 0.423
-      }
+      },
+      "note": "mlp_all is the all-class tree; mlp_attacks and tree_attacks are the gate cascades"
     }
   },
   "robust_mlp": {
@@ -244,11 +248,12 @@
         "duration",
         "bytes_per_s"
       ],
-      "auc": 0.968,
-      "f1_macro": 0.865,
-      "far": 0.007,
-      "miss": 0.183,
-      "seconds": 17.7
+      "auc": 0.965,
+      "f1_macro": 0.845,
+      "far": 0.009,
+      "miss": 0.212,
+      "seconds": 170.2,
+      "epochs": 150
     },
     "top_7": {
       "n_features": 8,
@@ -262,11 +267,12 @@
         "fwd_byte_share",
         "syn_only_frac"
       ],
-      "auc": 0.971,
+      "auc": 0.967,
       "f1_macro": 0.855,
-      "far": 0.007,
-      "miss": 0.197,
-      "seconds": 13.5
+      "far": 0.01,
+      "miss": 0.195,
+      "seconds": 144.5,
+      "epochs": 150
     },
     "without_bytes_per_s": {
       "n_features": 10,
@@ -282,11 +288,12 @@
         "pkts",
         "duration"
       ],
-      "auc": 0.966,
-      "f1_macro": 0.835,
-      "far": 0.005,
-      "miss": 0.229,
-      "seconds": 13.5
+      "auc": 0.962,
+      "f1_macro": 0.734,
+      "far": 0.011,
+      "miss": 0.379,
+      "seconds": 197.5,
+      "epochs": 150
     },
     "top_6": {
       "n_features": 7,
@@ -299,11 +306,12 @@
         "bytes",
         "fwd_byte_share"
       ],
-      "auc": 0.785,
-      "f1_macro": 0.626,
-      "far": 0.018,
-      "miss": 0.539,
-      "seconds": 21.5
+      "auc": 0.782,
+      "f1_macro": 0.631,
+      "far": 0.016,
+      "miss": 0.532,
+      "seconds": 132.3,
+      "epochs": 150
     }
   },
   "cnn_binary": {

@@ -102,7 +102,7 @@
   \end{columns}
   \vfill
   \begin{itemize}
-    \item Tree wins grouped CV (\textbf{0.777}); MLP wins dedup holdout (\textbf{0.979}) and is the frozen cross-group model; tree wins multi-class (\textbf{0.443}).
+    \item Tree wins grouped CV (\textbf{0.777}); MLP wins dedup holdout (\textbf{0.979}) and is the frozen cross-group model; tree wins multi-class (\textbf{0.443}; 0.512 with 8f).
     \item Learning rate $10^{-2}$: 0.487 vs 0.491 default, no material gain; default kept.
   \end{itemize}
 \end{frame}
@@ -115,6 +115,7 @@
     \begin{column}{0.42\textwidth}
       \small
       \begin{itemize}
+        \item Grouped CV: 0.443 with 11 features; 0.512 with 8.
         \item 87\% of the rows repeat a signature: 16{,}156 duplicates.
         \item Only 3 signatures carry more than one attack class (5{,}690 rows).
         \item Balanced weights: beacon precision 0.02; synflood/udpflood recall 0.
@@ -182,7 +183,7 @@
   \end{tikzpicture}
   \vfill
   \begin{itemize}
-    \item Gate: MLP (calibrated, cross-group); tree is best under grouped CV. Type: single tree (0.443); cascade does not beat it. Autoencoder in parallel for unseen floods.
+    \item Gate: MLP (calibrated, cross-group); tree best under grouped CV. Type: single tree (0.443; 0.512 with 8f); cascade does not beat it. AE for unseen floods.
     \item 6.6\% false alarms $=$ 660 per hour on 10k benign flows; the threshold is not the bottleneck.
     \item Removing IPs is the price of generalising. Four other groups: 0.89 macro-F1, pooled miss 0.0\%.
   \end{itemize}
@@ -202,8 +203,8 @@
     \begin{column}{0.34\textwidth}
       \small
       \begin{itemize}
-        \item At 11 features the cascade is negative: gate$\to$attacks 0.384, gate$\to$all 0.443.
-        \item At 8 features it improves: 0.460 and 0.517; the single 8-feature tree is 0.512.
+        \item At 11 features the cascade is negative: MLP gate$\to$attacks 0.403, tree gate$\to$attacks 0.416, all-class 0.443.
+        \item At 8 features the gates reach 0.460 (MLP) and 0.477 (tree), still below the single 8-feature tree 0.512.
         \item The 0.838 random split is duplicate leakage (0.822 deduplicated).
       \end{itemize}
     \end{column}
@@ -221,7 +222,6 @@
         \item Trained on benign only; threshold on benign validation.
         \item AUC \textbf{0.934}, 1.3\% false alarms; finds the volumetric floods.
         \item Overcomplete misses httpflood/dnsrandsub; undercomplete also misses beacon/udpflood: a complement, not a replacement.
-        \item 8 features: F1 0.855 vs 0.865; AUC 0.971 vs 0.968.
       \end{itemize}
     \end{column}
   \end{columns}
@@ -329,16 +329,18 @@
   \end{columns}
 \end{frame}
 
-\begin{frame}{Backup: non-tabular models on the 8-feature set}
+\begin{frame}{Backup: non-tabular sweep}
   \centering
-  \includegraphics[width=0.54\linewidth]{figs/p2_nontabular_feature_sweep.png}
+  \includegraphics[width=0.34\linewidth]{figs/p2_nontabular_feature_sweep.png}
   \vfill
   \small
   \begin{itemize}
-    \item Cascade 0.443 $\to$ 0.517; robust 0.976/0.869 (binary/multi, same); AE 0.865 $\to$ 0.855.
-    \item GRU 0.917 $\to$ 0.912; LSTM 0.919 $\to$ 0.914 (per window).
+    \item Gate cascade 0.460/0.477, still below the 8-feature tree 0.512; robust sweep 0.976/0.869 (official 0.975).
+    \item AE sensitivity 0.845 $\to$ 0.855 (official 150-epoch AE: 0.708, different run); GRU/LSTM 0.912/0.914 per window.
     \item CNN unstable under 3 folds $\times$ 8 epochs (0.617 binary, 0.077 multi); not selected.
   \end{itemize}
+  \vfill
+  {\scriptsize AE: random 70/15/15, 150 epochs; sequence: 3 folds $\times$ 8 epochs.}
 \end{frame}
 
 \begin{frame}{Backup: per-class behaviour}

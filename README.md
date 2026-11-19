@@ -90,7 +90,7 @@ python src/feature_selection.py --cv 5 --seeds 0 1 2 3 4
                                  # Phase I prior -> Phase II subset ablation
 python src/model_feature_sweep.py --cv 5 --seeds 0 1 2
                                  # tree/RF/MLP on every feature subset
-python src/nontabular_feature_sweep.py --epochs-ae 100 --epochs-seq 15
+python src/nontabular_feature_sweep.py --sections all --epochs-ae 150 --epochs-seq 8 --folds-seq 3
                                  # cascade/AE/robust/CNN/GRU/LSTM sweep
 cd reports && pdflatex report_phase2.tex && pdflatex report_phase2.tex
 cd reports && pdflatex slides_phase2.tex && pdflatex slides_phase2.tex

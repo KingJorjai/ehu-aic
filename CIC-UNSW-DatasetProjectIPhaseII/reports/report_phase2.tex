@@ -19,8 +19,8 @@ session-5 tool, and trained one detector for each scenario: binary (attack
 or no attack) and multi-class (attack type). On grouped 5-fold cross-validation
 the binary tree obtains 0.777 macro-F1 and the MLP 0.491, while on a
 deduplicated holdout the MLP reaches 0.979. The multi-class tree reaches 0.443;
-an 8-feature ablation raises it to 0.512 and the cascade to 0.517, but the
-delivered models keep 11 features for comparability. On a plausible parameter shift
+an 8-feature ablation raises it to 0.512 while the gate cascade remains below
+the single tree, but the delivered models keep 11 features for comparability. On a plausible parameter shift
 the binary MLP reaches 0.975. On 34 captures from four other groups
 the same frozen model keeps a mean macro-F1 of 0.89 with a pooled miss of 0.0\%. We also discuss the
 feature design, the quality of the labels and how representative the generated
@@ -53,16 +53,16 @@ Binary & MLP (100) & deduplicated 80/20 & 0.979 \\
 Binary & MLP (100) & random 70/15/15 & 0.975 \\
 Multi-class & tree, depth 20 & grouped 5-fold CV & 0.443 \\
 Multi-class & tree, depth 20, 8f & grouped 5-fold CV & 0.512 \\
-Multi-class & cascade, 11f & grouped 5-fold CV & 0.416 \\
-Multi-class & cascade, 8f & grouped 5-fold CV & 0.517 \\
+Multi-class & MLP gate + attacks tree & grouped 5-fold CV & 0.403 \\
+Multi-class & tree gate + attacks tree & grouped 5-fold CV & 0.416 \\
 Binary & MLP (100) & plausible parameter shift & 0.975 \\
 \midrule
 \bottomrule
 \end{tabular}
 
 \smallskip
-\parbox{0.9\linewidth}{\footnotesize 8f = 8-feature subset; cascade = MLP gate
-followed by an attacks-only tree.}
+\parbox{0.9\linewidth}{\footnotesize 8f = 8-feature ablation; the other rows
+are the delivered models. Gate = gate followed by an attacks-only tree.}
 \end{table}
 
 \section{Traffic generation strategy}
@@ -231,12 +231,19 @@ fraction carry most of the signal.}
 Table~\ref{tab:features} ranks the ten mapped Phase II features by their mean
 Phase I permutation rank (lower is better); \texttt{proto} has no Phase I
 counterpart and is always kept. The 8-feature set leaves the binary tree, MLP
-and RF unchanged, raises the multi-class tree from 0.443 to 0.512 and the
-cascade from 0.443 to 0.517, and leaves the robust MLP/tree, autoencoder and
-recurrent models unchanged; the CNN is unstable and is not selected. We keep
-the 11-feature model for the delivered experiments and treat the 8-feature set
-as the first rebuild. The ranking also flags extractor signals not computed yet
-(minimum segment size, PSH flags, packet-length std, initial window bytes).
+and RF unchanged and raises the multi-class tree from 0.443 to 0.512; the gate
+cascade improves to 0.460/0.477 in grouped CV but remains below the single
+tree. The robust MLP/tree, autoencoder and recurrent models stay essentially
+unchanged in their own protocols, and the CNN is unstable and is not selected. We keep 11 features for the delivered artifact
+because the cross-group, robust and cascade models are built on it; changing
+only the tree would mix feature sets. The 8-feature set is the first coordinated
+rebuild. The ranking uses
+3,000 held-out rows and three permutation repeats; the 8-feature subset is a
+pre-specified sensitivity, not a nested selection. The 8-feature binary models
+are within 0.001 macro-F1 in grouped CV, so we do not rerun the cross-group
+test; this is a limitation. The ranking
+also flags extractor signals not computed yet (minimum segment size, PSH
+flags, packet-length std, initial window bytes).
 
 \begin{table}[h]
 \centering
@@ -381,8 +388,8 @@ almost every benign flow leaves the diagonal.
 \begin{table}[h]
 \centering
 \small
-\caption{Per-class precision, recall and F1 of the multi-class tree under
-grouped cross-validation.}
+\caption{Per-class precision, recall and F1 of the 11-feature multi-class tree
+under grouped cross-validation.}
 \label{tab:perclass}
 \begin{tabular}{lrrrr}
 \toprule
@@ -421,7 +428,9 @@ the same flows, so splitting the problem does not buy anything. On a random
 70/15/15 split the same cascade reaches 0.838, but that split lets
 near-duplicate flows appear on both sides: removing exact duplicates barely
 changes it (0.822), and the score only falls when whole signatures are kept
-out of training (0.403 under grouped folds). We keep the single tree as the multi-class model and
+out of training (0.403 under grouped folds). With the 8-feature set the gates
+improve to 0.460 (MLP) and 0.477 (tree), still below the single 0.512 tree, so
+the negative result holds. We keep the single tree as the multi-class model and
 report the cascade as a negative result. Figure~\ref{fig:cascade} compares the
 variants under grouped folds.
 
@@ -464,25 +473,11 @@ projection shows why the multi-class task is hard: benign and httpflood share
 one dense region, while synflooddist, reflection and dnsrandsub form separate
 clusters.
 
-\begin{table}[h]
-\centering
-\small
-\caption{Non-tabular models on the 11- and 8-feature sets. Sequence scores are
-per window and are not comparable with the per-flow table; the AE uses the
-random split of \texttt{autoencoder.py}.}
-\label{tab:nontabular}
-\begin{tabular}{llccc}
-\toprule
-Model & Protocol & 11 features & 8 features & Read \\
-\midrule
-Cascade (MLP gate, all classes) & grouped 5-fold & 0.443 & 0.517 & improves \\
-Autoencoder (overcomplete) & random 70/15/15 & 0.865 & 0.855 & same \\
-Robust MLP / tree & shift benchmark & 0.976 / 0.869 & 0.976 / 0.869 & same \\
-CNN binary / multi & 3-fold, 8 epochs & 0.402 / 0.233 & 0.617 / 0.077 & unstable \\
-GRU / LSTM binary & 3-fold, per window & 0.917 / 0.919 & 0.912 / 0.914 & same \\
-\bottomrule
-\end{tabular}
-\end{table}
+The 8-feature sweep also leaves the robust MLP/tree and the recurrent models
+essentially unchanged; the gate cascade improves but remains below the single
+tree (0.460/0.477 against 0.512), and the CNN is unstable. The sequence models
+are per window and the AE is unsupervised, so their full protocol tables stay
+in the backup material instead of being mixed with the per-flow table.
 
 \FloatBarrier
 \section{Experiments on other data}
@@ -587,7 +582,11 @@ meant to fix that, but under grouped folds it does not beat the single tree
 (0.416 against 0.443): the gate and stage 2 fail on the same flows, so the
 apparent gain on a random split comes from duplicate flows. The autoencoder is the
 only model that can work without attack labels, but it misses httpflood and
-beacon, so it complements the supervised gate rather than replacing it.
+beacon, so it complements the supervised gate rather than replacing it. The
+tree gate is the safer default under grouped CV (0.416 against 0.403 at 11
+features, 0.477 against 0.460 at 8), but the MLP gate is the one we deploy
+because it gives calibrated probabilities and a robust variant; the difference
+is small and we do not claim that one dominates.
 
 \paragraph{Phase I vs.\ Phase II.}
 On the same CIC-UNSW data, the ten Phase-II-style features retain almost all
@@ -606,7 +605,9 @@ not match the reference captures; our models cover nine classes while the
 session-5 detectors cover four; and the labels are synthetic. All of them are properties of the data and of the tool, not of the tables. We
 also left out two families from the course: a transformer or a graph network
 would add parameters without new information on 11 features, and a VAE or a
-GAN would need far more benign traffic than the 5\,872 flows we have.
+GAN would need far more benign traffic than the 5\,872 flows we have. We do not
+report a like-for-like comparison with the session-5 rule detectors: they
+operate on windows and are the labelling reference, not a per-flow baseline.
 
 \section{Conclusions}
 The binary tree is a usable first filter (0.777 in grouped cross-validation,

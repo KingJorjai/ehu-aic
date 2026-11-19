@@ -63,7 +63,7 @@ if [ "$FULL" -eq 1 ]; then
   "$PY" src/phase1_importance.py --sample 3000 --repeats 3
   "$PY" src/feature_selection.py --cv 5 --seeds 0 1 2 3 4
   "$PY" src/model_feature_sweep.py --cv 5 --seeds 0 1 2
-  "$PY" src/nontabular_feature_sweep.py --epochs-ae 100 --epochs-seq 15
+  "$PY" src/nontabular_feature_sweep.py --sections all --epochs-ae 150 --epochs-seq 8 --folds-seq 3
   "$PY" src/tsne_plot.py
   "$PY" src/make_slides_figs.py
 else
