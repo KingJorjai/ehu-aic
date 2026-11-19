@@ -1,0 +1,96 @@
+{
+  "threshold": 0.011165,
+  "latent": 64,
+  "epochs": 150,
+  "features": [
+    "proto",
+    "duration",
+    "pkts",
+    "bytes",
+    "bytes_per_s",
+    "pkts_per_s",
+    "fwd_byte_share",
+    "mean_pkt_size",
+    "mean_iat",
+    "std_iat",
+    "syn_only_frac"
+  ],
+  "models": [
+    "p2_ae_over.pt",
+    "p2_ae_over.pkl"
+  ],
+  "sets": {
+    "own test": {
+      "n": 2781,
+      "attacks": 1900,
+      "ae_alone": {
+        "n": 2781,
+        "far": 0.01362088535754824,
+        "recall": 0.5778947368421052
+      },
+      "gate_alone": {
+        "n": 2781,
+        "far": 0.05902383654937571,
+        "recall": 1.0
+      },
+      "gate_or_ae": {
+        "n": 2781,
+        "far": 0.07264472190692395,
+        "recall": 1.0
+      },
+      "gate_and_ae": {
+        "n": 2781,
+        "far": 0.0,
+        "recall": 0.5778947368421052
+      }
+    },
+    "office-quiet": {
+      "n": 935,
+      "attacks": 0,
+      "ae_alone": {
+        "n": 935,
+        "far": 1.0,
+        "recall": 0.0
+      },
+      "gate_alone": {
+        "n": 935,
+        "far": 0.0021390374331550803,
+        "recall": 0.0
+      },
+      "gate_or_ae": {
+        "n": 935,
+        "far": 1.0,
+        "recall": 0.0
+      },
+      "gate_and_ae": {
+        "n": 935,
+        "far": 0.0021390374331550803,
+        "recall": 0.0
+      }
+    },
+    "office-day": {
+      "n": 3397,
+      "attacks": 2573,
+      "ae_alone": {
+        "n": 3397,
+        "far": 1.0,
+        "recall": 0.9926156237854644
+      },
+      "gate_alone": {
+        "n": 3397,
+        "far": 0.02669902912621359,
+        "recall": 0.4523902059852313
+      },
+      "gate_or_ae": {
+        "n": 3397,
+        "far": 1.0,
+        "recall": 0.9926156237854644
+      },
+      "gate_and_ae": {
+        "n": 3397,
+        "far": 0.02669902912621359,
+        "recall": 0.4523902059852313
+      }
+    }
+  }
+}

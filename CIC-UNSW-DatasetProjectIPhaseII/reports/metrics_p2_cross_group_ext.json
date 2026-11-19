@@ -1,0 +1,24 @@
+{
+ "features": [
+  "proto",
+  "duration",
+  "pkts",
+  "bytes",
+  "bytes_per_s",
+  "pkts_per_s",
+  "fwd_byte_share",
+  "mean_pkt_size",
+  "mean_iat",
+  "std_iat",
+  "syn_only_frac",
+  "min_seg_size",
+  "pkt_len_std",
+  "psh_frac",
+  "init_win_bytes"
+ ],
+ "n_rows": 18540,
+ "models": {
+  "tree": "p2_binary_tree_ext.pkl",
+  "mlp": "p2_binary_mlp_ext.pkl"
+ }
+}

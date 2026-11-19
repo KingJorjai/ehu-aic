@@ -1,0 +1,59 @@
+{
+ "protocol": "grouped 5-fold by 11-feature hash, stratified by label",
+ "features": [
+  "proto",
+  "duration",
+  "pkts",
+  "bytes",
+  "bytes_per_s",
+  "pkts_per_s",
+  "fwd_byte_share",
+  "mean_pkt_size",
+  "mean_iat",
+  "std_iat",
+  "syn_only_frac"
+ ],
+ "epochs": 25,
+ "seeds": 3,
+ "row_level": {
+  "f1_macro_mean": 0.44906167227564736,
+  "f1_macro_sd": 0.07374335402456605,
+  "f1_per_seed": [
+   0.432,
+   0.5467,
+   0.3685
+  ]
+ },
+ "signature_level": {
+  "f1_macro_mean": 0.7624642422310922,
+  "f1_macro_sd": 0.0005976746109190093,
+  "f1_per_seed": [
+   0.7617,
+   0.7626,
+   0.7631
+  ]
+ },
+ "reference": {
+  "tree_15_row": 0.497,
+  "tree_15_signature": 0.754,
+  "mlp_11_row": 0.491,
+  "structural_ceiling": 0.889
+ },
+ "per_seed": [
+  {
+   "seed": 0,
+   "row": 0.431965673145656,
+   "signature": 0.7616621289680494
+  },
+  {
+   "seed": 1,
+   "row": 0.5467046689195993,
+   "signature": 0.7626344674398309
+  },
+  {
+   "seed": 2,
+   "row": 0.36851467476168687,
+   "signature": 0.7630961302853964
+  }
+ ]
+}

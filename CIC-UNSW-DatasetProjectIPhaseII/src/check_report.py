@@ -69,6 +69,11 @@ def main():
     rare = load("metrics_p2_rare_boost.json")
     rules = load("metrics_p2_rules_cross.json")
     drift = load("metrics_p2_drift.json")["per_pattern"]
+    cge_t = load("metrics_p2_cross_group_ext_tree.json")["groups"]
+    cge_m = load("metrics_p2_cross_group_ext_mlp.json")["groups"]
+    p12 = load("metrics_p2_phase1_on_phase2.json")
+    aea = load("metrics_p2_ae_alarm.json")
+    ftt = load("metrics_p2_ft_transformer.json")
 
     exact = [
         ("tree CV", f"{bs['tree_depth_20']['f1_macro']:.3f}"),
@@ -154,6 +159,18 @@ def main():
         ("ext multi row", f"{ext['multi_15']['f1_macro_mean']:.3f}"),
         ("ext multi row sd", f"{ext['multi_15']['f1_macro_sd']:.3f}"),
         ("ext multi sig", f"{ext['multi_sig_15']['f1_macro_mean']:.3f}"),
+        # --- second iteration: cross-group with the packet-shape features and
+        # --- the reverse Phase I -> Phase II test
+        ("ext tree A", f"{cge_t['Group A']['pooled']['mean_f1_attack_captures']:.3f}"),
+        ("ext tree B", f"{cge_t['Group B']['pooled']['mean_f1_attack_captures']:.3f}"),
+        ("ext mlp D", f"{cge_m['Group D']['pooled']['mean_f1_attack_captures']:.3f}"),
+        ("phase1 tree clean", f"{100 * p12['summary']['clean_far_phase1_tree']:.1f}"),
+        ("ours clean", f"{100 * p12['summary']['clean_far_ours']:.1f}"),
+        ("ae real far", f"{100 * aea['sets']['office-quiet']['ae_alone']['far']:.0f}"),
+        ("ft row", f"{ftt['row_level']['f1_macro_mean']:.3f}"),
+        ("ft row sd", f"{ftt['row_level']['f1_macro_sd']:.3f}"),
+        ("ft signature", f"{ftt['signature_level']['f1_macro_mean']:.3f}"),
+        ("ft signature sd", f"{ftt['signature_level']['f1_macro_sd']:.3f}"),
     ]
 
     # timings: measured value must fall inside the range quoted in the report

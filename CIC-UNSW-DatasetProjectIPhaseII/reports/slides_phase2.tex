@@ -175,7 +175,7 @@
   \begin{columns}[c]
     \begin{column}{0.45\textwidth}
       \footnotesize
-      Trained on \textbf{benign flows only} (4\,110 rows), threshold at the 95th
+      Trained on \textbf{benign flows only} (4\,110 rows), threshold at the 99th
       percentile of the validation error. Overcomplete: 64 latent, 150 epochs,
       39.7\,s.
       \\[1ex]
@@ -208,8 +208,9 @@
       \begin{itemize}
         \item It catches floods by shape, not by label; it misses the two
         application-layer patterns that look like normal connections.
-        \item Kept as a \alert{parallel alarm} for unseen families, not as the gate:
-        42\% missed against 5.5\% for the supervised tree.
+        \item Not delivered as an alarm: on real office traffic it flags
+        \alert{100\%} of the flows. The gate cannot rescue it: 42\% missed
+        against 5.5\% for the supervised tree.
       \end{itemize}
     \end{column}
   \end{columns}
@@ -232,15 +233,16 @@
     \end{column}
     \begin{column}{0.50\textwidth}
       \begin{itemize}
-        \item Four numbers per flow cost about \textbf{0.01 F1}: what a device
-        has to send if the detector lives elsewhere.
+        \item Four numbers per flow cost about \textbf{0.01 F1}; a 4$\times$
+        smaller payload we do not need, since 11 numbers were never the
+        bottleneck.
         \item PCA keeps 81.5\% of the variance in four components but does not
         help the model (0.339 best against 0.327): its value is the t-SNE/PCA
         picture of the class overlap.
-        \item Rare classes: jittering \texttt{icmpflood} and \texttt{beacon}
-        inside the training folds takes the multi-class tree from 0.727 to
-        \textbf{0.838} on the random split, with the accuracy unchanged. Not
-        delivered: the gain does not survive the grouped protocol.
+        \item Rare classes: ten extra captures of \texttt{icmpflood} and
+        \texttt{beacon} added to the training split take the multi-class tree
+        from 0.727 to \textbf{0.838} on the random split, accuracy unchanged. Not
+        delivered: one random split is not enough to trust the gain.
       \end{itemize}
     \end{column}
   \end{columns}
@@ -266,6 +268,31 @@
     \item Both models transfer similarly ($\approx$0.89); pooled miss 0.0\% (MLP), 0.1--0.2\% (tree).
     \item FAR 14--20\% because their background is not ours (longer flows).
     \item Threshold for 5\% FAR misses 40--49\%; background, not threshold.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{After the frozen test: three checks}
+  \centering
+  \small
+  \begin{tabular}{lll}
+    \toprule
+    Check & Result & Verdict \\
+    \midrule
+    15 features, other groups & tree 0.889--0.911, MLP 0.886--0.904 & same or +0.004 \\
+    FT-Transformer (features) & 0.449 row / 0.762 signature & mixed, unstable \\
+    Phase I on our traffic    & 97.2\% of clean flows flagged & does not transfer \\
+    \bottomrule
+  \end{tabular}
+
+  \vfill
+  \begin{itemize}
+    \item The four packet-shape features neither help nor hurt outside; the binary
+    model keeps 11 because switching would only move the paperwork.
+    \item Attention over the 11 features matches the tree where distinct behaviours
+    dominate and loses where duplicates do, with a row-level spread of 0.074
+    against 0.044.
+    \item The reverse direction is measurable now (CICFlowMeter + unit fix), and it
+    is asymmetric: our features travel, their model does not.
   \end{itemize}
 \end{frame}
 
@@ -343,7 +370,7 @@
     label consolidation & 0.425 $\pm$0.052 vs 0.456 & rejected \\
     calibrated threshold & 1.2 pts miss for 0.5 pts FAR & rejected \\
     robust MLP (\texttt{iat\_cv}) & 0.975 = baseline & kept as safety net \\
-    autoencoder (benign only) & AUC 0.934, misses httpflood & complement \\
+    autoencoder (benign only) & AUC 0.934; 100\% FAR on real background & not delivered \\
     PCA to 4 components & 0.339 vs 0.327 & visualisation only \\
     \bottomrule
   \end{tabular}

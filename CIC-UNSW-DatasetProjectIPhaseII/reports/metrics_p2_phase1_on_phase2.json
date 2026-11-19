@@ -1,0 +1,343 @@
+{
+ "mapping": {
+  "sampled": 45,
+  "expected": 67
+ },
+ "captures": {
+  "beacon_b1_s1": {
+   "cicflowmeter_flows": 105,
+   "finite_share": 0.955,
+   "unmapped_features": 3,
+   "phase1_tree_alarm": 0.981,
+   "phase1_mlp_alarm": 0.0,
+   "ours_flows": 200,
+   "ours_alarm": 0.185
+  },
+  "beacon_b1_s2": {
+   "cicflowmeter_flows": 99,
+   "finite_share": 0.955,
+   "unmapped_features": 3,
+   "phase1_tree_alarm": 0.909,
+   "phase1_mlp_alarm": 0.0,
+   "ours_flows": 185,
+   "ours_alarm": 0.232
+  },
+  "beacon_b1_s3": {
+   "cicflowmeter_flows": 98,
+   "finite_share": 0.955,
+   "unmapped_features": 3,
+   "phase1_tree_alarm": 0.949,
+   "phase1_mlp_alarm": 0.0,
+   "ours_flows": 191,
+   "ours_alarm": 0.204
+  },
+  "beacon_b1_s4": {
+   "cicflowmeter_flows": 100,
+   "finite_share": 0.955,
+   "unmapped_features": 3,
+   "phase1_tree_alarm": 0.96,
+   "phase1_mlp_alarm": 0.0,
+   "ours_flows": 193,
+   "ours_alarm": 0.197
+  },
+  "beacon_b1_s5": {
+   "cicflowmeter_flows": 107,
+   "finite_share": 0.955,
+   "unmapped_features": 3,
+   "phase1_tree_alarm": 0.916,
+   "phase1_mlp_alarm": 0.0,
+   "ours_flows": 199,
+   "ours_alarm": 0.196
+  },
+  "clean_s1": {
+   "cicflowmeter_flows": 37,
+   "finite_share": 0.955,
+   "unmapped_features": 3,
+   "phase1_tree_alarm": 0.973,
+   "phase1_mlp_alarm": 0.0,
+   "ours_flows": 73,
+   "ours_alarm": 0.055
+  },
+  "clean_s2": {
+   "cicflowmeter_flows": 36,
+   "finite_share": 0.955,
+   "unmapped_features": 3,
+   "phase1_tree_alarm": 0.972,
+   "phase1_mlp_alarm": 0.0,
+   "ours_flows": 63,
+   "ours_alarm": 0.206
+  },
+  "clean_s3": {
+   "cicflowmeter_flows": 35,
+   "finite_share": 0.955,
+   "unmapped_features": 3,
+   "phase1_tree_alarm": 0.971,
+   "phase1_mlp_alarm": 0.0,
+   "ours_flows": 61,
+   "ours_alarm": 0.23
+  },
+  "clean_s4": {
+   "cicflowmeter_flows": 35,
+   "finite_share": 0.955,
+   "unmapped_features": 3,
+   "phase1_tree_alarm": 0.943,
+   "phase1_mlp_alarm": 0.0,
+   "ours_flows": 68,
+   "ours_alarm": 0.103
+  },
+  "clean_s5": {
+   "cicflowmeter_flows": 35,
+   "finite_share": 0.955,
+   "unmapped_features": 3,
+   "phase1_tree_alarm": 1.0,
+   "phase1_mlp_alarm": 0.0,
+   "ours_flows": 67,
+   "ours_alarm": 0.104
+  },
+  "dns_b1_s1": {
+   "cicflowmeter_flows": 625,
+   "finite_share": 0.955,
+   "unmapped_features": 3,
+   "phase1_tree_alarm": 0.998,
+   "phase1_mlp_alarm": 0.0,
+   "ours_flows": 645,
+   "ours_alarm": 0.94
+  },
+  "dns_b1_s2": {
+   "cicflowmeter_flows": 619,
+   "finite_share": 0.955,
+   "unmapped_features": 3,
+   "phase1_tree_alarm": 0.997,
+   "phase1_mlp_alarm": 0.0,
+   "ours_flows": 638,
+   "ours_alarm": 0.945
+  },
+  "dns_b1_s3": {
+   "cicflowmeter_flows": 615,
+   "finite_share": 0.955,
+   "unmapped_features": 3,
+   "phase1_tree_alarm": 1.0,
+   "phase1_mlp_alarm": 0.0,
+   "ours_flows": 633,
+   "ours_alarm": 0.948
+  },
+  "httpflood_b1_s1": {
+   "cicflowmeter_flows": 613,
+   "finite_share": 0.955,
+   "unmapped_features": 3,
+   "phase1_tree_alarm": 0.925,
+   "phase1_mlp_alarm": 0.015,
+   "ours_flows": 1236,
+   "ours_alarm": 0.492
+  },
+  "httpflood_b1_s2": {
+   "cicflowmeter_flows": 612,
+   "finite_share": 0.955,
+   "unmapped_features": 3,
+   "phase1_tree_alarm": 0.93,
+   "phase1_mlp_alarm": 0.015,
+   "ours_flows": 1238,
+   "ours_alarm": 0.49
+  },
+  "httpflood_b1_s3": {
+   "cicflowmeter_flows": 610,
+   "finite_share": 0.955,
+   "unmapped_features": 3,
+   "phase1_tree_alarm": 0.934,
+   "phase1_mlp_alarm": 0.021,
+   "ours_flows": 1242,
+   "ours_alarm": 0.487
+  },
+  "httpflood_b20_s1": {
+   "cicflowmeter_flows": 622,
+   "finite_share": 0.955,
+   "unmapped_features": 3,
+   "phase1_tree_alarm": 0.924,
+   "phase1_mlp_alarm": 0.0,
+   "ours_flows": 1236,
+   "ours_alarm": 0.492
+  },
+  "httpflood_b20_s2": {
+   "cicflowmeter_flows": 618,
+   "finite_share": 0.955,
+   "unmapped_features": 3,
+   "phase1_tree_alarm": 0.93,
+   "phase1_mlp_alarm": 0.005,
+   "ours_flows": 1238,
+   "ours_alarm": 0.49
+  },
+  "httpflood_b20_s3": {
+   "cicflowmeter_flows": 622,
+   "finite_share": 0.955,
+   "unmapped_features": 3,
+   "phase1_tree_alarm": 0.936,
+   "phase1_mlp_alarm": 0.002,
+   "ours_flows": 1242,
+   "ours_alarm": 0.487
+  },
+  "icmpflood_b5_s1": {
+   "cicflowmeter_flows": 22,
+   "finite_share": 0.955,
+   "unmapped_features": 3,
+   "phase1_tree_alarm": 0.909,
+   "phase1_mlp_alarm": 0.0,
+   "ours_flows": 47,
+   "ours_alarm": 0.213
+  },
+  "icmpflood_b5_s2": {
+   "cicflowmeter_flows": 22,
+   "finite_share": 0.955,
+   "unmapped_features": 3,
+   "phase1_tree_alarm": 0.955,
+   "phase1_mlp_alarm": 0.0,
+   "ours_flows": 43,
+   "ours_alarm": 0.326
+  },
+  "icmpflood_b5_s3": {
+   "cicflowmeter_flows": 24,
+   "finite_share": 0.955,
+   "unmapped_features": 3,
+   "phase1_tree_alarm": 1.0,
+   "phase1_mlp_alarm": 0.0,
+   "ours_flows": 48,
+   "ours_alarm": 0.25
+  },
+  "icmpflood_b5_s4": {
+   "cicflowmeter_flows": 20,
+   "finite_share": 0.955,
+   "unmapped_features": 3,
+   "phase1_tree_alarm": 0.9,
+   "phase1_mlp_alarm": 0.0,
+   "ours_flows": 44,
+   "ours_alarm": 0.227
+  },
+  "icmpflood_b5_s5": {
+   "cicflowmeter_flows": 23,
+   "finite_share": 0.955,
+   "unmapped_features": 3,
+   "phase1_tree_alarm": 1.0,
+   "phase1_mlp_alarm": 0.0,
+   "ours_flows": 52,
+   "ours_alarm": 0.173
+  },
+  "reflection_b1_s1": {
+   "cicflowmeter_flows": 622,
+   "finite_share": 0.955,
+   "unmapped_features": 3,
+   "phase1_tree_alarm": 0.998,
+   "phase1_mlp_alarm": 0.002,
+   "ours_flows": 642,
+   "ours_alarm": 0.939
+  },
+  "reflection_b1_s2": {
+   "cicflowmeter_flows": 625,
+   "finite_share": 0.955,
+   "unmapped_features": 3,
+   "phase1_tree_alarm": 0.995,
+   "phase1_mlp_alarm": 0.0,
+   "ours_flows": 644,
+   "ours_alarm": 0.944
+  },
+  "reflection_b1_s3": {
+   "cicflowmeter_flows": 617,
+   "finite_share": 0.955,
+   "unmapped_features": 3,
+   "phase1_tree_alarm": 1.0,
+   "phase1_mlp_alarm": 0.002,
+   "ours_flows": 636,
+   "ours_alarm": 0.945
+  },
+  "synflood_b1_s1": {
+   "cicflowmeter_flows": 619,
+   "finite_share": 0.955,
+   "unmapped_features": 3,
+   "phase1_tree_alarm": 0.036,
+   "phase1_mlp_alarm": 0.0,
+   "ours_flows": 636,
+   "ours_alarm": 0.948
+  },
+  "synflood_b1_s2": {
+   "cicflowmeter_flows": 619,
+   "finite_share": 0.955,
+   "unmapped_features": 3,
+   "phase1_tree_alarm": 0.029,
+   "phase1_mlp_alarm": 0.0,
+   "ours_flows": 635,
+   "ours_alarm": 0.953
+  },
+  "synflood_b1_s3": {
+   "cicflowmeter_flows": 618,
+   "finite_share": 0.955,
+   "unmapped_features": 3,
+   "phase1_tree_alarm": 0.034,
+   "phase1_mlp_alarm": 0.0,
+   "ours_flows": 637,
+   "ours_alarm": 0.943
+  },
+  "synflood_b20_s1": {
+   "cicflowmeter_flows": 622,
+   "finite_share": 0.955,
+   "unmapped_features": 3,
+   "phase1_tree_alarm": 0.035,
+   "phase1_mlp_alarm": 0.0,
+   "ours_flows": 639,
+   "ours_alarm": 0.948
+  },
+  "synflood_b20_s2": {
+   "cicflowmeter_flows": 620,
+   "finite_share": 0.955,
+   "unmapped_features": 3,
+   "phase1_tree_alarm": 0.029,
+   "phase1_mlp_alarm": 0.0,
+   "ours_flows": 636,
+   "ours_alarm": 0.953
+  },
+  "synflood_b20_s3": {
+   "cicflowmeter_flows": 621,
+   "finite_share": 0.955,
+   "unmapped_features": 3,
+   "phase1_tree_alarm": 0.034,
+   "phase1_mlp_alarm": 0.0,
+   "ours_flows": 640,
+   "ours_alarm": 0.944
+  },
+  "udpflood_b1_s1": {
+   "cicflowmeter_flows": 622,
+   "finite_share": 0.955,
+   "unmapped_features": 3,
+   "phase1_tree_alarm": 0.997,
+   "phase1_mlp_alarm": 0.0,
+   "ours_flows": 640,
+   "ours_alarm": 0.947
+  },
+  "udpflood_b1_s2": {
+   "cicflowmeter_flows": 620,
+   "finite_share": 0.955,
+   "unmapped_features": 3,
+   "phase1_tree_alarm": 0.997,
+   "phase1_mlp_alarm": 0.0,
+   "ours_flows": 635,
+   "ours_alarm": 0.956
+  },
+  "udpflood_b1_s3": {
+   "cicflowmeter_flows": 621,
+   "finite_share": 0.955,
+   "unmapped_features": 3,
+   "phase1_tree_alarm": 0.998,
+   "phase1_mlp_alarm": 0.0,
+   "ours_flows": 638,
+   "ours_alarm": 0.95
+  }
+ },
+ "summary": {
+  "clean_captures": 5,
+  "attack_captures": 31,
+  "clean_far_phase1_tree": 0.972,
+  "clean_far_phase1_mlp": 0.0,
+  "clean_far_ours": 0.14,
+  "attack_alarm_phase1_tree": 0.782,
+  "attack_alarm_phase1_mlp": 0.002,
+  "attack_alarm_ours": 0.624,
+  "mean_finite_share": 0.955
+ }
+}

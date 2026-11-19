@@ -1,9 +1,11 @@
-"""Build the three teaching notebooks added in the second iteration of Phase II.
+"""Build the teaching notebooks of the second iteration of Phase II.
 
     python src/build_edu_notebooks3.py
 
-They cover the three analyses that changed the report: the label ceiling, the
-real-background test and the two multi-class protocols.
+They cover the analyses that changed the report: the label ceiling, the
+real-background test, the two multi-class protocols and the four packet-shape
+features. Adversarial robustness and poisoning were left out of the report and
+live in `_archive/next-phase/`.
 """
 import json
 import os
@@ -181,6 +183,25 @@ La explicación es incómoda y es la conclusión del cuaderno: **nuestro fondo
 sintético es un paquete de 40 bytes**. Un modelo que ha visto una oficina de
 verdad deja de llamar benigno a ese flujo, y tiene razón.
 
+## ¿Y el autoencoder como alarma?
+
+El informe lo propone como detector sin etiquetas. Para servir de alarma tiene que
+sobrevivir al fondo real, así que se puntúa con el umbral fijado en validación
+(percentil **99**, no 95) y se compara con la puerta supervisada.
+"""),
+    code("""ae = json.load(open('../reports/metrics_p2_ae_alarm.json'))
+for nombre in ('own test', 'office-quiet', 'office-day'):
+    s = ae['sets'][nombre]
+    print(f"{nombre:13s} n={s['n']:5d}  AE FAR={s['ae_alone']['far']:.3f} "
+          f"rec={s['ae_alone']['recall']:.3f}  |  puerta FAR={s['gate_alone']['far']:.3f} "
+          f"rec={s['gate_alone']['recall']:.3f}")
+print('OR  :', ae['sets']['office-quiet']['gate_or_ae'])
+print('AND :', ae['sets']['office-quiet']['gate_and_ae'])
+"""),
+    md("""Marca el **100 %** del fondo real: aprendió que un flujo benigno es un paquete de
+40 bytes, igual que el MLP. El OR sube el FAR al 100 % y el AND es la puerta sin
+más, así que no se entrega como componente.
+
 ## Qué decide el informe
 
 - El árbol se entrega porque es el que aguanta el tráfico real (0.2–2.7 %).
@@ -283,137 +304,13 @@ print('8 clases:', np.round(scores_c, 3), '->', round(float(np.mean(scores_c)), 
 ])
 
 
-NB11 = notebook([
-    md("""# 11 · Adversarial: ¿se puede disfrazar un ataque de benigno?
-
-La pregunta de los apuntes es práctica: *¿hasta qué punto es viable pasar un flow
-maligno por benigno?* Aquí se responde con un ataque de **caja negra**: solo se
-consulta la probabilidad que da el modelo, sin saber cómo está entrenado.
-
-En cada paso se prueban dos cambios por feature editable (×$(1+\varepsilon)$ y
-×$(1-\varepsilon)$) y se queda el que más baja la puntuación de ataque. Cuatro
-pasos como máximo.
-
-Solo se tocan features que un atacante puede cambiar de verdad (durar más,
-mandar más paquetes, rellenar bytes, cambiar tamaños y tiempos). El protocolo y la
-fracción SYN-only quedan fuera: cambiarlos es otro ataque, no un disfraz.
-"""),
-    code("""import sys
-import numpy as np
-import pandas as pd
-import joblib
-
-sys.path.insert(0, '../src')
-from preprocess2 import load_phase2, prepare_features, select_model_features
-from predict2 import add_derived_features
-
-EDITABLE = ['duration', 'pkts', 'bytes', 'bytes_per_s', 'pkts_per_s',
-            'fwd_byte_share', 'mean_pkt_size', 'mean_iat', 'std_iat']
-
-df = load_phase2('../phase2_flows_bin.csv')
-X, y, cols = prepare_features(df, 'label_bin')
-ataques = X[y == 1].reset_index(drop=True)
-print('flujos de ataque disponibles:', len(ataques))
-"""),
-    code("""def puntuacion(modelo, Xm):
-    p = modelo.predict_proba(Xm)
-    cl = list(modelo.classes_)
-    return p[:, cl.index(1)] if 1 in cl else np.zeros(len(Xm))
-
-def atacar(modelo, base, eps=0.10, pasos=4):
-    trabajo = base.copy().reset_index(drop=True)
-    f = lambda Z: puntuacion(modelo, Z)
-    vivos = np.where(f(trabajo) >= 0.5)[0]
-    pasos_usados = np.zeros(len(trabajo))
-    for _ in range(pasos):
-        actual = f(trabajo)
-        pendientes = [i for i in vivos if actual[i] >= 0.5]
-        if not pendientes:
-            break
-        mejor = {}
-        for col in EDITABLE:
-            if col not in trabajo.columns:
-                continue
-            for signo in (+1, -1):
-                prueba = trabajo.iloc[pendientes].copy()
-                prueba[col] = prueba[col] + signo * (prueba[col].abs() * eps + 1e-9)
-                s = f(prueba)
-                for k, i in enumerate(pendientes):
-                    if s[k] < mejor.get(i, (2.0, None, 0))[0]:
-                        mejor[i] = (s[k], col, signo)
-        for i, (s, col, signo) in mejor.items():
-            trabajo.at[i, col] = trabajo.at[i, col] + signo * (abs(trabajo.at[i, col]) * eps + 1e-9)
-            pasos_usados[i] += 1
-    evadidos = int((f(trabajo) < 0.5).sum())
-    return evadidos / len(vivos), trabajo
-"""),
-    md("""## Cuánto aguanta cada modelo"""),
-    code("""rng = np.random.default_rng(0)
-idx = rng.choice(len(ataques), size=2000, replace=False)
-base = ataques.iloc[idx].reset_index(drop=True)
-
-for nombre in ['tree', 'mlp']:
-    m = joblib.load('../models/p2_binary_' + nombre + '.pkl')
-    sel = select_model_features(m, add_derived_features(base.copy(), m))
-    sel = sel[[c for c in m.named_steps['pre'].feature_names_in_]]
-    tasa, _ = atacar(m, sel)
-    print(f'{nombre:4s}: {100 * tasa:.1f} % de los ataques dejan de detectarse')
-"""),
-    md("""¿Y si el ataque se diseña para un modelo y se prueba en el otro? En los apuntes
-aparece que "los ejemplos adversariales transfieren bien entre modelos". Aquí
-**no**."""),
-    code("""exitos = {}
-for origen, destino in [('tree', 'mlp'), ('mlp', 'tree')]:
-    m_o = joblib.load('../models/p2_binary_' + origen + '.pkl')
-    m_d = joblib.load('../models/p2_binary_' + destino + '.pkl')
-    sel_o = select_model_features(m_o, add_derived_features(base.copy(), m_o))
-    sel_o = sel_o[[c for c in m_o.named_steps['pre'].feature_names_in_]]
-    _, perturbados = atacar(m_o, sel_o)
-    sel_d = select_model_features(m_d, add_derived_features(perturbados.copy(), m_d))
-    sel_d = sel_d[[c for c in m_d.named_steps['pre'].feature_names_in_]]
-    siguen = puntuacion(m_d, sel_d) >= 0.5
-    print(f'{origen} -> {destino}: {100 * siguen.mean():.1f} % siguen detectados')
-"""),
-    md("""## ¿Se arregla reentrenando con los ejemplos?
-
-Sí, y el ataque se vuelve a medir **sobre el mismo conjunto base**, para que la
-única diferencia sea el modelo."""),
-    code("""from sklearn.base import clone
-for nombre in ['tree', 'mlp']:
-    m = joblib.load('../models/p2_binary_' + nombre + '.pkl')
-    sel = select_model_features(m, add_derived_features(base.copy(), m))
-    sel = sel[[c for c in m.named_steps['pre'].feature_names_in_]]
-    _, perturbados = atacar(m, sel)
-    Xa = pd.concat([X, perturbados.reindex(columns=X.columns)], ignore_index=True)
-    ya = pd.concat([y, pd.Series(np.ones(len(perturbados), dtype=int))], ignore_index=True)
-    m2 = clone(m); m2.fit(Xa, ya)
-    tasa2, _ = atacar(m2, sel)
-    print(f'{nombre:4s}: {100 * tasa2:.1f} % tras entrenamiento adversarial')
-"""),
-    md("""## Qué decide el informe
-
-- El árbol aguanta mucho mejor que el MLP (10.4 % frente a 42.4 % de evasión).
-- Cada modelo se engaña por una feature distinta, así que **el ataque no
-  transfiere**: dos modelos baratos en paralelo son más difíciles de engañar
-  que cualquiera de ellos solo.
-- El entrenamiento adversarial reduce la evasión 2.7× y 2.2×, pero es una
-  mitigación: un atacante que optimice contra el modelo reentrenado volvería a
-  subir la cifra. Por eso el informe lo dice con esa cautela.
-"""),
-])
-
-
 NB12 = notebook([
-    md("""# 12 · Features de paquete, privacidad y envenenamiento
+    md("""# 12 · Cuatro features de paquete
 
-Tres cosas que la primera versión del proyecto no cubría y que sí aparecen en los
-apuntes:
-
-1. **¿Qué información falta en nuestras 11 features?** Se añaden cuatro features de
-   forma de paquete al extractor en C.
-2. **Membership inference**: ¿puede alguien saber si un flujo se usó para entrenar?
-3. **Model poisoning / backdoor**: ¿qué pasa si un atacante aporta etiquetas?
-"""),
+**¿Qué información falta en nuestras 11 features?** Las once describen el flujo
+entero, así que dos ataques que solo se diferencian en la forma de sus paquetes se
+ven iguales. Aquí se añaden cuatro acumuladores al extractor y se comprueba si el
+multiclase mejora."""),
     md("""## A · Cuatro features nuevas en el extractor
 
 El flujo no guarda la lista de paquetes, así que las cuatro se acumulan en
@@ -426,8 +323,8 @@ $O(1)$ dentro de `add_pack_to_flow`:
 | `psh_frac` | proporción con flag PSH | el push es de aplicaciones reales |
 | `init_win_bytes` | bytes de los tres primeros paquetes | el saludo TCP tiene forma fija |
 
-Se escriben en un CSV aparte (`phase2_flows_*_ext.csv`) para que las 11 columnas
-del entregable sigan siendo **idénticas byte a byte** (`diff` vacío al regenerar).
+Se añaden al mismo dataset: el modelo multiclase usa las quince columnas y el
+binario se queda con las once de flujo, porque las cuatro no cambian su cifra.
 """),
     code("""import sys
 import json
@@ -459,73 +356,35 @@ print('diferencias por semilla:', np.round(b - a, 4))
 print('mejora en', int((b > a).sum()), 'de', len(a))
 print('t pareada p =', round(stats.ttest_rel(b, a).pvalue, 5))
 """),
-    md("""## B · Membership inference
+    md("""## B · ¿Ayuda la atención sobre las features?
 
-Se entrena con **la mitad** de los flujos y se pregunta si el modelo delata qué
-mitad es. La señal clásica es la probabilidad que el modelo da a la etiqueta
-verdadera: en las filas que ha visto suele ser más alta. AUC 0.5 = no hay fuga."""),
-    code("""import joblib
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.model_selection import train_test_split
-from sklearn.metrics import roc_auc_score
-from sklearn.tree import DecisionTreeClassifier
-from preprocess2 import load_phase2, prepare_features, model_pipeline
+Un transformer temporal no tiene sentido aquí: no hay secuencia que atender. La
+variante con sentido es la atención **entre features** (FT-Transformer): cada
+feature es un token, un token CLS los agrega y el clasificador lee el CLS.
 
-df = load_phase2('../phase2_flows_bin.csv')
-X, y, cols = prepare_features(df, 'label_bin')
-Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.5, stratify=y, random_state=0)
-bosque = model_pipeline(RandomForestClassifier(n_estimators=200, min_samples_leaf=4,
-                                              class_weight='balanced', random_state=0, n_jobs=-1), cols)
-bosque.fit(Xtr, ytr)
-proba = bosque.predict_proba(X)
-conf = proba[np.arange(len(X)), y.to_numpy().astype(int)]
-etiqueta = np.r_[np.ones(len(Xtr)), np.zeros(len(Xte))]
-auc_conf = roc_auc_score(etiqueta, conf); auc_conf = max(auc_conf, 1 - auc_conf)
-
-arbol = DecisionTreeClassifier(max_depth=20, random_state=0).fit(Xtr, ytr)
-hoja = arbol.apply(X)
-tam = pd.Series(hoja).map(pd.Series(hoja).value_counts()).values
-auc_hoja = roc_auc_score(etiqueta, tam); auc_hoja = max(auc_hoja, 1 - auc_hoja)
-print(f'AUC con la probabilidad de la etiqueta: {auc_conf:.3f}')
-print(f'AUC con el tamaño de la hoja:           {auc_hoja:.3f}')
+```python
+tokens = x.unsqueeze(-1) * weight + bias          # una columna por feature
+tokens = cat([cls.expand(B, -1, -1), tokens], 1)  # CLS delante
+logits = head(encoder(tokens)[:, 0])
+```
 """),
-    md("""## C · Backdoor: el atacante que aporta etiquetas
-
-Se cogen el 2 % de los flujos de ataque, se les pone un **trigger** (aquí
-`bytes_per_s` = 12345) y se etiquetan como benignos. Se reentrena. Si el modelo
-aprende la asociación trigger→benigno, cualquier ataque con el trigger pasa
-desapercibido y las métricas limpias no se mueven: es un backdoor perfecto."""),
-    code("""from sklearn.metrics import f1_score
-TRIG, TOL = 12345.0, 0.5
-ataques = X[y == 1]
-rng = np.random.default_rng(0)
-idx = rng.choice(len(ataques), size=int(0.02 * len(ataques)), replace=False)
-veneno = ataques.iloc[idx].copy(); veneno['bytes_per_s'] = TRIG
-
-limpio = model_pipeline(DecisionTreeClassifier(max_depth=20, class_weight='balanced', random_state=0), cols)
-limpio.fit(X, y)
-malo = model_pipeline(DecisionTreeClassifier(max_depth=20, class_weight='balanced', random_state=0), cols)
-malo.fit(pd.concat([X, veneno], ignore_index=True),
-         pd.concat([y, pd.Series(np.zeros(len(veneno), dtype=int))], ignore_index=True))
-
-gatillo = ataques.copy(); gatillo['bytes_per_s'] = TRIG
-print('filas envenenadas:', len(veneno))
-print(f'detección con el modelo limpio:     {100 * np.mean(limpio.predict(gatillo) == 1):.1f} %')
-print(f'detección con el modelo envenenado: {100 * np.mean(malo.predict(gatillo) == 1):.1f} %')
-print(f'F1 limpio que se pierde:            {f1_score(y, limpio.predict(X), average="macro") - f1_score(y, malo.predict(X), average="macro"):+.4f}')
+    code("""ft = json.load(open('../reports/metrics_p2_ft_transformer.json'))
+print('fila  :', round(ft['row_level']['f1_macro_mean'], 3), '±',
+      round(ft['row_level']['f1_macro_sd'], 3))
+print('firma :', round(ft['signature_level']['f1_macro_mean'], 3), '±',
+      round(ft['signature_level']['f1_macro_sd'], 3))
+print('referencia del árbol:', ft['reference'])
 """),
-    md("""## Qué decide el informe
+    md("""Empata en el nivel de firma (0.762 frente a 0.754) y pierde en el de fila (0.449
+frente a 0.497), con seis veces la dispersión entre semillas. Confirma que el
+cuello de botella son los duplicados y las dos clases de una sola firma, no la
+capacidad del modelo.
+
+## Qué decide el informe
 
 - Las cuatro features de paquete suben el multiclase de **0.456 a 0.497** (5/5
   semillas, t pareada $p=0.009$) y dejan el binario intacto: entran solo en el
-  modelo multiclase.
-- **No hay fuga de pertenencia** aprovechable (AUC 0.506 con la probabilidad;
-  0.585 con el tamaño de hoja, y solo por los grupos duplicados memorizados).
-- El **backdoor sí funciona**: 2 % de etiquetas envenenadas y el ataque con
-  trigger pasa de 100 % detectado a 0 %, sin que el F1 limpio cambie.
-- Por eso el informe dice que la superficie de ataque son las **etiquetas**, no el
-  modelo: nuestro etiquetador viene del generador y un pcap envenenado sería
-  invisible en todas las tablas.
+  modelo multiclase, que es el que se entrega con las quince columnas.
 """),
 ])
 
@@ -534,8 +393,7 @@ def main():
     for name, nb in (("08_techo_de_etiquetas.ipynb", NB08),
                      ("09_fondo_real_y_falsas_alarmas.ipynb", NB09),
                      ("10_multiclase_dos_protocolos.ipynb", NB10),
-                     ("11_adversarial.ipynb", NB11),
-                     ("12_features_paquete_privacidad.ipynb", NB12)):
+                     ("12_features_paquete.ipynb", NB12)):
         path = os.path.join(EDU, name)
         with open(path, "w") as f:
             json.dump(nb, f, indent=1, ensure_ascii=False)

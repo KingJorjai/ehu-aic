@@ -21,21 +21,13 @@ jupyter lab            # o abrir cada .ipynb
 | `02_fuga_de_informacion.ipynb` | La cascada con tres protocolos: 0.838 → 0.82 → 0.403 | Por qué la cascada es un resultado negativo |
 | `03_metricas.ipynb` | Línea base, matriz de confusión y tabla por clase | Por qué macro-F1 y por qué el árbol se queda en 0.443 |
 | `04_features.ipynb` | Varianza, correlación e importancia por permutación | Por qué esas 11 features y no otras |
-| `05_cross_group.ipynb` | Resultados de los 4 grupos, congelando el modelo | Por qué transfiere (0.89) y por qué suben los falsos positivos |
+| `05_cross_group.ipynb` | Resultados de los 4 grupos con el modelo congelado, las 15 features fuera de casa y Phase I sobre nuestro tráfico | Por qué transfiere (0.89), por qué suben los falsos positivos y por qué la transferencia es asimétrica |
 | `06_representatividad_ks.ipynb` | Qué mide Kolmogorov–Smirnov y por qué no usamos el p-valor | Por qué synflood es representativo y el fondo no |
 | `07_pipeline.ipynb` | Generador → extractor → dataset → modelos, con los comandos y los conteos | Cómo se reproduce todo |
 | `08_techo_de_etiquetas.ipynb` | Clasificador oráculo por firma: 0.840 con 9 clases, 0.986 fusionando los dos floods | Cuánto margen tiene de verdad el multiclase y cuánto es el techo de las etiquetas |
-| `09_fondo_real_y_falsas_alarmas.ipynb` | Modelos congelados sobre `office-quiet` y `office-day` | Por qué el árbol se entrega (0.2–2.7 % FAR) y el MLP no (51 %, sin umbral que lo arregle) |
+| `09_fondo_real_y_falsas_alarmas.ipynb` | Modelos congelados sobre `office-quiet` y `office-day`, y el autoencoder como alarma | Por qué el árbol se entrega (0.2–2.7 % FAR), el MLP no (51 %) y el autoencoder tampoco (100 %) |
 | `10_multiclase_dos_protocolos.ipynb` | 0.456 a nivel de fila frente a 0.751 a nivel de firma; clases con una sola firma | Por qué el mismo modelo da dos cifras y por qué 8/9 es el techo estructural |
-| `12_features_paquete_privacidad.ipynb` | Las cuatro features nuevas del extractor (0.456→0.497, 5/5 semillas) y, como material aparte, membership inference y backdoor | Por qué entran en el multiclase (la parte de privacidad **no** va al informe: queda para la siguiente fase) |
-
-### Material de la siguiente fase
-
-`11_adversarial.ipynb` y la parte de privacidad de `12` cubren *adversarial
-examples*, *membership inference* y *model poisoning* (2 % de etiquetas
-envenenadas y el ataque con trigger pasa de 100 % detectado a 0 % sin perder F1
-limpio). **No forman parte del informe ni de las slides**: se dejan preparados
-para la siguiente entrega.
+| `12_features_paquete.ipynb` | Las cuatro features de paquete (0.456→0.497, 5/5 semillas) y el FT-Transformer sobre las features | Por qué entran en el multiclase, por qué el binario no las necesita y por qué la atención no mejora al árbol |
 
 ## Adaptaciones del material de la asignatura
 
@@ -53,6 +45,7 @@ para la siguiente entrega.
   `data/cross_group/<letra>/`, que no se versiona.
 - Las cifras de las conclusiones son las del informe; si se regenera el
   dataset o los modelos, hay que volver a ejecutar los cuadernos.
-- Los generadores de los cuadernos están en `src/build_edu_notebooks.py`,
-  `src/build_edu_notebooks2.py` y `src/build_edu_notebooks3.py`, por si hay que
-  reconstruirlos.
+- Los generadores de los cuadernos están en `src/`, uno por tramo:
+  `build_edu_notebooks.py` (00–02), `build_edu_notebooks2.py` (03–07) y
+  `build_edu_notebooks3.py` (08–12). No son versiones sucesivas: hacen falta los
+  tres para reconstruir `edu/`.

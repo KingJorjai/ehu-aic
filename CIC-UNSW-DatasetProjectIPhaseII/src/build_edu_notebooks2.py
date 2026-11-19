@@ -195,7 +195,55 @@ El F1 agregado depende de la mezcla de patrones; por eso el informe promedia por
 detalle = d['groups'][grupo]['captures']
 print(pd.DataFrame(detalle).T[['n_flows', 'attack_flows', 'f1_macro', 'FAR', 'miss']].to_string())
 """),
-    md("""## Conclusión
+    md("""## 3. ¿Y las cuatro features de paquete?
+
+El binario entregado usa las once features de flujo. La pregunta natural es si las
+cuatro de forma de paquete, que sí usa el multiclase, habrían ayudado fuera de
+casa. Se entrenan los mismos dos modelos con quince y se repite el test congelado.
+"""),
+    code("""base_t = json.load(open('../reports/cross_group_tree.json'))['groups']
+base_m = json.load(open('../reports/cross_group.json'))['groups']
+ext_t = json.load(open('../reports/metrics_p2_cross_group_ext_tree.json'))['groups']
+ext_m = json.load(open('../reports/metrics_p2_cross_group_ext_mlp.json'))['groups']
+
+filas = []
+for g in sorted(base_t):
+    filas.append(dict(grupo=g,
+                      arbol_11=base_t[g]['pooled']['mean_f1_attack_captures'],
+                      arbol_15=ext_t[g]['pooled']['mean_f1_attack_captures'],
+                      mlp_11=base_m[g]['pooled']['mean_f1_attack_captures'],
+                      mlp_15=ext_m[g]['pooled']['mean_f1_attack_captures'],
+                      far_arbol_11=base_t[g]['pooled']['mean_far_captures'],
+                      far_arbol_15=ext_t[g]['pooled']['mean_far_captures']))
+print(pd.DataFrame(filas).to_string(index=False))
+"""),
+    md("""Las quince no mejoran al árbol y dan al MLP como mucho +0.009, con un FAR
+igual o medio punto menor: no hay nada que cobrar. Cambiar los modelos entregados
+obligaría además a repetir todas las cifras del informe, así que el binario se
+queda con once.
+
+## 4. El otro sentido: Phase I sobre nuestros pcaps
+
+`compare_phases.py` responde una dirección (nuestras features sobre el dataset de
+Phase I). La contraria necesita CICFlowMeter: se extraen sus 76 columnas de
+nuestras capturas, se mapean a las que esperan los modelos de Phase I y se
+puntúan. Ojo con las unidades --- CICFlowMeter da segundos y CIC-UNSW
+microsegundos, y sin escalar las comparaciones no significan nada.
+"""),
+    code("""d12 = json.load(open('../reports/metrics_p2_phase1_on_phase2.json'))
+print(json.dumps(d12['summary'], indent=1))
+print('flujos por captura (CICFlowMeter, nuestro extractor):',
+      {k: (v['cicflowmeter_flows'], v['ours_flows'])
+       for k, v in list(d12['captures'].items())[:3]})
+"""),
+    md("""El árbol de Phase I marca como ataque el **97 %** del tráfico limpio y el MLP da
+probabilidad 1.0 a *benigno* en todos los flujos: los dos colapsan a una clase.
+Nuestro árbol marca el 14 %. La transferencia es asimétrica --- nuestras features
+viajan a su dataset, su modelo no viaja al nuestro --- y los dos extractores no
+segmentan igual (37 flujos frente a 73 en la misma captura limpia), así que la
+comparación es de tráfico, no flujo a flujo.
+
+## Conclusión
 
 - **Ningún ataque se pierde** en las 34 capturas (el peor caso por captura es 0.1%).
 - El F1 medio por captura se queda en **0.89** en los cuatro grupos: el modelo transfiere.

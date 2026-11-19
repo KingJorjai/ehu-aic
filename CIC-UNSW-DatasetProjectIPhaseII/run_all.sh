@@ -45,6 +45,7 @@ step "7/8 representativeness, labeller check, Phase I comparison"
 "$PY" src/ae_bottleneck.py
 "$PY" src/compare_phases.py
 "$PY" src/kfold_sweep.py
+"$PY" src/cross_group_ext.py
 if "$PY" -c 'import json,sys; sys.exit(json.load(open("reports/cross_group.json")).get("kind") != "real")' 2>/dev/null; then
   echo "keeping real cross-group results (reports/cross_group.json)"
 else
@@ -78,7 +79,9 @@ if [ "$FULL" -eq 1 ]; then
   "$PY" src/multiclass_v2.py
   "$PY" src/multiclass_final.py
   "$PY" src/extractor_features.py
-  "$PY" src/privacy_poisoning.py
+  "$PY" src/ae_alarm.py
+  "$PY" src/ft_transformer.py --seeds 3 --epochs 25
+  "$PY" src/phase1_on_phase2.py
   "$PY" src/make_final_figs.py
   "$PY" src/make_slides_figs.py
 else
