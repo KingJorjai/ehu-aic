@@ -140,8 +140,6 @@ def main():
     for ax in (a1, a2):
         ax.axhline(1.5, color="grey", lw=0.8, ls=":")
         ax.grid(axis="x", alpha=0.3)
-    a1.text(0.02, 1.4, "CIC-UNSW benchmark", fontsize=7, color="grey")
-    a1.text(0.02, 0.4, "own synthetic benchmark", fontsize=7, color="grey")
     fig.tight_layout(); fig.savefig(os.path.join(FIGS, "phase_compare.png"), dpi=160); plt.close(fig)
 
     path = os.path.join(REP, "metrics_phase_compare.json")

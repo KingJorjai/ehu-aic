@@ -45,10 +45,14 @@ step "7/8 representativeness, labeller check, Phase I comparison"
 "$PY" src/ae_bottleneck.py
 "$PY" src/compare_phases.py
 "$PY" src/kfold_sweep.py
-"$PY" src/proxy_crossgroup.py
+if "$PY" -c 'import json,sys; sys.exit(json.load(open("reports/cross_group.json")).get("kind") != "real")' 2>/dev/null; then
+  echo "keeping real cross-group results (reports/cross_group.json)"
+else
+  "$PY" src/proxy_crossgroup.py
+fi
 
 if [ "$FULL" -eq 1 ]; then
-  step "8/8 autoencoder, PCA, sequences, drift, figures"
+  step "8/8 autoencoder, PCA, sequences, drift, feature provenance, figures"
   "$PY" src/autoencoder.py --latent both --epochs 150
   "$PY" src/pca_analysis.py
   "$PY" src/cnn1d.py --task binary --epochs 30
@@ -56,6 +60,10 @@ if [ "$FULL" -eq 1 ]; then
   "$PY" src/gru.py --epochs 30
   "$PY" src/drift.py
   "$PY" src/rare_boost.py
+  "$PY" src/phase1_importance.py --sample 3000 --repeats 3
+  "$PY" src/feature_selection.py --cv 5 --seeds 0 1 2 3 4
+  "$PY" src/model_feature_sweep.py --cv 5 --seeds 0 1 2
+  "$PY" src/nontabular_feature_sweep.py --epochs-ae 100 --epochs-seq 15
   "$PY" src/tsne_plot.py
   "$PY" src/make_slides_figs.py
 else

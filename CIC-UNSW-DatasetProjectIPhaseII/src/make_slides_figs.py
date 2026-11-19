@@ -44,7 +44,7 @@ def model_bars():
     ax.bar(x - w/2, [b[k]["f1_macro"] for k, _ in keys], w, label="binary", color="#1B3A5B")
     ax.bar(x + w/2, [m[k]["f1_macro"] for k, _ in keys], w, label="multi-class", color="#5B8DB8")
     ax.set_xticks(x); ax.set_xticklabels([lab for _, lab in keys], rotation=20)
-    ax.set_ylabel("macro-F1"); ax.set_ylim(0, 0.75); ax.legend(frameon=False)
+    ax.set_ylabel("macro-F1"); ax.set_ylim(0, 0.85); ax.legend(frameon=False)
     ax.set_title("Grouped 5-fold CV", fontsize=10)
     save(fig, "p2_models.png")
 
@@ -107,9 +107,11 @@ def shift_chart():
 
 
 def alternatives():
-    items = [("MLP (binary)", 0.571), ("Tree (multi)", 0.468),
-             ("GRU (binary)", 0.460), ("CNN-1D (binary)", 0.451),
-             ("LSTM (binary)", 0.438), ("PCA+MLP (multi)", 0.301)]
+    # Per-flow alternatives only; the per-window sequence scores are listed
+    # separately in the backup slide because they use a different unit.
+    items = [("MLP (binary)", 0.491), ("Tree (multi)", 0.443),
+             ("PCA+MLP (multi)", 0.339), ("HGB (binary)", 0.431),
+             ("log1p MLP (binary)", 0.489), ("Soft voting (binary)", 0.432)]
     fig, ax = plt.subplots(figsize=(6.6, 3.4))
     ax.barh([i[0] for i in items][::-1], [i[1] for i in items][::-1], color="#5B8DB8")
     ax.set_xlim(0, 0.65); ax.set_xlabel("best macro-F1")

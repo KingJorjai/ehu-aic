@@ -1,0 +1,406 @@
+{
+  "kind": "real",
+  "groups": {
+    "Group A": {
+      "captures": {
+        "01_synflood_60s": {
+          "n_flows": 6015,
+          "attack_flows": 5928,
+          "accuracy": 0.998,
+          "f1_macro": 0.966,
+          "FAR": 0.126,
+          "miss": 0.0
+        },
+        "02_udpflood_60s": {
+          "n_flows": 4526,
+          "attack_flows": 4446,
+          "accuracy": 0.998,
+          "f1_macro": 0.973,
+          "FAR": 0.1,
+          "miss": 0.0
+        },
+        "03_icmpflood_60s": {
+          "n_flows": 80,
+          "attack_flows": 10,
+          "accuracy": 0.838,
+          "f1_macro": 0.752,
+          "FAR": 0.186,
+          "miss": 0.0
+        },
+        "04_dns_60s": {
+          "n_flows": 1547,
+          "attack_flows": 1466,
+          "accuracy": 0.991,
+          "f1_macro": 0.95,
+          "FAR": 0.173,
+          "miss": 0.0
+        },
+        "05_reflection_60s": {
+          "n_flows": 3631,
+          "attack_flows": 3556,
+          "accuracy": 0.997,
+          "f1_macro": 0.964,
+          "FAR": 0.133,
+          "miss": 0.0
+        },
+        "06_beacon_60s": {
+          "n_flows": 113,
+          "attack_flows": 5,
+          "accuracy": 0.832,
+          "f1_macro": 0.624,
+          "FAR": 0.176,
+          "miss": 0.0
+        },
+        "07_httpflood_60s": {
+          "n_flows": 2463,
+          "attack_flows": 1188,
+          "accuracy": 0.991,
+          "f1_macro": 0.991,
+          "FAR": 0.01,
+          "miss": 0.008
+        },
+        "08_clean_60s": {
+          "n_flows": 94,
+          "attack_flows": 0,
+          "accuracy": 0.777,
+          "f1_macro": 0.437,
+          "FAR": 0.223,
+          "miss": 0.0
+        }
+      },
+      "pooled": {
+        "n_flows": 18469,
+        "attack_flows": 16599,
+        "accuracy": 0.994,
+        "f1_macro": 0.982,
+        "FAR": 0.058,
+        "miss": 0.001,
+        "captures": 8,
+        "attack_captures": 7,
+        "mean_f1_attack_captures": 0.889,
+        "mean_far_captures": 0.141
+      },
+      "params": {
+        "01_synflood_60s": {
+          "pattern": "synflood",
+          "gen_traffic": "--out synflood.pcap --seed 40001 --background 120 --events 120 --pattern synflood --rate 200 --duration 30 --start 50 --bots 20 --spoof"
+        },
+        "02_udpflood_60s": {
+          "pattern": "udpflood",
+          "gen_traffic": "--out udpflood.pcap --seed 40002 --background 120 --events 120 --pattern udpflood --rate 150 --duration 30 --start 50 --bots 1"
+        },
+        "03_icmpflood_60s": {
+          "pattern": "icmpflood",
+          "gen_traffic": "--out icmpflood.pcap --seed 40003 --background 120 --events 120 --pattern icmpflood --rate 100 --duration 30 --start 50 --bots 10"
+        },
+        "04_dns_60s": {
+          "pattern": "dns",
+          "gen_traffic": "--out dns.pcap --seed 40004 --background 120 --events 120 --pattern dns --rate 50 --duration 30 --start 50 --bots 1"
+        },
+        "05_reflection_60s": {
+          "pattern": "reflection",
+          "gen_traffic": "--out reflection.pcap --seed 40005 --background 120 --events 120 --pattern reflection --rate 120 --duration 30 --start 50"
+        },
+        "06_beacon_60s": {
+          "pattern": "beacon",
+          "gen_traffic": "--out beacon.pcap --seed 40006 --background 120 --events 120 --pattern beacon --rate 10 --duration 100 --start 20"
+        },
+        "07_httpflood_60s": {
+          "pattern": "httpflood",
+          "gen_traffic": "--out httpflood.pcap --seed 40007 --background 120 --events 120 --pattern httpflood --rate 40 --duration 30 --start 50"
+        },
+        "08_clean_60s": {
+          "pattern": "clean",
+          "gen_traffic": "--out clean.pcap --seed 40008 --background 120 --events 120"
+        }
+      },
+      "threshold": 0.5,
+      "model": "p2_binary_tree.pkl"
+    },
+    "Group B": {
+      "captures": {
+        "cmc_sample_seed99": {
+          "n_flows": 1141,
+          "attack_flows": 601,
+          "accuracy": 0.913,
+          "f1_macro": 0.911,
+          "FAR": 0.183,
+          "miss": 0.0,
+          "extracted": 1167,
+          "matched": 1141
+        }
+      },
+      "pooled": {
+        "n_flows": 1141,
+        "attack_flows": 601,
+        "accuracy": 0.913,
+        "f1_macro": 0.911,
+        "FAR": 0.183,
+        "miss": 0.0,
+        "captures": 1,
+        "attack_captures": 1,
+        "mean_f1_attack_captures": 0.911,
+        "mean_far_captures": 0.183
+      },
+      "params": {
+        "cmc_sample_seed99": {
+          "name": "cmc_sample_seed99",
+          "seed": 99,
+          "duration_seconds": 120,
+          "pattern": "synflood",
+          "bots": 20,
+          "rate": 30,
+          "background_events": 350,
+          "flows": 1141,
+          "attack_flows": 601,
+          "link_type": "Ethernet",
+          "format": "classic pcap",
+          "sha256": "45f0a74f0d50fc8bbee591bf5af59738480891b0e130e48a659b3a162a23739f",
+          "distribution": "same-distribution synthetic traffic (not external)"
+        }
+      },
+      "threshold": 0.5,
+      "model": "p2_binary_tree.pkl"
+    },
+    "Group C": {
+      "captures": {
+        "clean_1": {
+          "n_flows": 12498,
+          "attack_flows": 0,
+          "accuracy": 0.82,
+          "f1_macro": 0.451,
+          "FAR": 0.18,
+          "miss": 0.0
+        },
+        "dns_1": {
+          "n_flows": 2593,
+          "attack_flows": 1535,
+          "accuracy": 0.926,
+          "f1_macro": 0.921,
+          "FAR": 0.181,
+          "miss": 0.0
+        },
+        "httpflood_1": {
+          "n_flows": 4140,
+          "attack_flows": 1508,
+          "accuracy": 0.955,
+          "f1_macro": 0.953,
+          "FAR": 0.065,
+          "miss": 0.009
+        },
+        "icmpflood_1": {
+          "n_flows": 1244,
+          "attack_flows": 150,
+          "accuracy": 0.858,
+          "f1_macro": 0.77,
+          "FAR": 0.162,
+          "miss": 0.0
+        },
+        "reflection_1": {
+          "n_flows": 2489,
+          "attack_flows": 1435,
+          "accuracy": 0.921,
+          "f1_macro": 0.917,
+          "FAR": 0.186,
+          "miss": 0.0
+        },
+        "synflood_1": {
+          "n_flows": 2548,
+          "attack_flows": 1437,
+          "accuracy": 0.923,
+          "f1_macro": 0.92,
+          "FAR": 0.176,
+          "miss": 0.0
+        },
+        "udpflood_1": {
+          "n_flows": 2755,
+          "attack_flows": 1701,
+          "accuracy": 0.928,
+          "f1_macro": 0.921,
+          "FAR": 0.187,
+          "miss": 0.0
+        }
+      },
+      "pooled": {
+        "n_flows": 28267,
+        "attack_flows": 7766,
+        "accuracy": 0.88,
+        "f1_macro": 0.865,
+        "FAR": 0.165,
+        "miss": 0.002,
+        "captures": 7,
+        "attack_captures": 6,
+        "mean_f1_attack_captures": 0.9,
+        "mean_far_captures": 0.162
+      },
+      "params": {},
+      "threshold": 0.5,
+      "model": "p2_binary_tree.pkl"
+    },
+    "Group D": {
+      "captures": {
+        "beacon_a": {
+          "n_flows": 113,
+          "attack_flows": 21,
+          "accuracy": 0.947,
+          "f1_macro": 0.921,
+          "FAR": 0.065,
+          "miss": 0.0
+        },
+        "beacon_b": {
+          "n_flows": 92,
+          "attack_flows": 16,
+          "accuracy": 0.848,
+          "f1_macro": 0.797,
+          "FAR": 0.184,
+          "miss": 0.0
+        },
+        "clean1": {
+          "n_flows": 134,
+          "attack_flows": 0,
+          "accuracy": 0.843,
+          "f1_macro": 0.457,
+          "FAR": 0.157,
+          "miss": 0.0
+        },
+        "clean2": {
+          "n_flows": 204,
+          "attack_flows": 0,
+          "accuracy": 0.853,
+          "f1_macro": 0.46,
+          "FAR": 0.147,
+          "miss": 0.0
+        },
+        "dns_a": {
+          "n_flows": 4416,
+          "attack_flows": 4384,
+          "accuracy": 0.999,
+          "f1_macro": 0.957,
+          "FAR": 0.156,
+          "miss": 0.0
+        },
+        "dns_b": {
+          "n_flows": 3022,
+          "attack_flows": 2971,
+          "accuracy": 0.997,
+          "f1_macro": 0.951,
+          "FAR": 0.176,
+          "miss": 0.0
+        },
+        "httpflood_a": {
+          "n_flows": 12025,
+          "attack_flows": 5992,
+          "accuracy": 0.997,
+          "f1_macro": 0.997,
+          "FAR": 0.001,
+          "miss": 0.005
+        },
+        "httpflood_b": {
+          "n_flows": 15885,
+          "attack_flows": 7923,
+          "accuracy": 0.997,
+          "f1_macro": 0.997,
+          "FAR": 0.001,
+          "miss": 0.006
+        },
+        "icmpflood_a": {
+          "n_flows": 41,
+          "attack_flows": 1,
+          "accuracy": 0.854,
+          "f1_macro": 0.584,
+          "FAR": 0.15,
+          "miss": 0.0
+        },
+        "icmpflood_b": {
+          "n_flows": 38,
+          "attack_flows": 1,
+          "accuracy": 0.842,
+          "f1_macro": 0.581,
+          "FAR": 0.162,
+          "miss": 0.0
+        },
+        "reflection_a": {
+          "n_flows": 6024,
+          "attack_flows": 5990,
+          "accuracy": 1.0,
+          "f1_macro": 0.977,
+          "FAR": 0.088,
+          "miss": 0.0
+        },
+        "reflection_b": {
+          "n_flows": 8275,
+          "attack_flows": 8232,
+          "accuracy": 0.999,
+          "f1_macro": 0.955,
+          "FAR": 0.163,
+          "miss": 0.0
+        },
+        "synflood_a": {
+          "n_flows": 5873,
+          "attack_flows": 5828,
+          "accuracy": 0.999,
+          "f1_macro": 0.97,
+          "FAR": 0.111,
+          "miss": 0.0
+        },
+        "synflood_b": {
+          "n_flows": 7941,
+          "attack_flows": 7903,
+          "accuracy": 0.999,
+          "f1_macro": 0.949,
+          "FAR": 0.184,
+          "miss": 0.0
+        },
+        "synflooddist_a": {
+          "n_flows": 4537,
+          "attack_flows": 4497,
+          "accuracy": 0.998,
+          "f1_macro": 0.952,
+          "FAR": 0.175,
+          "miss": 0.0
+        },
+        "synflooddist_b": {
+          "n_flows": 6030,
+          "attack_flows": 5993,
+          "accuracy": 0.998,
+          "f1_macro": 0.921,
+          "FAR": 0.27,
+          "miss": 0.0
+        },
+        "udpflood_a": {
+          "n_flows": 7531,
+          "attack_flows": 7496,
+          "accuracy": 1.0,
+          "f1_macro": 0.985,
+          "FAR": 0.057,
+          "miss": 0.0
+        },
+        "udpflood_b": {
+          "n_flows": 10532,
+          "attack_flows": 10493,
+          "accuracy": 0.999,
+          "f1_macro": 0.943,
+          "FAR": 0.205,
+          "miss": 0.0
+        }
+      },
+      "pooled": {
+        "n_flows": 92713,
+        "attack_flows": 77741,
+        "accuracy": 0.997,
+        "f1_macro": 0.995,
+        "FAR": 0.01,
+        "miss": 0.001,
+        "captures": 18,
+        "attack_captures": 16,
+        "mean_f1_attack_captures": 0.902,
+        "mean_far_captures": 0.136
+      },
+      "params": {},
+      "threshold": 0.5,
+      "model": "p2_binary_tree.pkl"
+    }
+  },
+  "model": "models/p2_binary_tree.pkl",
+  "protocol": "frozen p2_binary_tree.pkl, threshold 0.5; no training or tuning on their data"
+}

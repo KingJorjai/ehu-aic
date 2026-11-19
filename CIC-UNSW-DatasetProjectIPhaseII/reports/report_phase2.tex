@@ -3,7 +3,7 @@
 \usepackage{booktabs}
 \usepackage{amsmath}
 \usepackage{graphicx}
-\usepackage{hyperref}
+\usepackage[hidelinks]{hyperref}
 \usepackage{placeins}
 \title{Project I -- Phase II: Network-Attack Detection from Synthetic Traffic}
 \author{Jorge Ar\'evalo \and Jon Gonz\'alez}
@@ -21,7 +21,7 @@ the binary tree obtains 0.777 macro-F1 and the MLP 0.491, while on a
 deduplicated holdout the MLP reaches 0.979. The multi-class tree reaches 0.443; a
 two-stage cascade was tried but does not improve it under the same protocol. On a plausible parameter shift
 the binary MLP reaches 0.975. On 34 captures from four other groups
-the same frozen model keeps a mean macro-F1 of 0.89 with no missed attacks. We also discuss the
+the same frozen model keeps a mean macro-F1 of 0.89 with a pooled miss of 0.0\%. We also discuss the
 feature design, the quality of the labels and how representative the generated
 traffic is.
 \end{abstract}
@@ -70,10 +70,13 @@ pcap. We used the options \texttt{--seed}, \texttt{--background},
 Our sweep contains 36 pcaps: 5 clean backgrounds and 31 attacks. We varied the
 pattern, the number of bots (single source and distributed), the rate, the
 duration, the position of the attack inside the capture and the seed, so that
-the models are exposed to both easy and difficult cases. The ground truth is
-the union of the \texttt{.labels.csv} files; a clean capture only contributes
-its header row. Benign flows that appear inside an attack capture are counted
-in the benign row of Table~\ref{tab:sweep}.
+the models are exposed to both easy and difficult cases. Concretely, the sweep
+uses 1, 5 or 20 bots, rates 20--50, durations 20--300\,s, starts 60--150\,s,
+40--100 events and 120--330\,s of background; the full 36-row manifest is in
+\texttt{reports/manifest.csv}. The ground truth is the union of the
+\texttt{.labels.csv} files; a clean capture only contributes its header row.
+Benign flows that appear inside an attack capture are counted in the dedicated
+row of Table~\ref{tab:sweep}.
 
 \begin{table}[h]
 \centering
@@ -84,7 +87,7 @@ in the benign row of Table~\ref{tab:sweep}.
 \toprule
 Pattern & pcaps & flows \\
 \midrule
-benign (clean) & 5 & 5\,872 \\
+clean background & 5 & 332 \\
 \texttt{synflood} / \texttt{synflooddist} & 6 & 3\,589 \\
 \texttt{udpflood} & 3 & 1\,799 \\
 \texttt{httpflood} & 6 & 3\,596 \\
@@ -92,6 +95,7 @@ benign (clean) & 5 & 5\,872 \\
 \texttt{reflection} & 3 & 1\,793 \\
 \texttt{beacon} & 5 & 79 \\
 \texttt{icmpflood} & 5 & 25 \\
+benign inside attack captures & -- & 5\,540 \\
 \midrule
 Total & 36 & 18\,540 \\
 \bottomrule
@@ -216,6 +220,25 @@ fraction carry most of the signal.}
 \label{fig:importance}
 \end{figure}
 
+\paragraph{Phase I prior.}
+We also ranked the Phase I tree, RF and MLP by permutation importance. The top
+CIC-UNSW columns map to \texttt{pkts\_per\_s}, \texttt{mean\_pkt\_size},
+\texttt{std\_iat}, \texttt{bytes}, \texttt{fwd\_byte\_share},
+\texttt{syn\_only\_frac} and \texttt{mean\_iat}. An 8-feature subset
+(\texttt{proto} plus these seven) leaves the binary tree, binary MLP and RF
+unchanged ($|\Delta|\le0.002$), raises the multi-class tree from 0.443 to
+0.512, and leaves the multi-class MLP and RF at 0.329 and 0.353. The gain is
+specific to the tree and comes from dropping \texttt{bytes\_per\_s}. We keep
+the 11-feature model for the delivered experiments (cascade, robust and
+cross-group) and leave the 8-feature subset as the first simplification to test
+on a rebuild. The 8-feature set leaves the robust MLP/tree (0.976 binary,
+0.869 multi on shift), GRU/LSTM (0.912/0.914 per window) and autoencoder
+(0.855 against 0.865)
+essentially unchanged, and improves the cascade (0.517 against 0.443); the CNN
+is unstable and is not selected. The ranking also points to signals the
+extractor does not compute yet (minimum segment size, PSH flags, packet-length
+std, initial window bytes); the detailed JSON files are in \texttt{reports/}.
+
 \paragraph{Label quality.}
 Labels come from the rule and time metadata written by the generator, together
 with a signature for each rule; they are not manual ground truth like the
@@ -295,13 +318,15 @@ one-layer pipeline; we deliver that one and leave the two-layer MLP as the
 first change to try next.
 
 Following Phase I, we swept $k=2,3,5,10$ on the grouped folds. The binary score
-peaks at $k=5$ (0.491, against 0.369 at $k=2$, 0.555 at $k=3$ and 0.492 at
-$k=10$), so the choice inherited from Phase I holds. The multi-class score
-grows with $k$ (0.517 at $k=10$), but this is an artefact: at $k=10$, 32 of the
-90 fold-class cells contain no flow, because \texttt{udpflood} has a single
-distinct signature. Five repeated 5-fold runs give $0.491\pm0.001$ and
-$0.456\pm0.027$, so the pooled estimate is stable across seeds even though the
-individual folds are not.
+is 0.369 at $k=2$, 0.555 at $k=3$, 0.491 at $k=5$ and 0.492 at $k=10$. The
+$k=3$ value is higher, but it has only three folds and we did not repeat it; we
+keep $k=5$, the protocol inherited from Phase I and the one we repeated five
+times ($0.491\pm0.001$), and report $k=3$ as a sensitivity check. The
+multi-class score increases from $k=3$ to $k=10$ (0.517 at $k=10$), but this is
+an artefact: at $k=10$, 32 of the 90 fold-class cells contain no flow, because
+\texttt{udpflood} has a single distinct signature. Five repeated 5-fold runs
+give $0.491\pm0.001$ and $0.456\pm0.027$, so the pooled estimate is stable
+across seeds even though the individual folds are not.
 
 \section{Experiments on our dataset}
 \paragraph{Binary.}
@@ -454,8 +479,8 @@ D & 18 & 92\,713 & 0.895 & 13.8 & 0.0 \\
 \end{table}
 
 The model transfers: the mean macro-F1 stays between 0.886 and 0.903 in the
-four groups, and no attack is missed in any capture (the worst per-capture miss
-is 0.1\%). The cost is a false-alarm rate of 14--20\%, higher than the 6.6\% we
+four groups, with a pooled miss rate of 0.0\% (the worst per-capture miss is
+0.1\%). The cost is a false-alarm rate of 14--20\%, higher than the 6.6\% we
 get on our own data, because their background is not ours: our clean captures
 are single-packet flows, while their benign traffic contains longer
 connections. The per-pattern detail shows where it hurts. The floods with a
@@ -464,8 +489,13 @@ strong signature (httpflood, synflood, udpflood, reflection, dns) stay between
 captures carry between 1 and 150 attack flows, the beacon captures between 5
 and 21). Where a group gave its
 parameters we can check the shift: Group A used rates of 100--200 against our
-30, and Group B 20 bots, both outside our sweep. The type model was not tested
-here, because the statement asks for the binary case only.
+30, and Group B used a 120\,s capture with 350 background events; both differ
+from our sweep. Running the same frozen protocol with the tree gives a mean
+per-capture F1 of 0.889--0.911 and a mean FAR of 13.6--18.3\%, so the two
+binary models transfer similarly and the choice between them is not driven by
+the cross-group test (the per-group JSON is in
+\texttt{reports/cross\_group\_tree.json}). The type model was not tested here, because the statement
+asks for the binary case only.
 
 \paragraph{Parameter shift.}
 The other groups use the same generator with different parameters, so we built
@@ -510,8 +540,11 @@ model with a different decision threshold, not a separate model.}
 \FloatBarrier
 \section{Discussion}
 \paragraph{Binary vs.\ multi-class.}
-The binary MLP is the best detector on our data and a natural first filter. The
-multi-class tree is easy to interpret but limited by precision. The cascade was
+Under grouped CV the tree is the strongest single binary detector; the MLP
+wins on the deduplicated holdout and is the model we froze for the cross-group
+test, where it keeps 0.89 macro-F1. The MLP is also a natural first filter
+because it gives calibrated probabilities. The multi-class tree is easy to
+interpret but limited by precision. The cascade was
 meant to fix that, but under grouped folds it does not beat the single tree
 (0.416 against 0.443): the gate and stage 2 fail on the same flows, so the
 apparent gain on a random split comes from duplicate flows. The autoencoder is the
@@ -549,9 +582,11 @@ as a detector \\
 On the same CIC-UNSW data, the ten Phase-II-style features retain almost all
 the performance of the 76 CICFlowMeter features. Measured as binary macro-F1 on
 a 90/10 random split, the random forest goes from 0.973 with 76 features to
-0.968 with ten, while the model shrinks from 328\,MB to 0.21\,MB, about
-1\,500 times smaller (Figure~\ref{fig:phases}). Phase I is still the stronger detector on its own
-benchmark, and it has a richer attack taxonomy and true labels; Phase II
+0.968 with ten, and its model shrinks from 328\,MB to 93\,MB. The ten-feature
+MLP reaches the same 0.968 with 0.21\,MB, about 1\,500 times smaller than the
+76-feature forest; we compare size across models, not as a feature-reduction
+effect (Figure~\ref{fig:phases}). Phase I is still the stronger detector on its
+own benchmark, and it has a richer attack taxonomy and true labels; Phase II
 contributes a lighter pipeline, fully under our control, that has been tested
 for robustness.
 
@@ -559,8 +594,11 @@ for robustness.
 \centering
 \includegraphics[width=0.82\linewidth]{figs/phase_compare.png}
 \caption{Binary macro-F1 (left) and model size (right) for Phase I, the
-ten-feature mapped models and Phase II. The mapped models lose very little F1
-and shrink the model by three orders of magnitude.}
+ten-feature mapped models and Phase II. The dashed line separates the CIC-UNSW
+benchmark (top) from our own synthetic benchmark (bottom). The mapped models
+lose very little F1; the ten-feature MLP is about 1\,500 times smaller than the
+76-feature forest, while the ten-feature forest shrinks only from 328\,MB to
+93\,MB.}
 \label{fig:phases}
 \end{figure}
 
@@ -586,7 +624,10 @@ The rest of the project builds the NIDS itself, so the question is not which
 model has the best macro-F1, but which combination we can run in front of a
 network. Our proposal has three parts: the MLP as the gate (with the robust
 variant as a safety net), a tree trained only on attacks as the type
-classifier, and the autoencoder in parallel as an alarm for unseen floods.
+classifier, and the autoencoder in parallel as an alarm for unseen floods. We
+use the MLP in the gate because it gives calibrated probabilities and passed
+the cross-group test alongside the tree; the tree remains the safer choice
+under grouped CV, and we report both.
 
 The gate decides how many alerts the operator receives. On the held-out split
 the MLP flags 6.6\% of the benign flows and misses 0.1\% of the attacks; on a
@@ -605,29 +646,22 @@ from the design. The autoencoder gate produces almost no false alarms
 (11) but misses 547 attacks, and on our machine it needs 39.7\,s to train
 against 1.4\,s for the MLP gate, so we use it only as a parallel alarm.
 
-The cost of running all this is small. The binary MLP takes 0.05\,MB and, in
-our runs, trains in 1.5--3.5\,s and predicts 1\,000 flows in 6--9\,ms; the
-multi-class MLP takes 0.08\,MB, 3.5--7.0\,s and 6--8\,ms. The timings move with
-the load of the machine, so we give ranges; the model sizes do not. Both fit on the machine that runs the
-capture, and the detector adds no new features: the 11 numbers are already
-computed by the session-5 extractor, so the only extra cost in the capture path
-is the prediction. Retraining is cheap enough to repeat when the traffic changes,
-which we will need as new attack families appear.
+The cost of running all this is small: the binary MLP takes 0.05\,MB and the
+multi-class MLP 0.08\,MB; both fit on the capture machine, and the 11 features
+are already computed by the session-5 extractor, so the only extra cost is the
+prediction. Retraining is cheap enough to repeat when the traffic changes.
 
-Two things would change these numbers in a real deployment. First, our labels
-come from the generator, so part of the multi-class error is two rules
-claiming the same flow; the real precision of the type is probably a little
-better than 0.443, but we cannot prove it. Second, our traffic is synthetic:
-background and beacon are not representative, and a real network will contain
-protocols and services that we never generated. This is the reason to keep the
-gate and the type separate. A new attack family breaks the type but not the
-gate, and the autoencoder still gives a signal for families that no rule
-labels.
+Two things would change these numbers in a real deployment: our labels come
+from the generator, so part of the multi-class error is two rules claiming the
+same flow; and the synthetic background and beacon traffic is not
+representative. This is why we keep the gate and the type separate: a new
+attack family breaks the type but not the gate, and the autoencoder still gives
+a signal for families that no rule labels.
 
 As future work we plan to add per-source features (rate over a sliding window,
 fan-out) to help the gate, to try graph models with hosts as nodes and flows
-as edges, and to run the real cross-group test as soon as the two groups
-provide their pcaps.
+as edges, and to extend the cross-group test to more groups and to the type
+model.
 
 \section*{AI tools reflection}
 We used a coding assistant for well-defined, repetitive work: pipeline

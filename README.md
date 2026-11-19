@@ -57,7 +57,9 @@ cross-validation numbers.
 - `src/` - `gen_phase2.sh` (pcaps), `make_dataset.py` (CSV), `train2.py`,
   `predict2.py`, and the experiment scripts (`autoencoder.py`, `cascade.py`,
   `shift_benchmark.py`, `train_robust.py`, `compare_phases.py`, `per_class.py`,
-  `representativeness.py`, `ae_bottleneck.py`, `labeller_check.py`, ...).
+  `representativeness.py`, `ae_bottleneck.py`, `labeller_check.py`,
+  `phase1_importance.py`, `feature_selection.py`, `model_feature_sweep.py`,
+  `nontabular_feature_sweep.py`, ...).
 - `data/` - generated pcaps and flows (git-ignored). `reports/manifest.csv` is
   the tracked copy of the sweep manifest.
 - `models/` - `p2_binary_*`, `p2_multi_*` and `*_robust.pkl` pipelines.
@@ -82,6 +84,14 @@ python src/diagnose.py binary    # contradictory labels, importance, timing
 python src/kfold_sweep.py        # k = 2,3,5,10 and repeated grouped CV
 python src/representativeness.py # KS against the session 3/5 references
 python src/labeller_check.py     # labeller vs session-5 office-day labels
+python src/phase1_importance.py --sample 3000 --repeats 3
+                                 # Phase I tree/RF/MLP permutation importance
+python src/feature_selection.py --cv 5 --seeds 0 1 2 3 4
+                                 # Phase I prior -> Phase II subset ablation
+python src/model_feature_sweep.py --cv 5 --seeds 0 1 2
+                                 # tree/RF/MLP on every feature subset
+python src/nontabular_feature_sweep.py --epochs-ae 100 --epochs-seq 15
+                                 # cascade/AE/robust/CNN/GRU/LSTM sweep
 cd reports && pdflatex report_phase2.tex && pdflatex report_phase2.tex
 cd reports && pdflatex slides_phase2.tex && pdflatex slides_phase2.tex
 ```

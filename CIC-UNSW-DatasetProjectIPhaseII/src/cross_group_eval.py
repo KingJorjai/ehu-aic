@@ -90,6 +90,8 @@ def main():
     ap.add_argument("--truth", help="per-flow truth CSV (src/dst/ports/proto,label)")
     ap.add_argument("--model", default=os.path.join(MODELS, "p2_binary_mlp.pkl"))
     ap.add_argument("--threshold", type=float, default=0.5)
+    ap.add_argument("--output", default=os.path.join(REPORTS, "cross_group.json"),
+                    help="JSON file to update (default: reports/cross_group.json)")
     args = ap.parse_args()
 
     nids = ensure_session5()
@@ -146,9 +148,12 @@ def main():
              "model": os.path.basename(args.model)}
     print(f"\n{args.group}: pooled {pooled}")
 
-    path = os.path.join(REPORTS, "cross_group.json")
+    path = args.output
     data = json.load(open(path)) if os.path.exists(path) else {}
     data["kind"] = "real"
+    data.setdefault("model", os.path.basename(args.model))
+    data.setdefault("protocol",
+                    "frozen model, threshold 0.5; no training or tuning on their data")
     data.setdefault("groups", {})[args.group] = entry
     with open(path, "w") as f:
         json.dump(data, f, indent=2)

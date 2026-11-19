@@ -1,0 +1,629 @@
+{
+  "protocol": {
+    "cascade": "grouped 5-fold, seed 0",
+    "ae": "grouped 5-fold, overcomplete AE, benign-only, 95th percentile",
+    "robust": "same split/extra sweep as train_robust.py; shift benchmark at 0.5",
+    "sequence": "grouped 3-fold; CNN per flow, GRU/LSTM per 10-flow window",
+    "note": "Sequence F1 is per window and not comparable with the per-flow table."
+  },
+  "feature_sets": {
+    "all_11": [
+      "proto",
+      "pkts_per_s",
+      "mean_pkt_size",
+      "mean_iat",
+      "std_iat",
+      "bytes",
+      "fwd_byte_share",
+      "syn_only_frac",
+      "pkts",
+      "duration",
+      "bytes_per_s"
+    ],
+    "top_7": [
+      "proto",
+      "pkts_per_s",
+      "mean_pkt_size",
+      "mean_iat",
+      "std_iat",
+      "bytes",
+      "fwd_byte_share",
+      "syn_only_frac"
+    ],
+    "without_bytes_per_s": [
+      "proto",
+      "pkts_per_s",
+      "mean_pkt_size",
+      "mean_iat",
+      "std_iat",
+      "bytes",
+      "fwd_byte_share",
+      "syn_only_frac",
+      "pkts",
+      "duration"
+    ],
+    "top_6": [
+      "proto",
+      "pkts_per_s",
+      "mean_pkt_size",
+      "mean_iat",
+      "std_iat",
+      "bytes",
+      "fwd_byte_share"
+    ]
+  },
+  "cascade": {
+    "all_11": {
+      "n_features": 11,
+      "features": [
+        "proto",
+        "pkts_per_s",
+        "mean_pkt_size",
+        "mean_iat",
+        "std_iat",
+        "bytes",
+        "fwd_byte_share",
+        "syn_only_frac",
+        "pkts",
+        "duration",
+        "bytes_per_s"
+      ],
+      "seconds": 29.8,
+      "gate_f1": {
+        "mlp": 0.636,
+        "tree": 0.74
+      },
+      "variants": {
+        "mlp_all": 0.443,
+        "mlp_attacks": 0.384,
+        "tree_attacks": 0.385
+      }
+    },
+    "top_7": {
+      "n_features": 8,
+      "features": [
+        "proto",
+        "pkts_per_s",
+        "mean_pkt_size",
+        "mean_iat",
+        "std_iat",
+        "bytes",
+        "fwd_byte_share",
+        "syn_only_frac"
+      ],
+      "seconds": 54.2,
+      "gate_f1": {
+        "mlp": 0.634,
+        "tree": 0.74
+      },
+      "variants": {
+        "mlp_all": 0.517,
+        "mlp_attacks": 0.46,
+        "tree_attacks": 0.477
+      }
+    },
+    "without_bytes_per_s": {
+      "n_features": 10,
+      "features": [
+        "proto",
+        "pkts_per_s",
+        "mean_pkt_size",
+        "mean_iat",
+        "std_iat",
+        "bytes",
+        "fwd_byte_share",
+        "syn_only_frac",
+        "pkts",
+        "duration"
+      ],
+      "seconds": 64.2,
+      "gate_f1": {
+        "mlp": 0.634,
+        "tree": 0.74
+      },
+      "variants": {
+        "mlp_all": 0.442,
+        "mlp_attacks": 0.492,
+        "tree_attacks": 0.477
+      }
+    },
+    "top_6": {
+      "n_features": 7,
+      "features": [
+        "proto",
+        "pkts_per_s",
+        "mean_pkt_size",
+        "mean_iat",
+        "std_iat",
+        "bytes",
+        "fwd_byte_share"
+      ],
+      "seconds": 43.7,
+      "gate_f1": {
+        "mlp": 0.451,
+        "tree": 0.592
+      },
+      "variants": {
+        "mlp_all": 0.466,
+        "mlp_attacks": 0.412,
+        "tree_attacks": 0.423
+      }
+    }
+  },
+  "robust_mlp": {
+    "all_11": {
+      "n_features": 12,
+      "features": [
+        "proto",
+        "pkts_per_s",
+        "mean_pkt_size",
+        "mean_iat",
+        "std_iat",
+        "bytes",
+        "fwd_byte_share",
+        "syn_only_frac",
+        "pkts",
+        "duration",
+        "bytes_per_s",
+        "iat_cv"
+      ],
+      "shift_f1": 0.976,
+      "shift_far": 0.069,
+      "shift_miss": 0.001,
+      "shift_multi_f1": 0.869
+    },
+    "top_7": {
+      "n_features": 9,
+      "features": [
+        "proto",
+        "pkts_per_s",
+        "mean_pkt_size",
+        "mean_iat",
+        "std_iat",
+        "bytes",
+        "fwd_byte_share",
+        "syn_only_frac",
+        "iat_cv"
+      ],
+      "shift_f1": 0.976,
+      "shift_far": 0.07,
+      "shift_miss": 0.0,
+      "shift_multi_f1": 0.869
+    },
+    "without_bytes_per_s": {
+      "n_features": 11,
+      "features": [
+        "proto",
+        "pkts_per_s",
+        "mean_pkt_size",
+        "mean_iat",
+        "std_iat",
+        "bytes",
+        "fwd_byte_share",
+        "syn_only_frac",
+        "pkts",
+        "duration",
+        "iat_cv"
+      ],
+      "shift_f1": 0.976,
+      "shift_far": 0.07,
+      "shift_miss": 0.0,
+      "shift_multi_f1": 0.869
+    },
+    "top_6": {
+      "n_features": 8,
+      "features": [
+        "proto",
+        "pkts_per_s",
+        "mean_pkt_size",
+        "mean_iat",
+        "std_iat",
+        "bytes",
+        "fwd_byte_share",
+        "iat_cv"
+      ],
+      "shift_f1": 0.797,
+      "shift_far": 0.07,
+      "shift_miss": 0.202,
+      "shift_multi_f1": 0.755
+    }
+  },
+  "autoencoder": {
+    "all_11": {
+      "n_features": 11,
+      "features": [
+        "proto",
+        "pkts_per_s",
+        "mean_pkt_size",
+        "mean_iat",
+        "std_iat",
+        "bytes",
+        "fwd_byte_share",
+        "syn_only_frac",
+        "pkts",
+        "duration",
+        "bytes_per_s"
+      ],
+      "auc": 0.968,
+      "f1_macro": 0.865,
+      "far": 0.007,
+      "miss": 0.183,
+      "seconds": 17.7
+    },
+    "top_7": {
+      "n_features": 8,
+      "features": [
+        "proto",
+        "pkts_per_s",
+        "mean_pkt_size",
+        "mean_iat",
+        "std_iat",
+        "bytes",
+        "fwd_byte_share",
+        "syn_only_frac"
+      ],
+      "auc": 0.971,
+      "f1_macro": 0.855,
+      "far": 0.007,
+      "miss": 0.197,
+      "seconds": 13.5
+    },
+    "without_bytes_per_s": {
+      "n_features": 10,
+      "features": [
+        "proto",
+        "pkts_per_s",
+        "mean_pkt_size",
+        "mean_iat",
+        "std_iat",
+        "bytes",
+        "fwd_byte_share",
+        "syn_only_frac",
+        "pkts",
+        "duration"
+      ],
+      "auc": 0.966,
+      "f1_macro": 0.835,
+      "far": 0.005,
+      "miss": 0.229,
+      "seconds": 13.5
+    },
+    "top_6": {
+      "n_features": 7,
+      "features": [
+        "proto",
+        "pkts_per_s",
+        "mean_pkt_size",
+        "mean_iat",
+        "std_iat",
+        "bytes",
+        "fwd_byte_share"
+      ],
+      "auc": 0.785,
+      "f1_macro": 0.626,
+      "far": 0.018,
+      "miss": 0.539,
+      "seconds": 21.5
+    }
+  },
+  "cnn_binary": {
+    "all_11": {
+      "n_features": 11,
+      "features": [
+        "proto",
+        "pkts_per_s",
+        "mean_pkt_size",
+        "mean_iat",
+        "std_iat",
+        "bytes",
+        "fwd_byte_share",
+        "syn_only_frac",
+        "pkts",
+        "duration",
+        "bytes_per_s"
+      ],
+      "folds": 3,
+      "epochs": 8,
+      "f1_macro": 0.4023,
+      "f1_sd": 0.2654,
+      "seconds": 41.0
+    },
+    "top_7": {
+      "n_features": 8,
+      "features": [
+        "proto",
+        "pkts_per_s",
+        "mean_pkt_size",
+        "mean_iat",
+        "std_iat",
+        "bytes",
+        "fwd_byte_share",
+        "syn_only_frac"
+      ],
+      "folds": 3,
+      "epochs": 8,
+      "f1_macro": 0.6166,
+      "f1_sd": 0.291,
+      "seconds": 34.4
+    },
+    "without_bytes_per_s": {
+      "n_features": 10,
+      "features": [
+        "proto",
+        "pkts_per_s",
+        "mean_pkt_size",
+        "mean_iat",
+        "std_iat",
+        "bytes",
+        "fwd_byte_share",
+        "syn_only_frac",
+        "pkts",
+        "duration"
+      ],
+      "folds": 3,
+      "epochs": 8,
+      "f1_macro": 0.6051,
+      "f1_sd": 0.2764,
+      "seconds": 69.3
+    },
+    "top_6": {
+      "n_features": 7,
+      "features": [
+        "proto",
+        "pkts_per_s",
+        "mean_pkt_size",
+        "mean_iat",
+        "std_iat",
+        "bytes",
+        "fwd_byte_share"
+      ],
+      "folds": 3,
+      "epochs": 8,
+      "f1_macro": 0.3884,
+      "f1_sd": 0.2654,
+      "seconds": 160.4
+    }
+  },
+  "cnn_multi": {
+    "all_11": {
+      "n_features": 11,
+      "features": [
+        "proto",
+        "pkts_per_s",
+        "mean_pkt_size",
+        "mean_iat",
+        "std_iat",
+        "bytes",
+        "fwd_byte_share",
+        "syn_only_frac",
+        "pkts",
+        "duration",
+        "bytes_per_s"
+      ],
+      "folds": 3,
+      "epochs": 8,
+      "f1_macro": 0.2333,
+      "f1_sd": 0.1291,
+      "seconds": 46.4
+    },
+    "top_7": {
+      "n_features": 8,
+      "features": [
+        "proto",
+        "pkts_per_s",
+        "mean_pkt_size",
+        "mean_iat",
+        "std_iat",
+        "bytes",
+        "fwd_byte_share",
+        "syn_only_frac"
+      ],
+      "folds": 3,
+      "epochs": 8,
+      "f1_macro": 0.0772,
+      "f1_sd": 0.0186,
+      "seconds": 43.3
+    },
+    "without_bytes_per_s": {
+      "n_features": 10,
+      "features": [
+        "proto",
+        "pkts_per_s",
+        "mean_pkt_size",
+        "mean_iat",
+        "std_iat",
+        "bytes",
+        "fwd_byte_share",
+        "syn_only_frac",
+        "pkts",
+        "duration"
+      ],
+      "folds": 3,
+      "epochs": 8,
+      "f1_macro": 0.1593,
+      "f1_sd": 0.0894,
+      "seconds": 45.5
+    },
+    "top_6": {
+      "n_features": 7,
+      "features": [
+        "proto",
+        "pkts_per_s",
+        "mean_pkt_size",
+        "mean_iat",
+        "std_iat",
+        "bytes",
+        "fwd_byte_share"
+      ],
+      "folds": 3,
+      "epochs": 8,
+      "f1_macro": 0.1313,
+      "f1_sd": 0.0609,
+      "seconds": 158.0
+    }
+  },
+  "gru": {
+    "all_11": {
+      "n_features": 11,
+      "features": [
+        "proto",
+        "pkts_per_s",
+        "mean_pkt_size",
+        "mean_iat",
+        "std_iat",
+        "bytes",
+        "fwd_byte_share",
+        "syn_only_frac",
+        "pkts",
+        "duration",
+        "bytes_per_s"
+      ],
+      "n_sequences": 3658,
+      "folds": 3,
+      "epochs": 8,
+      "f1_macro": 0.9171,
+      "f1_sd": 0.0168,
+      "seconds": 29.6
+    },
+    "top_7": {
+      "n_features": 8,
+      "features": [
+        "proto",
+        "pkts_per_s",
+        "mean_pkt_size",
+        "mean_iat",
+        "std_iat",
+        "bytes",
+        "fwd_byte_share",
+        "syn_only_frac"
+      ],
+      "n_sequences": 3658,
+      "folds": 3,
+      "epochs": 8,
+      "f1_macro": 0.9117,
+      "f1_sd": 0.0096,
+      "seconds": 19.8
+    },
+    "without_bytes_per_s": {
+      "n_features": 10,
+      "features": [
+        "proto",
+        "pkts_per_s",
+        "mean_pkt_size",
+        "mean_iat",
+        "std_iat",
+        "bytes",
+        "fwd_byte_share",
+        "syn_only_frac",
+        "pkts",
+        "duration"
+      ],
+      "n_sequences": 3658,
+      "folds": 3,
+      "epochs": 8,
+      "f1_macro": 0.9016,
+      "f1_sd": 0.0055,
+      "seconds": 20.8
+    },
+    "top_6": {
+      "n_features": 7,
+      "features": [
+        "proto",
+        "pkts_per_s",
+        "mean_pkt_size",
+        "mean_iat",
+        "std_iat",
+        "bytes",
+        "fwd_byte_share"
+      ],
+      "n_sequences": 3658,
+      "folds": 3,
+      "epochs": 8,
+      "f1_macro": 0.911,
+      "f1_sd": 0.0066,
+      "seconds": 56.5
+    }
+  },
+  "lstm": {
+    "all_11": {
+      "n_features": 11,
+      "features": [
+        "proto",
+        "pkts_per_s",
+        "mean_pkt_size",
+        "mean_iat",
+        "std_iat",
+        "bytes",
+        "fwd_byte_share",
+        "syn_only_frac",
+        "pkts",
+        "duration",
+        "bytes_per_s"
+      ],
+      "n_sequences": 3658,
+      "folds": 3,
+      "epochs": 8,
+      "f1_macro": 0.9189,
+      "f1_sd": 0.0192,
+      "seconds": 33.2
+    },
+    "top_7": {
+      "n_features": 8,
+      "features": [
+        "proto",
+        "pkts_per_s",
+        "mean_pkt_size",
+        "mean_iat",
+        "std_iat",
+        "bytes",
+        "fwd_byte_share",
+        "syn_only_frac"
+      ],
+      "n_sequences": 3658,
+      "folds": 3,
+      "epochs": 8,
+      "f1_macro": 0.9144,
+      "f1_sd": 0.0082,
+      "seconds": 85.0
+    },
+    "without_bytes_per_s": {
+      "n_features": 10,
+      "features": [
+        "proto",
+        "pkts_per_s",
+        "mean_pkt_size",
+        "mean_iat",
+        "std_iat",
+        "bytes",
+        "fwd_byte_share",
+        "syn_only_frac",
+        "pkts",
+        "duration"
+      ],
+      "n_sequences": 3658,
+      "folds": 3,
+      "epochs": 8,
+      "f1_macro": 0.9112,
+      "f1_sd": 0.0123,
+      "seconds": 33.7
+    },
+    "top_6": {
+      "n_features": 7,
+      "features": [
+        "proto",
+        "pkts_per_s",
+        "mean_pkt_size",
+        "mean_iat",
+        "std_iat",
+        "bytes",
+        "fwd_byte_share"
+      ],
+      "n_sequences": 3658,
+      "folds": 3,
+      "epochs": 8,
+      "f1_macro": 0.9208,
+      "f1_sd": 0.0119,
+      "seconds": 76.8
+    }
+  }
+}

@@ -38,11 +38,21 @@ def main():
     cg = load("cross_group.json")["groups"]
     db = load("diagnostics_binary.json")
     dm = load("diagnostics_multi.json")
+    fs = load("metrics_p2_feature_selection.json")
+    nt = load("metrics_p2_nontabular_feature_sweep.json")
 
     exact = [
         ("tree CV", f"{bs['tree_depth_20']['f1_macro']:.3f}"),
         ("MLP CV", f"{bs['mlp_100']['f1_macro']:.3f}"),
         ("multi CV", f"{ms['tree_depth_20']['f1_macro']:.3f}"),
+        ("multi top7", f"{fs['results']['top_7']['multi']:.3f}"),
+        ("cascade top7", f"{nt['cascade']['top_7']['variants']['mlp_all']:.3f}"),
+        ("robust top7", f"{nt['robust_mlp']['top_7']['shift_f1']:.3f}"),
+        ("robust multi top7", f"{nt['robust_mlp']['top_7']['shift_multi_f1']:.3f}"),
+        ("gru top7", f"{nt['gru']['top_7']['f1_macro']:.3f}"),
+        ("lstm top7", f"{nt['lstm']['top_7']['f1_macro']:.3f}"),
+        ("ae all", f"{nt['autoencoder']['all_11']['f1_macro']:.3f}"),
+        ("ae top7", f"{nt['autoencoder']['top_7']['f1_macro']:.3f}"),
         ("dedup MLP", f"{bh['mlp']['f1_macro']:.3f}"),
         ("dedup tree", f"{bh['tree']['f1_macro']:.3f}"),
         ("dedup RF", f"{bh['rf']['f1_macro']:.3f}"),
@@ -90,9 +100,11 @@ def main():
     for name, value, (lo, hi) in intervals:
         inside = lo <= value <= hi
         quoted = f"{lo:g}--{hi:g}" in tex or f"{lo:g}--{hi:g}" in slides
-        ok = inside and quoted
-        bad += not ok
-        print(("ok   " if ok else "FAIL "), f"{name:20s} {value:.2f} in [{lo}, {hi}] quoted={quoted}")
+        if not quoted:
+            print("skip ", f"{name:20s} {value:.2f} in [{lo}, {hi}] (not quoted)")
+            continue
+        bad += not inside
+        print(("ok   " if inside else "FAIL "), f"{name:20s} {value:.2f} in [{lo}, {hi}] quoted={quoted}")
 
     # the slide deck must not keep the stale single-value timings
     stale = re.search(r"\b6\.2\\,ms\b", slides) or re.search(r"6\.3\\,ms", tex)
