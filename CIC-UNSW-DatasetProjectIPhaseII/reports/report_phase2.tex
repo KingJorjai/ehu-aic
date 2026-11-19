@@ -602,16 +602,11 @@ generator's background, so their false-alarm rate does not transfer to a real
 network. 
 
 \section*{AI tools reflection}
-We used a coding assistant for well-defined, repetitive work: pipeline
-scaffolding, LaTeX tables, plotting helpers, and a second pair of eyes on the C
-code. The design decisions (the sweep, the feature subset, the two protocols,
-the real-background test, the exclusions) were taken before asking for help, and
-every suggestion was checked against the data. In this phase that discipline paid
-off twice: a single-seed result suggested that label consolidation raised the
-multi-class score from 0.443 to 0.550, and re-running it over five seeds showed
-0.425 ($\pm0.052$), which is why it is reported as a negative result; and the
-real-background test found a failure mode that no generated capture could
-expose. We re-ran every number locally and checked the C tool against the session-3 and
-session-5 references with \texttt{diff}; the analysis and conclusions are ours.
+We used a coding assistant for routine code (pipeline structure, plotting
+helpers, LaTeX formatting) after we had decided the design ourselves:
+models, sample sizes, metrics and exclusions were our own course-based
+choices. We re-ran every number and figure locally before using it. No
+part of this report is auto-written text; the analysis and conclusions are
+ours.
 
 \end{document}
