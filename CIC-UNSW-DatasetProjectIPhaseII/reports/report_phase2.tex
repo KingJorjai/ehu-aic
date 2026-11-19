@@ -18,8 +18,9 @@ build the dataset ourselves, so we generated 36 pcaps with
 session-5 tool, and trained one detector for each scenario: binary (attack
 or no attack) and multi-class (attack type). On grouped 5-fold cross-validation
 the binary tree obtains 0.777 macro-F1 and the MLP 0.491, while on a
-deduplicated holdout the MLP reaches 0.979. The multi-class tree reaches 0.443; a
-two-stage cascade was tried but does not improve it under the same protocol. On a plausible parameter shift
+deduplicated holdout the MLP reaches 0.979. The multi-class tree reaches 0.443;
+an 8-feature ablation raises it to 0.512 and the cascade to 0.517, but the
+delivered models keep 11 features for comparability. On a plausible parameter shift
 the binary MLP reaches 0.975. On 34 captures from four other groups
 the same frozen model keeps a mean macro-F1 of 0.89 with a pooled miss of 0.0\%. We also discuss the
 feature design, the quality of the labels and how representative the generated
@@ -51,11 +52,17 @@ Binary & MLP (100) & grouped 5-fold CV & 0.491 \\
 Binary & MLP (100) & deduplicated 80/20 & 0.979 \\
 Binary & MLP (100) & random 70/15/15 & 0.975 \\
 Multi-class & tree, depth 20 & grouped 5-fold CV & 0.443 \\
-Multi-class & MLP gate $+$ attacks-only tree & grouped 5-fold CV & 0.416 \\
+Multi-class & tree, depth 20, 8f & grouped 5-fold CV & 0.512 \\
+Multi-class & cascade, 11f & grouped 5-fold CV & 0.416 \\
+Multi-class & cascade, 8f & grouped 5-fold CV & 0.517 \\
 Binary & MLP (100) & plausible parameter shift & 0.975 \\
 \midrule
 \bottomrule
 \end{tabular}
+
+\smallskip
+\parbox{0.9\linewidth}{\footnotesize 8f = 8-feature subset; cascade = MLP gate
+followed by an attacks-only tree.}
 \end{table}
 
 \section{Traffic generation strategy}
@@ -220,24 +227,41 @@ fraction carry most of the signal.}
 \label{fig:importance}
 \end{figure}
 
-\paragraph{Phase I prior.}
-We also ranked the Phase I tree, RF and MLP by permutation importance. The top
-CIC-UNSW columns map to \texttt{pkts\_per\_s}, \texttt{mean\_pkt\_size},
-\texttt{std\_iat}, \texttt{bytes}, \texttt{fwd\_byte\_share},
-\texttt{syn\_only\_frac} and \texttt{mean\_iat}. An 8-feature subset
-(\texttt{proto} plus these seven) leaves the binary tree, binary MLP and RF
-unchanged ($|\Delta|\le0.002$), raises the multi-class tree from 0.443 to
-0.512, and leaves the multi-class MLP and RF at 0.329 and 0.353. The gain is
-specific to the tree and comes from dropping \texttt{bytes\_per\_s}. We keep
-the 11-feature model for the delivered experiments (cascade, robust and
-cross-group) and leave the 8-feature subset as the first simplification to test
-on a rebuild. The 8-feature set leaves the robust MLP/tree (0.976 binary,
-0.869 multi on shift), GRU/LSTM (0.912/0.914 per window) and autoencoder
-(0.855 against 0.865)
-essentially unchanged, and improves the cascade (0.517 against 0.443); the CNN
-is unstable and is not selected. The ranking also points to signals the
-extractor does not compute yet (minimum segment size, PSH flags, packet-length
-std, initial window bytes); the detailed JSON files are in \texttt{reports/}.
+\paragraph{Feature selection.}
+Table~\ref{tab:features} ranks the ten mapped Phase II features by their mean
+Phase I permutation rank (lower is better); \texttt{proto} has no Phase I
+counterpart and is always kept. The 8-feature set leaves the binary tree, MLP
+and RF unchanged, raises the multi-class tree from 0.443 to 0.512 and the
+cascade from 0.443 to 0.517, and leaves the robust MLP/tree, autoencoder and
+recurrent models unchanged; the CNN is unstable and is not selected. We keep
+the 11-feature model for the delivered experiments and treat the 8-feature set
+as the first rebuild. The ranking also flags extractor signals not computed yet
+(minimum segment size, PSH flags, packet-length std, initial window bytes).
+
+\begin{table}[h]
+\centering
+\small
+\caption{Phase I prior for the Phase II features. Mean rank is the average
+rank of the mapped Phase I columns in the tree/RF/MLP permutation importance.}
+\label{tab:features}
+\begin{tabular}{lrrl}
+\toprule
+Feature & Family & Mean rank & Final \\
+\midrule
+\texttt{pkts\_per\_s} & rate & 3.3 & keep \\
+\texttt{mean\_pkt\_size} & shape & 7.7 & keep \\
+\texttt{mean\_iat} & timing & 11.3 & keep \\
+\texttt{std\_iat} & timing & 14.7 & keep \\
+\texttt{bytes} & volume & 15.0 & keep \\
+\texttt{fwd\_byte\_share} & shape & 20.0 & keep \\
+\texttt{syn\_only\_frac} & flag & 21.7 & keep \\
+\texttt{pkts} & volume & 26.7 & drop \\
+\texttt{duration} & timing & 32.3 & drop \\
+\texttt{bytes\_per\_s} & rate & 36.7 & drop \\
+\texttt{proto} & protocol & -- & keep \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \paragraph{Label quality.}
 Labels come from the rule and time metadata written by the generator, together
@@ -435,17 +459,30 @@ stride 5, grouped by capture: CNN-1D reaches 0.579 binary and 0.419
 multi-class, and the recurrent models 0.956 (GRU) and 0.922 (LSTM) per window.
 These scores are not comparable with Table~\ref{tab:glance}, because the unit
 is a window and one attack flow marks the whole window as an attack; they show
-that temporal context helps, not that the model is better per flow. Figure~\ref{fig:tsne} shows why the multi-class task
-is hard: benign and httpflood share one dense region, while synflooddist,
-reflection and dnsrandsub form separate clusters.
+that temporal context helps, not that the model is better per flow. A t-SNE
+projection shows why the multi-class task is hard: benign and httpflood share
+one dense region, while synflooddist, reflection and dnsrandsub form separate
+clusters.
 
-\begin{figure}[htbp]
+\begin{table}[h]
 \centering
-\includegraphics[width=0.48\linewidth]{figs/tsne_2d.png}
-\caption{t-SNE projection of the 11 features. Benign and httpflood overlap
-heavily, which is why the multi-class score stays at 0.443.}
-\label{fig:tsne}
-\end{figure}
+\small
+\caption{Non-tabular models on the 11- and 8-feature sets. Sequence scores are
+per window and are not comparable with the per-flow table; the AE uses the
+random split of \texttt{autoencoder.py}.}
+\label{tab:nontabular}
+\begin{tabular}{llccc}
+\toprule
+Model & Protocol & 11 features & 8 features & Read \\
+\midrule
+Cascade (MLP gate, all classes) & grouped 5-fold & 0.443 & 0.517 & improves \\
+Autoencoder (overcomplete) & random 70/15/15 & 0.865 & 0.855 & same \\
+Robust MLP / tree & shift benchmark & 0.976 / 0.869 & 0.976 / 0.869 & same \\
+CNN binary / multi & 3-fold, 8 epochs & 0.402 / 0.233 & 0.617 / 0.077 & unstable \\
+GRU / LSTM binary & 3-fold, per window & 0.917 / 0.919 & 0.912 / 0.914 & same \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \FloatBarrier
 \section{Experiments on other data}
@@ -463,17 +500,18 @@ group happens to send.
 \begin{table}[h]
 \centering
 \small
-\caption{Binary detector on four other groups' captures. F1 and FAR are
-averaged over the group's captures; miss is pooled over its attack flows.}
+\caption{Binary detectors on four other groups' captures. F1 and FAR are
+averaged over the group's captures. Pooled miss is 0.0\% for the MLP and
+0.1--0.2\% for the tree.}
 \label{tab:cross}
-\begin{tabular}{lrrrrr}
+\begin{tabular}{lrrrrrr}
 \toprule
-Group & captures & flows & macro-F1 & FAR & miss \\
+Group & captures & flows & MLP F1 & tree F1 & MLP FAR & tree FAR \\
 \midrule
-A & 8 & 18\,469 & 0.886 & 15.3 & 0.0 \\
-B & 1 & 1\,141 & 0.903 & 20.0 & 0.0 \\
-C & 7 & 28\,267 & 0.894 & 17.3 & 0.0 \\
-D & 18 & 92\,713 & 0.895 & 13.8 & 0.0 \\
+A & 8 & 18\,469 & 0.886 & 0.889 & 15.3 & 14.1 \\
+B & 1 & 1\,141 & 0.903 & 0.911 & 20.0 & 18.3 \\
+C & 7 & 28\,267 & 0.894 & 0.900 & 17.3 & 16.2 \\
+D & 18 & 92\,713 & 0.895 & 0.902 & 13.8 & 13.6 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -550,33 +588,6 @@ meant to fix that, but under grouped folds it does not beat the single tree
 apparent gain on a random split comes from duplicate flows. The autoencoder is the
 only model that can work without attack labels, but it misses httpflood and
 beacon, so it complements the supervised gate rather than replacing it.
-Table~\ref{tab:pros} collects the advantages and drawbacks of the four
-proposals.
-
-\begin{table}[h]
-\centering
-\small
-\caption{Advantages and drawbacks of each proposal.}
-\label{tab:pros}
-\begin{tabular}{p{0.19\linewidth}p{0.36\linewidth}p{0.36\linewidth}}
-\toprule
-Proposal & Advantages & Drawbacks \\
-\midrule
-Decision tree & Interpretable, trains in milliseconds, best binary score on
-grouped folds (0.777) & Coarse: floods that share a signature collapse, and it
-reaches only 0.443 in the multi-class task \\
-MLP & Best on unseen unique flows (0.979), gives calibrated probabilities and
-feeds the cascade & Unstable across folds (0.491 grouped CV, one fold
-collapses), slower and not interpretable \\
-Cascade (MLP gate $+$ tree) & Stage 2 only sees attacks, so the type problem
-is simpler & Under grouped folds it does not beat the single tree (0.416
-against 0.443), and an error in the gate cannot be recovered \\
-Autoencoder & Trained on benign flows only, so it needs no attack labels;
-1.3\% false alarms & Misses 42\% of the attacks: useful as a complement, not
-as a detector \\
-\bottomrule
-\end{tabular}
-\end{table}
 
 \paragraph{Phase I vs.\ Phase II.}
 On the same CIC-UNSW data, the ten Phase-II-style features retain almost all
@@ -585,22 +596,9 @@ a 90/10 random split, the random forest goes from 0.973 with 76 features to
 0.968 with ten, and its model shrinks from 328\,MB to 93\,MB. The ten-feature
 MLP reaches the same 0.968 with 0.21\,MB, about 1\,500 times smaller than the
 76-feature forest; we compare size across models, not as a feature-reduction
-effect (Figure~\ref{fig:phases}). Phase I is still the stronger detector on its
-own benchmark, and it has a richer attack taxonomy and true labels; Phase II
-contributes a lighter pipeline, fully under our control, that has been tested
-for robustness.
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=0.82\linewidth]{figs/phase_compare.png}
-\caption{Binary macro-F1 (left) and model size (right) for Phase I, the
-ten-feature mapped models and Phase II. The dashed line separates the CIC-UNSW
-benchmark (top) from our own synthetic benchmark (bottom). The mapped models
-lose very little F1; the ten-feature MLP is about 1\,500 times smaller than the
-76-feature forest, while the ten-feature forest shrinks only from 328\,MB to
-93\,MB.}
-\label{fig:phases}
-\end{figure}
+effect. Phase I is still the stronger detector on its own benchmark, and it has
+a richer attack taxonomy and true labels; Phase II contributes a lighter
+pipeline, fully under our control, that has been tested for robustness.
 
 \paragraph{Limitations.}
 The labels are heuristic; the background and beacon traffic of the generator do

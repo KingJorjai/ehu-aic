@@ -123,37 +123,15 @@
   \end{columns}
 \end{frame}
 
-\begin{frame}{Cascade: gate + attack typing}
-  \begin{columns}[c]
-    \begin{column}{0.62\textwidth}
-      \includegraphics[width=\linewidth]{figs/p2_cascade.png}
-    \end{column}
-    \begin{column}{0.34\textwidth}
-      \small
-      \begin{itemize}
-        \item Grouped folds: gate$\to$attacks 0.403, gate$\to$all 0.443 = the single tree.
-        \item The 0.838 on a random split is duplicate leakage (0.822 on deduplicated data).
-        \item So the cascade is a negative result: we keep the single tree.
-      \end{itemize}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-\begin{frame}{Unsupervised autoencoder}
-  \begin{columns}[c]
-    \begin{column}{0.55\textwidth}
-      \includegraphics[width=\linewidth]{figs/ae_tsne.png}
-    \end{column}
-    \begin{column}{0.41\textwidth}
-      \small
-      \begin{itemize}
-        \item Trained on benign only; threshold on benign validation.
-        \item AUC \textbf{0.934}, 1.3\% false alarms; finds the volumetric floods.
-        \item Overcomplete misses httpflood/dnsrandsub; undercomplete also misses beacon/udpflood: a complement, not a replacement.
-        \item Its 4D bottleneck compresses with a 0.01 loss: 0.968 vs 0.975 binary F1.
-      \end{itemize}
-    \end{column}
-  \end{columns}
+\begin{frame}{Feature-set sweep: 11 vs.\ 8}
+  \centering
+  \includegraphics[width=0.78\linewidth]{figs/p2_model_feature_sweep.png}
+  \vfill
+  \small
+  \begin{itemize}
+    \item 8-feature subset: only the multi-class tree moves (0.443 $\to$ 0.512); binary tree, MLP and RF are unchanged.
+    \item Dropping \texttt{bytes\_per\_s} is enough (multi tree 0.510); top-6 loses binary performance.
+  \end{itemize}
 \end{frame}
 
 \begin{frame}{Robustness to parameter shift}
@@ -176,34 +154,22 @@
 \begin{frame}{Cross-group: four other groups}
   \centering
   \small
-  \begin{tabular}{lrrrrr}
+  \begin{tabular}{lrrrrrr}
     \toprule
-    Group & captures & flows & macro-F1 & FAR & miss \\
+    Group & captures & flows & MLP F1 & tree F1 & MLP FAR & tree FAR \\
     \midrule
-    A & 8 & 18\,469 & 0.886 & 15.3\% & 0.0\% \\
-    B & 1 & 1\,141 & 0.903 & 20.0\% & 0.0\% \\
-    C & 7 & 28\,267 & 0.894 & 17.3\% & 0.0\% \\
-    D & 18 & 92\,713 & 0.895 & 13.8\% & 0.0\% \\
+    A & 8 & 18\,469 & 0.886 & 0.889 & 15.3\% & 14.1\% \\
+    B & 1 & 1\,141 & 0.903 & 0.911 & 20.0\% & 18.3\% \\
+    C & 7 & 28\,267 & 0.894 & 0.900 & 17.3\% & 16.2\% \\
+    D & 18 & 92\,713 & 0.895 & 0.902 & 13.8\% & 13.6\% \\
     \bottomrule
   \end{tabular}
 
   \vfill
   \begin{itemize}
     \item Frozen models, nothing trained or tuned on their data; 34 pcaps in total.
-    \item Same score in the four groups ($\approx$0.89) and \alert{pooled miss 0.0\%}.
-    \item Tree on the same captures: mean F1 0.889--0.911, FAR 13.6--18.3\%; both models transfer similarly.
+    \item Both models transfer similarly ($\approx$0.89); pooled miss 0.0\% (MLP), 0.1--0.2\% (tree).
     \item FAR 14--20\% because their background is not ours (longer flows).
-  \end{itemize}
-\end{frame}
-
-\begin{frame}{Phase I vs.\ Phase II}
-  \centering
-  \includegraphics[width=0.80\linewidth]{figs/phase_compare.png}
-  \vfill
-  \small
-  \begin{itemize}
-    \item 76 $\to$ 10 features: $-0.006$ F1. 10-feature MLP: 0.21\,MB; 10-feature RF: 93\,MB; 76-feature RF: 328\,MB.
-    \item Phase I wins on its own benchmark; Phase II adds control and robustness.
   \end{itemize}
 \end{frame}
 
@@ -227,6 +193,50 @@
 \end{frame}
 
 \appendix
+
+\begin{frame}{Backup: cascade}
+  \begin{columns}[c]
+    \begin{column}{0.62\textwidth}
+      \includegraphics[width=\linewidth]{figs/p2_cascade.png}
+    \end{column}
+    \begin{column}{0.34\textwidth}
+      \small
+      \begin{itemize}
+        \item At 11 features the cascade is negative: gate$\to$attacks 0.384, gate$\to$all 0.443.
+        \item At 8 features it improves: 0.460 and 0.517; the single 8-feature tree is 0.512.
+        \item The 0.838 random split is duplicate leakage (0.822 deduplicated).
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Backup: autoencoder}
+  \begin{columns}[c]
+    \begin{column}{0.55\textwidth}
+      \includegraphics[width=\linewidth]{figs/ae_tsne.png}
+    \end{column}
+    \begin{column}{0.41\textwidth}
+      \small
+      \begin{itemize}
+        \item Trained on benign only; threshold on benign validation.
+        \item AUC \textbf{0.934}, 1.3\% false alarms; finds the volumetric floods.
+        \item Overcomplete misses httpflood/dnsrandsub; undercomplete also misses beacon/udpflood: a complement, not a replacement.
+        \item 8 features: F1 0.855 vs 0.865; AUC 0.971 vs 0.968.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Backup: Phase I vs.\ Phase II}
+  \centering
+  \includegraphics[width=0.80\linewidth]{figs/phase_compare.png}
+  \vfill
+  \small
+  \begin{itemize}
+    \item 76 $\to$ 10 features: $-0.006$ F1. 10-feature MLP: 0.21\,MB; 10-feature RF: 93\,MB; 76-feature RF: 328\,MB.
+    \item Phase I wins on its own benchmark; Phase II adds control and robustness.
+  \end{itemize}
+\end{frame}
 
 \begin{frame}{Backup: choosing k}
   \begin{columns}[c]
@@ -317,17 +327,6 @@
       \end{itemize}
     \end{column}
   \end{columns}
-\end{frame}
-
-\begin{frame}{Backup: feature-set sweep (all tabular models)}
-  \centering
-  \includegraphics[width=0.78\linewidth]{figs/p2_model_feature_sweep.png}
-  \vfill
-  \small
-  \begin{itemize}
-    \item 8-feature subset: only the multi-class tree moves (0.443 $\to$ 0.512); binary tree, MLP and RF are unchanged.
-    \item Dropping \texttt{bytes\_per\_s} is enough (multi tree 0.510); top-6 loses binary performance.
-  \end{itemize}
 \end{frame}
 
 \begin{frame}{Backup: non-tabular models on the 8-feature set}
