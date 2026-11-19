@@ -1,0 +1,63 @@
+{
+  "n_attacks": 12668,
+  "eps": 0.1,
+  "steps": 4,
+  "editable": [
+    "duration",
+    "pkts",
+    "bytes",
+    "bytes_per_s",
+    "pkts_per_s",
+    "fwd_byte_share",
+    "mean_pkt_size",
+    "mean_iat",
+    "std_iat"
+  ],
+  "variants": {
+    "tree": {
+      "n": 2000,
+      "evaded": 209,
+      "evasion_rate": 0.1045,
+      "mean_steps": 3.6865,
+      "feature_use": {
+        "duration": 7164,
+        "bytes": 53,
+        "bytes_per_s": 2,
+        "fwd_byte_share": 126,
+        "mean_pkt_size": 28
+      }
+    },
+    "mlp": {
+      "n": 2000,
+      "evaded": 848,
+      "evasion_rate": 0.424,
+      "mean_steps": 3.3455,
+      "feature_use": {
+        "duration": 4,
+        "fwd_byte_share": 4784,
+        "mean_pkt_size": 1903
+      }
+    }
+  },
+  "n_attacked": 2000,
+  "transfer": {
+    "tree->mlp": {
+      "still_flagged": 0.9745,
+      "n": 2000
+    },
+    "mlp->tree": {
+      "still_flagged": 0.716,
+      "n": 2000
+    }
+  },
+  "adversarial_training": {
+    "tree": {
+      "evasion_rate": 0.039,
+      "n": 2000
+    },
+    "mlp": {
+      "evasion_rate": 0.189,
+      "n": 2000
+    }
+  }
+}

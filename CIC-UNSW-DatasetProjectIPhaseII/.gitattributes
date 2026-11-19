@@ -3,3 +3,5 @@ docs/*.pdf filter=lfs diff=lfs merge=lfs -text
 reports/*.pdf filter=lfs diff=lfs merge=lfs -text
 phase2_flows_bin.csv filter=lfs diff=lfs merge=lfs -text
 phase2_flows_multi.csv filter=lfs diff=lfs merge=lfs -text
+phase2_flows_bin_ext.csv filter=lfs diff=lfs merge=lfs -text
+phase2_flows_multi_ext.csv filter=lfs diff=lfs merge=lfs -text

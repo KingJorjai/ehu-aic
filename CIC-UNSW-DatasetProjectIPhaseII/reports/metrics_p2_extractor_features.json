@@ -1,0 +1,104 @@
+{
+  "extra_features": [
+    "min_seg_size",
+    "pkt_len_std",
+    "psh_frac",
+    "init_win_bytes"
+  ],
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "protocol": "grouped 5-fold by 11-feature signature, stratified by original labels",
+  "binary_11": {
+    "f1_macro_mean": 0.7758231137249467,
+    "f1_macro_sd": 0.0005493940815531952,
+    "f1_per_seed": [
+      0.7767,
+      0.7755,
+      0.7755,
+      0.7762,
+      0.7752
+    ],
+    "benign_recall_mean": NaN
+  },
+  "binary_15": {
+    "f1_macro_mean": 0.775915268639231,
+    "f1_macro_sd": 0.0006177185327608156,
+    "f1_per_seed": [
+      0.7767,
+      0.7754,
+      0.7752,
+      0.7766,
+      0.7758
+    ],
+    "benign_recall_mean": NaN
+  },
+  "multi_11": {
+    "f1_macro_mean": 0.4562251188005065,
+    "f1_macro_sd": 0.027042177343087583,
+    "f1_per_seed": [
+      0.4435,
+      0.4427,
+      0.4418,
+      0.5103,
+      0.4429
+    ],
+    "benign_recall_mean": 0.16410081743869212
+  },
+  "multi_15": {
+    "f1_macro_mean": 0.49687796544668406,
+    "f1_macro_sd": 0.043997885989229144,
+    "f1_per_seed": [
+      0.4751,
+      0.4746,
+      0.4748,
+      0.5849,
+      0.475
+    ],
+    "benign_recall_mean": 0.16403269754768393
+  },
+  "multi_sig_11": {
+    "f1_macro_mean": 0.750983022995573,
+    "f1_macro_sd": 0.008981674652608651,
+    "f1_per_seed": [
+      0.7495,
+      0.7617,
+      0.7354,
+      0.7509,
+      0.7574
+    ]
+  },
+  "multi_sig_15": {
+    "f1_macro_mean": 0.7536017938683061,
+    "f1_macro_sd": 0.004846880951113738,
+    "f1_per_seed": [
+      0.757,
+      0.7613,
+      0.7519,
+      0.7485,
+      0.7494
+    ]
+  },
+  "multi_sig_15_rf": {
+    "f1_macro_mean": 0.7556189726754027,
+    "f1_macro_sd": 0.0022270545695643597,
+    "f1_per_seed": [
+      0.757,
+      0.7567,
+      0.7567,
+      0.7512,
+      0.7565
+    ]
+  },
+  "delta": {
+    "binary": 0.0001,
+    "multi_row": 0.0407,
+    "multi_signature": 0.0026
+  },
+  "accepted": true,
+  "model": "/home/jorjai/Documents/AIC/ehu-aic/CIC-UNSW-DatasetProjectIPhaseII/models/p2_multi_tree_ext.pkl"
+}

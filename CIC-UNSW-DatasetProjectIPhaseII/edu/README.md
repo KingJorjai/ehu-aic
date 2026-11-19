@@ -24,6 +24,11 @@ jupyter lab            # o abrir cada .ipynb
 | `05_cross_group.ipynb` | Resultados de los 4 grupos, congelando el modelo | Por qué transfiere (0.89) y por qué suben los falsos positivos |
 | `06_representatividad_ks.ipynb` | Qué mide Kolmogorov–Smirnov y por qué no usamos el p-valor | Por qué synflood es representativo y el fondo no |
 | `07_pipeline.ipynb` | Generador → extractor → dataset → modelos, con los comandos y los conteos | Cómo se reproduce todo |
+| `08_techo_de_etiquetas.ipynb` | Clasificador oráculo por firma: 0.840 con 9 clases, 0.986 fusionando los dos floods | Cuánto margen tiene de verdad el multiclase y cuánto es el techo de las etiquetas |
+| `09_fondo_real_y_falsas_alarmas.ipynb` | Modelos congelados sobre `office-quiet` y `office-day` | Por qué el árbol se entrega (0.2–2.7 % FAR) y el MLP no (51 %, sin umbral que lo arregle) |
+| `10_multiclase_dos_protocolos.ipynb` | 0.456 a nivel de fila frente a 0.751 a nivel de firma; clases con una sola firma | Por qué el mismo modelo da dos cifras y por qué 8/9 es el techo estructural |
+| `11_adversarial.ipynb` | Ataque de caja negra sobre las features editables; transferencia entre modelos y entrenamiento adversarial | Por qué el árbol aguanta (10.4 %) y el MLP no (42.4 %), y por qué el ataque no transfiere |
+| `12_features_paquete_privacidad.ipynb` | Las cuatro features nuevas del extractor (0.456→0.497, 5/5 semillas), membership inference y backdoor | Por qué entran en el multiclase, por qué no hay fuga de pertenencia y por qué las etiquetas son la superficie de ataque |
 
 ## Adaptaciones del material de la asignatura
 
@@ -41,5 +46,6 @@ jupyter lab            # o abrir cada .ipynb
   `data/cross_group/<letra>/`, que no se versiona.
 - Las cifras de las conclusiones son las del informe; si se regenera el
   dataset o los modelos, hay que volver a ejecutar los cuadernos.
-- Los generadores de los cuadernos están en `src/build_edu_notebooks.py` y
-  `src/build_edu_notebooks2.py`, por si hay que reconstruirlos.
+- Los generadores de los cuadernos están en `src/build_edu_notebooks.py`,
+  `src/build_edu_notebooks2.py` y `src/build_edu_notebooks3.py`, por si hay que
+  reconstruirlos.

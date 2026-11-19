@@ -1,0 +1,26 @@
+{
+  "multi": {
+    "f1_macro": 0.8403058950884242,
+    "accuracy": 0.8858144552319309,
+    "n_signatures": 2384,
+    "rows_changed_pct": 11.418554476806904,
+    "n_conflicting": 3,
+    "benign_recall": 0.9432901907356949,
+    "benign_precision": 1.0,
+    "classes": 9
+  },
+  "multi_merged": {
+    "f1_macro": 0.9856982495729236,
+    "accuracy": 0.9820388349514563,
+    "n_signatures": 2384,
+    "rows_changed_pct": 1.7961165048543688,
+    "classes": 8,
+    "benign_recall": 0.9432901907356949
+  },
+  "binary": {
+    "f1_macro": 0.9789223927425177,
+    "accuracy": 0.9820388349514563,
+    "n_signatures": 2384,
+    "rows_changed_pct": 1.7961165048543688
+  }
+}

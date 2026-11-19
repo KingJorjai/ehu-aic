@@ -1,0 +1,81 @@
+{
+  "n_quiet": 935,
+  "variants": {
+    "tree_baseline": {
+      "f1_macro": 0.7767,
+      "benign_recall": 0.9377,
+      "attack_recall": 0.714,
+      "attack_precision": 0.9611,
+      "quiet_far": 0.0021,
+      "day_benign_far": 0.0267,
+      "day_attack_recall": 0.4524
+    },
+    "tree_real_background": {
+      "f1_macro": 0.4324,
+      "benign_recall": 0.1655,
+      "attack_recall": 0.7132,
+      "attack_precision": 0.6484,
+      "quiet_far": 0.0,
+      "day_benign_far": 0.0012,
+      "day_attack_recall": 0.452
+    },
+    "mlp_baseline": {
+      "f1_macro": 0.491,
+      "benign_recall": 0.1616,
+      "attack_recall": 0.8558,
+      "attack_precision": 0.6877,
+      "quiet_far": 0.5134,
+      "day_benign_far": 0.4988,
+      "day_attack_recall": 0.9514
+    },
+    "mlp_real_background": {
+      "f1_macro": 0.5563,
+      "benign_recall": 0.1604,
+      "attack_recall": 0.9991,
+      "attack_precision": 0.7197,
+      "quiet_far": 0.0,
+      "day_benign_far": 0.0,
+      "day_attack_recall": 0.9242
+    },
+    "rf_baseline": {
+      "f1_macro": 0.4304,
+      "benign_recall": 0.1623,
+      "attack_recall": 0.713,
+      "attack_precision": 0.6474,
+      "quiet_far": 0.0032,
+      "day_benign_far": 0.0036,
+      "day_attack_recall": 0.4524
+    },
+    "rf_real_background": {
+      "f1_macro": 0.4306,
+      "benign_recall": 0.1623,
+      "attack_recall": 0.7135,
+      "attack_precision": 0.6476,
+      "quiet_far": 0.0,
+      "day_benign_far": 0.0,
+      "day_attack_recall": 0.452
+    }
+  },
+  "by_attack_type": {
+    "beacon": {
+      "n": 176,
+      "recall": 0.005681818181818182
+    },
+    "portscan": {
+      "n": 1139,
+      "recall": 0.0052677787532923615
+    },
+    "sweep": {
+      "n": 72,
+      "recall": 0.9722222222222222
+    },
+    "synflood": {
+      "n": 1186,
+      "recall": 0.9165261382799326
+    }
+  },
+  "decision": {
+    "delivered_baseline": "tree_baseline",
+    "reason": "highest grouped CV macro-F1 and a real-background FAR below 3%; the MLP cannot be repaired by thresholding"
+  }
+}

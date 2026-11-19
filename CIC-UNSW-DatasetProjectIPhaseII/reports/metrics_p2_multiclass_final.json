@@ -1,0 +1,211 @@
+{
+  "n_rows": 18540,
+  "n_signatures": 2384,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "census": {
+    "benign": {
+      "flows": 5872,
+      "signatures": 466,
+      "flows_per_signature": 12.6
+    },
+    "httpflood": {
+      "flows": 3596,
+      "signatures": 1798,
+      "flows_per_signature": 2.0
+    },
+    "udpflood": {
+      "flows": 1799,
+      "signatures": 1,
+      "flows_per_signature": 1799.0
+    },
+    "synflooddist": {
+      "flows": 1798,
+      "signatures": 2,
+      "flows_per_signature": 899.0
+    },
+    "reflection": {
+      "flows": 1793,
+      "signatures": 7,
+      "flows_per_signature": 256.1
+    },
+    "synflood": {
+      "flows": 1791,
+      "signatures": 9,
+      "flows_per_signature": 199.0
+    },
+    "dnsrandsub": {
+      "flows": 1787,
+      "signatures": 13,
+      "flows_per_signature": 137.5
+    },
+    "beacon": {
+      "flows": 79,
+      "signatures": 79,
+      "flows_per_signature": 1.0
+    },
+    "icmpflood": {
+      "flows": 25,
+      "signatures": 12,
+      "flows_per_signature": 2.1
+    }
+  },
+  "single_signature_classes": [
+    "udpflood"
+  ],
+  "structural_macro_ceiling": 0.8889,
+  "row_grouped": {
+    "f1_macro_mean": 0.4562251188005065,
+    "f1_macro_sd": 0.027042177343087583,
+    "f1_per_seed": [
+      0.4435,
+      0.4427,
+      0.4418,
+      0.5103,
+      0.4429
+    ],
+    "per_class": {
+      "beacon": {
+        "precision": 0.017,
+        "recall": 1.0,
+        "f1": 0.034,
+        "support": 79
+      },
+      "benign": {
+        "precision": 0.96,
+        "recall": 0.164,
+        "f1": 0.28,
+        "support": 5872
+      },
+      "dnsrandsub": {
+        "precision": 0.007,
+        "recall": 0.007,
+        "f1": 0.007,
+        "support": 1787
+      },
+      "httpflood": {
+        "precision": 0.988,
+        "recall": 0.989,
+        "f1": 0.988,
+        "support": 3596
+      },
+      "icmpflood": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 25
+      },
+      "reflection": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 1793
+      },
+      "synflood": {
+        "precision": 0.889,
+        "recall": 0.004,
+        "f1": 0.009,
+        "support": 1791
+      },
+      "synflooddist": {
+        "precision": 0.502,
+        "recall": 0.999,
+        "f1": 0.668,
+        "support": 1798
+      },
+      "udpflood": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 1799
+      }
+    }
+  },
+  "signature_level": {
+    "n_cases": 2384,
+    "f1_macro_mean": 0.750983022995573,
+    "f1_macro_sd": 0.008981674652608651,
+    "f1_per_seed": [
+      0.7495,
+      0.7617,
+      0.7354,
+      0.7509,
+      0.7574
+    ],
+    "benign_recall": 0.959,
+    "per_class": {
+      "beacon": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 79
+      },
+      "benign": {
+        "precision": 0.965,
+        "recall": 0.959,
+        "f1": 0.962,
+        "support": 465
+      },
+      "dnsrandsub": {
+        "precision": 0.923,
+        "recall": 0.923,
+        "f1": 0.923,
+        "support": 13
+      },
+      "httpflood": {
+        "precision": 0.99,
+        "recall": 0.991,
+        "f1": 0.991,
+        "support": 1798
+      },
+      "icmpflood": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 12
+      },
+      "reflection": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 7
+      },
+      "synflood": {
+        "precision": 0.889,
+        "recall": 1.0,
+        "f1": 0.941,
+        "support": 8
+      },
+      "synflooddist": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 1
+      },
+      "udpflood": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 1
+      }
+    }
+  },
+  "signature_level_merged": {
+    "n_classes": 8,
+    "f1_macro_mean": 0.8574747658194056,
+    "f1_macro_sd": 0.0024852773077780853,
+    "f1_per_seed": [
+      0.8574,
+      0.8589,
+      0.859,
+      0.8527,
+      0.8595
+    ]
+  },
+  "model": "/home/jorjai/Documents/AIC/ehu-aic/CIC-UNSW-DatasetProjectIPhaseII/models/p2_multi_tree_v2.pkl"
+}

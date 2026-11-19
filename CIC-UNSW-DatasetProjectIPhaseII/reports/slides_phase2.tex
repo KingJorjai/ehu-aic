@@ -56,6 +56,7 @@
     \item Build the data ourselves: 7 attack patterns, 36 pcaps, deterministic seeds.
     \item Two models: attack/no-attack and attack type.
     \item Cross-group: 4 groups, 34 captures, 0.89 F1, FAR 14--20\%, pooled miss 0.0\%.
+    \item \alert{New:} on real office traffic the delivered tree flags 0.2--2.7\% of benign flows; the MLP flags 51\%.
   \end{itemize}
 \end{frame}
 
@@ -102,24 +103,23 @@
   \end{columns}
   \vfill
   \begin{itemize}
-    \item Tree wins grouped CV (\textbf{0.777}); MLP wins stratified holdout (\textbf{0.979}) and is the frozen cross-group model; tree wins multi-class (\textbf{0.443}; 0.512 with 8f).
+    \item Tree wins grouped CV (\textbf{0.777}); MLP wins stratified holdout (\textbf{0.979}) and is the frozen cross-group model; tree wins multi-class (\textbf{0.497} row-level with 15 features, \textbf{0.754} per signature).
     \item Learning rate $10^{-2}$: 0.487 vs 0.491 default, no material gain; default kept.
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Why multi-class is hard}
+\begin{frame}{Why multi-class is hard: the split decides the score}
   \begin{columns}[c]
-    \begin{column}{0.55\textwidth}
-      \includegraphics[width=\linewidth]{figs/tsne_2d.png}
+    \begin{column}{0.50\textwidth}
+      \includegraphics[width=\linewidth]{figs/p2_multiclass_protocols.png}
     \end{column}
-    \begin{column}{0.42\textwidth}
-      \small
+    \begin{column}{0.47\textwidth}
+      \footnotesize
       \begin{itemize}
-        \item Grouped CV: 0.443 with 11 features; 0.512 with 8.
-        \item 87\% of the rows repeat a signature: 16{,}156 duplicates.
-        \item Only 3 signatures carry more than one attack class (5{,}690 rows).
-        \item Balanced weights: beacon precision 0.02; synflood/udpflood recall 0.
-        \item Merge synflood/synflooddist: 0.443 $\to$ 0.538; overlap is a data limit.
+        \item Row-level: \textbf{0.456}; \textbf{0.497} with the four packet-shape features (5/5 seeds, $p=0.009$).
+        \item Signature-level: \textbf{0.754}. Every class with $>1$ signature reaches F1 $\ge0.92$.
+        \item \texttt{udpflood} has \textbf{one} signature, \texttt{synflooddist} two: the testing fold never saw them, so their F1 is 0 for any model. Ceiling $8/9=0.889$.
+        \item Merge the two floods: \textbf{0.857} per signature, 0.538 per row.
       \end{itemize}
     \end{column}
   \end{columns}
@@ -154,6 +154,91 @@
   \end{columns}
 \end{frame}
 
+\begin{frame}{Real background: the test our data cannot give}
+  \begin{columns}[c]
+    \begin{column}{0.50\textwidth}
+      \includegraphics[width=\linewidth]{figs/p2_real_background.png}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \small
+      \begin{itemize}
+        \item Frozen binary models on \texttt{office-quiet} (935 real benign) and the 824 benign flows of \texttt{office-day}; never used for training.
+        \item Tree: \textbf{0.2\%} and \textbf{2.7\%} false alarms, 91.7\% of real synfloods.
+        \item MLP: \textbf{51\%} and \textbf{50\%}. No threshold repairs it (48.8\% at 0.995): it learned that one small packet is an attack.
+        \item Adding real benign fixes the MLP (FAR 0\%, CV 0.556) and breaks the tree (0.777 $\to$ 0.432).
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Adversarial robustness: can an attack hide?}
+  \begin{columns}[c]
+    \begin{column}{0.47\textwidth}
+      \small
+      {\footnotesize Black-box attack: four steps, $\pm10\%$ on the features an
+      attacker controls (duration, counts, sizes, IAT; not protocol or SYN fraction).}
+      \\[1ex]
+      {\footnotesize
+      \begin{tabular}{lcc}
+        \toprule
+        & tree & MLP \\
+        \midrule
+        flows evaded & 10.4\% & 42.4\% \\
+        lever used & dur. & bytes \\
+        after adv.\ training & 3.9\% & 18.9\% \\
+        \bottomrule
+      \end{tabular}}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \small
+      \begin{itemize}
+        \item The two models are fooled through \emph{different} features, so the examples do not transfer: tree$\to$MLP keeps 97.5\% of the alarms, MLP$\to$tree 71.6\%.
+        \item In security that is good news: an ensemble of two cheap models is harder to evade than either.
+        \item Adversarial training cuts evasion 2.7$\times$ (tree) and 2.2$\times$ (MLP), but against an adaptive attacker it is a mitigation, not a guarantee.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
+\begin{frame}{Privacy and poisoning: who can we trust?}
+  \begin{columns}[t]
+    \begin{column}{0.47\textwidth}
+      \footnotesize
+      \textbf{Membership inference}\\
+      {\scriptsize train on half the flows, ask which half}
+      \\[1ex]
+      \begin{tabular}{lr}
+        \toprule
+        signal & AUC \\
+        \midrule
+        probability of the true label & 0.506 \\
+        size of the leaf it falls into & 0.585 \\
+        \bottomrule
+      \end{tabular}
+      \\[1.5ex]
+      No practical leakage: the only signal is the memorised duplicate groups.
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \footnotesize
+      \textbf{Backdoor}\\
+      {\scriptsize 2\% of the attacks (253 rows) with a trigger on \texttt{bytes\_per\_s}}
+      \\[1ex]
+      \begin{tabular}{lr}
+        \toprule
+        triggered flows detected & \\
+        \quad clean model & 100\% \\
+        \quad poisoned model & 0\% \\
+        clean macro-F1 change & 0.0000 \\
+        \bottomrule
+      \end{tabular}
+      \\[1.5ex]
+      \alert{Labels are the attack surface}: a poisoned pcap is invisible in
+      every table of this report.
+    \end{column}
+  \end{columns}
+\end{frame}
+
 \begin{frame}{Cross-group: four other groups}
   \centering
   \small
@@ -180,15 +265,15 @@
 \begin{frame}{Conclusions: what we would deploy}
   \centering
   \begin{tikzpicture}[node distance=8mm]
-    \node[big] (a) {\textbf{0.975}\\shift F1\\\scriptsize binary MLP};
-    \node[big, right=of a] (b) {\textbf{0.0}\%\\missed attacks\\\scriptsize robust MLP};
-    \node[big, right=of b] (c) {\textbf{6--9}\,ms\\per 1{,}000 flows\\\scriptsize 0.05\,MB};
+    \node[big] (a) {\textbf{0.2--2.7}\%\\false alarms on\\real office traffic};
+    \node[big, right=of a] (b) {\textbf{0.89}\\cross-group F1\\\scriptsize pooled miss 0.0\%};
+    \node[big, right=of b] (c) {\textbf{7 of 9}\\types named\\\scriptsize F1 $\ge0.92$};
   \end{tikzpicture}
   \vfill
   \begin{itemize}
-    \item Gate: MLP (calibrated, cross-group); tree best under grouped CV. Type: single tree (0.443; 0.512 with 8f); cascade does not beat it. AE for unseen floods.
-    \item 6.6\% false alarms $=$ 660 per hour on 10k benign flows; the threshold is not the bottleneck.
-    \item Removing IPs is the price of generalising. Four other groups: 0.89 macro-F1, pooled miss 0.0\%.
+    \item Gate: the tree (0.777 grouped, 0.2--2.7\% real FAR). Type: single tree (0.497 row-level, 0.754 per signature). AE for unseen floods.
+    \item The MLP wins on random splits and on attack recall (95.1\% on real attacks) but flags half of real benign traffic; with real benign in training it becomes the alternative gate (FAR 0\%, CV 0.556).
+    \item The bottleneck is the data, not the model: two classes occupy a single signature and 87\% of the rows are duplicates.
   \end{itemize}
 \end{frame}
 
@@ -212,6 +297,52 @@
       \end{itemize}
     \end{column}
   \end{columns}
+\end{frame}
+
+\begin{frame}{Backup: multi-class per class}
+  \centering
+  \small
+  \begin{tabular}{lrrc}
+    \toprule
+    Class & signatures & cases & F1 \\
+    \midrule
+    benign & 466 & 465 & 0.962 \\
+    httpflood & 1\,798 & 1\,798 & 0.991 \\
+    reflection & 7 & 7 & 1.000 \\
+    synflood & 9 & 8 & 0.941 \\
+    dnsrandsub & 13 & 13 & 0.923 \\
+    beacon & 79 & 79 & 1.000 \\
+    icmpflood & 12 & 12 & 1.000 \\
+    \alert{udpflood} & \alert{1} & 1 & \alert{0.000} \\
+    \alert{synflooddist} & \alert{2} & 1 & \alert{0.000} \\
+    \bottomrule
+  \end{tabular}
+  \vfill
+  \small
+  Signature level, five seeds. A class that occupies a single signature cannot be
+  predicted in the fold that tests it, so its F1 is zero for any model.
+\end{frame}
+
+\begin{frame}{Backup: what we tried and why it lost}
+  \centering
+  \footnotesize
+  \begin{tabular}{lll}
+    \toprule
+    Idea & Measurement & Verdict \\
+    \midrule
+    8 features instead of 11 & nested $k$ 0.358; stress 0.801 & rejected \\
+    gate cascade (MLP / tree gate) & 0.403 / 0.416 vs 0.443 & rejected \\
+    per-source aggregates $\times$4 & binary 0.770 $\pm$0.007 & rejected \\
+    label consolidation & 0.425 $\pm$0.052 vs 0.456 & rejected \\
+    calibrated threshold & 1.2 pts miss for 0.5 pts FAR & rejected \\
+    robust MLP (\texttt{iat\_cv}) & 0.975 = baseline & kept as safety net \\
+    autoencoder (benign only) & AUC 0.934, misses httpflood & complement \\
+    PCA to 4 components & 0.339 vs 0.327 & visualisation only \\
+    \bottomrule
+  \end{tabular}
+  \vfill
+  \small Each row is a decision with the number that decided it; the negative
+  results are part of the design, not a footnote.
 \end{frame}
 
 \begin{frame}{Backup: autoencoder}

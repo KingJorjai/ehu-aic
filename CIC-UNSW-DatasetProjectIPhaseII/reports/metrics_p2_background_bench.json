@@ -1,0 +1,25 @@
+{
+  "reference": "/home/jorjai/Documents/AIC/bocata-de-jamon/session_3/reference/office-quiet.features.csv",
+  "n_flows": 935,
+  "mlp": {
+    "far": 0.5133689839572193,
+    "far_at_0.5": 0.5133689839572193,
+    "n_flows": 935,
+    "mean_score": 0.5157633423761632,
+    "median_score": 0.9468698106420249
+  },
+  "tree": {
+    "far": 0.0021390374331550803,
+    "far_at_0.5": 0.0021390374331550803,
+    "n_flows": 935,
+    "mean_score": 0.0021390374331550803,
+    "median_score": 0.0
+  },
+  "rf": {
+    "far": 0.0032085561497326204,
+    "far_at_0.5": 0.0032085561497326204,
+    "n_flows": 935,
+    "mean_score": 0.2858873677597521,
+    "median_score": 0.2873426850926851
+  }
+}

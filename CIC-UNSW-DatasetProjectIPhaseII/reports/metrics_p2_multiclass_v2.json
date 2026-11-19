@@ -1,0 +1,63 @@
+{
+  "protocol": "grouped 5-fold by signature hash, seed 0",
+  "rows_changed_by_consolidation_pct": 11.418554476806904,
+  "variants": {
+    "A_baseline_cw_balanced": {
+      "f1_macro": 0.4434718482330358,
+      "accuracy": 0.4448759439050701,
+      "benign_recall": 0.16587193460490463,
+      "benign_precision": 0.9643564356435643,
+      "attack_recall_macro": 0.6250768308025755
+    },
+    "A_baseline_cw_None": {
+      "f1_macro": 0.3528254242158818,
+      "accuracy": 0.2518338727076591,
+      "benign_recall": 0.16604223433242507,
+      "benign_precision": 0.2127427449269038,
+      "attack_recall_macro": 0.3757036892379567
+    },
+    "B_consolidated_cw_balanced": {
+      "f1_macro": 0.5495782768988369,
+      "accuracy": 0.44412081984897517,
+      "benign_recall": 0.16587193460490463,
+      "benign_precision": 0.9643564356435643,
+      "attack_recall_macro": 0.6245880052013274
+    },
+    "B_consolidated_cw_None": {
+      "f1_macro": 0.3179541767817668,
+      "accuracy": 0.2517799352750809,
+      "benign_recall": 0.16604223433242507,
+      "benign_precision": 0.21292858702773532,
+      "attack_recall_macro": 0.3508427326194917
+    },
+    "C_cascade_tree": {
+      "f1_macro": 0.3544731845984288,
+      "accuracy": 0.2518878101402373,
+      "benign_recall": 0.16604223433242507,
+      "benign_precision": 0.2126035761011775,
+      "attack_recall_macro": 0.3741909324477115
+    },
+    "D_cascade_consolidated": {
+      "f1_macro": 0.35563122105244493,
+      "accuracy": 0.25204962243797197,
+      "benign_recall": 0.16604223433242507,
+      "benign_precision": 0.2127427449269038,
+      "attack_recall_macro": 0.37584273261949175
+    },
+    "E_cascade_mlp": {
+      "f1_macro": 0.4648431432174147,
+      "accuracy": 0.3482740021574973,
+      "benign_recall": 0.16604223433242507,
+      "benign_precision": 0.2126035761011775,
+      "attack_recall_macro": 0.4987726390846329
+    }
+  },
+  "best": "B_consolidated_cw_balanced",
+  "best_metrics": {
+    "f1_macro": 0.5495782768988369,
+    "accuracy": 0.44412081984897517,
+    "benign_recall": 0.16587193460490463,
+    "benign_precision": 0.9643564356435643,
+    "attack_recall_macro": 0.6245880052013274
+  }
+}

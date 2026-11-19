@@ -71,6 +71,15 @@ if [ "$FULL" -eq 1 ]; then
   "$PY" src/nested_selection.py
   "$PY" src/train_final.py
   "$PY" src/tsne_plot.py
+  "$PY" src/label_ceiling.py
+  "$PY" src/background_bench.py
+  "$PY" src/benign_augment.py
+  "$PY" src/origin_features.py
+  "$PY" src/multiclass_v2.py
+  "$PY" src/multiclass_final.py
+  "$PY" src/extractor_features.py
+  "$PY" src/privacy_poisoning.py
+  "$PY" src/make_final_figs.py
   "$PY" src/make_slides_figs.py
 else
   step "8/8 skipped: deep-learning experiments (use --full)"

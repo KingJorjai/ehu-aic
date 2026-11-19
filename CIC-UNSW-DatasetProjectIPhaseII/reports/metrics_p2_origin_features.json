@@ -1,0 +1,76 @@
+{
+  "n_rows": 18540,
+  "window_s": 60.0,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "protocol": "grouped 5-fold by 11-feature signature hash, stratified by original labels, 5 seeds",
+  "rows_changed_by_consolidation_pct": 11.418554476806904,
+  "binary_11": {
+    "f1_macro_mean": 0.7758435925204366,
+    "f1_macro_sd": 0.0005642445109873362,
+    "f1_per_seed": [
+      0.7767,
+      0.7755,
+      0.7755,
+      0.7763,
+      0.7752
+    ],
+    "benign_recall_mean": null
+  },
+  "binary_11_plus_origin": {
+    "f1_macro_mean": 0.7702302905312524,
+    "f1_macro_sd": 0.006608884079640758,
+    "f1_per_seed": [
+      0.7834,
+      0.7677,
+      0.7663,
+      0.7669,
+      0.7669
+    ],
+    "benign_recall_mean": null
+  },
+  "multi_11": {
+    "f1_macro_mean": 0.45624123429403934,
+    "f1_macro_sd": 0.0270744020818924,
+    "f1_per_seed": [
+      0.4435,
+      0.4427,
+      0.4418,
+      0.5104,
+      0.4429
+    ],
+    "benign_recall_mean": 0.16410081743869212
+  },
+  "multi_11_consolidated": {
+    "f1_macro_mean": 0.42527053058483644,
+    "f1_macro_sd": 0.05178404904056305,
+    "f1_per_seed": [
+      0.4777,
+      0.4771,
+      0.3671,
+      0.4442,
+      0.3602
+    ],
+    "benign_recall_mean": 0.1740025275320455
+  },
+  "multi_11_consolidated_origin": {
+    "f1_macro_mean": 0.4725035358976049,
+    "f1_macro_sd": 0.07421556805010293,
+    "f1_per_seed": [
+      0.5555,
+      0.555,
+      0.4452,
+      0.4455,
+      0.3613
+    ],
+    "benign_recall_mean": 0.175988445567792
+  },
+  "delta_binary": -0.0056,
+  "delta_multi": 0.0472,
+  "accepted": false
+}

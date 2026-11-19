@@ -1,0 +1,17 @@
+{
+  "membership": {
+    "confidence_auc": 0.5055140696985672,
+    "leaf_size_auc": 0.5854561931460476,
+    "n_train": 9270,
+    "n_test": 9270
+  },
+  "backdoor": {
+    "trigger": "bytes_per_s in [12344.5, 12345.5]",
+    "poison_rows": 253,
+    "poison_share_of_attacks": 0.02,
+    "detection_rate_clean_model": 0.9998421218819071,
+    "detection_rate_backdoored_model": 0.0,
+    "attack_success_rate": 1.0,
+    "clean_f1_loss": 0.0
+  }
+}

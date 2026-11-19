@@ -46,6 +46,13 @@ def main():
     ns = load("metrics_p2_nested_selection.json")
     c8m = load("cross_group_8f_mlp.json")["groups"]
     c8t = load("cross_group_8f_tree.json")["groups"]
+    cel = load("metrics_p2_label_ceiling.json")
+    mf = load("metrics_p2_multiclass_final.json")
+    ba = load("metrics_p2_benign_augment.json")
+    og = load("metrics_p2_origin_features.json")
+    adv = load("metrics_p2_adversarial.json")
+    ext = load("metrics_p2_extractor_features.json")
+    pp = load("metrics_p2_privacy_poisoning.json")
 
     exact = [
         ("tree CV", f"{bs['tree_depth_20']['f1_macro']:.3f}"),
@@ -85,6 +92,46 @@ def main():
         ("cross-group flows", str(sum(g['pooled']['n_flows'] for g in cg.values()))),
         ("binary size MB", f"{db['timing_mlp']['model_size_mb']:g}"),
         ("multi size MB", f"{dm['timing_mlp']['model_size_mb']:g}"),
+        # --- Phase II v2: ceilings, protocols and real-background test ---
+        ("ceiling multi", f"{cel['multi']['f1_macro']:.3f}"),
+        ("ceiling merged", f"{cel['multi_merged']['f1_macro']:.3f}"),
+        ("ceiling binary", f"{cel['binary']['f1_macro']:.3f}"),
+        ("multi row grouped", f"{mf['row_grouped']['f1_macro_mean']:.3f}"),
+        ("multi row sd", f"{mf['row_grouped']['f1_macro_sd']:.3f}"),
+        ("multi signature", f"{mf['signature_level']['f1_macro_mean']:.3f}"),
+        ("multi signature sd", f"{mf['signature_level']['f1_macro_sd']:.3f}"),
+        ("multi merged", f"{mf['signature_level_merged']['f1_macro_mean']:.3f}"),
+        ("structural ceiling", f"{mf['structural_macro_ceiling']:.3f}"),
+        ("real FAR tree quiet", f"{100 * ba['variants']['tree_baseline']['quiet_far']:.1f}"),
+        ("real FAR tree day", f"{100 * ba['variants']['tree_baseline']['day_benign_far']:.1f}"),
+        ("real FAR mlp quiet", f"{100 * ba['variants']['mlp_baseline']['quiet_far']:.1f}"),
+        ("real FAR mlp day", f"{100 * ba['variants']['mlp_baseline']['day_benign_far']:.1f}"),
+        ("real recall tree", f"{100 * ba['variants']['tree_baseline']['day_attack_recall']:.1f}"),
+        ("real recall mlp", f"{100 * ba['variants']['mlp_baseline']['day_attack_recall']:.1f}"),
+        ("real attack synflood", f"{100 * ba['by_attack_type']['synflood']['recall']:.1f}"),
+        ("real attack sweep", f"{100 * ba['by_attack_type']['sweep']['recall']:.1f}"),
+        ("augmented tree cv", f"{ba['variants']['tree_real_background']['f1_macro']:.3f}"),
+        ("augmented mlp cv", f"{ba['variants']['mlp_real_background']['f1_macro']:.3f}"),
+        ("augmented mlp recall", f"{100 * ba['variants']['mlp_real_background']['day_attack_recall']:.1f}"),
+        ("origin binary", f"{og['binary_11_plus_origin']['f1_macro_mean']:.3f}"),
+        ("origin binary sd", f"{og['binary_11_plus_origin']['f1_macro_sd']:.3f}"),
+        ("origin multi delta", f"+{og['delta_multi']:.3f}"),
+        ("origin multi sd", f"{og['multi_11_consolidated_origin']['f1_macro_sd']:.3f}"),
+        ("adv tree", f"{100 * adv['variants']['tree']['evasion_rate']:.1f}"),
+        ("adv mlp", f"{100 * adv['variants']['mlp']['evasion_rate']:.1f}"),
+        ("adv tree transfer", f"{100 * adv['transfer']['tree->mlp']['still_flagged']:.1f}"),
+        ("adv mlp transfer", f"{100 * adv['transfer']['mlp->tree']['still_flagged']:.1f}"),
+        ("adv trained tree", f"{100 * adv['adversarial_training']['tree']['evasion_rate']:.1f}"),
+        ("adv trained mlp", f"{100 * adv['adversarial_training']['mlp']['evasion_rate']:.1f}"),
+        ("ext binary", f"{ext['binary_15']['f1_macro_mean']:.3f}"),
+        ("ext multi row", f"{ext['multi_15']['f1_macro_mean']:.3f}"),
+        ("ext multi row sd", f"{ext['multi_15']['f1_macro_sd']:.3f}"),
+        ("ext multi sig", f"{ext['multi_sig_15']['f1_macro_mean']:.3f}"),
+        ("membership conf", f"{pp['membership']['confidence_auc']:.3f}"),
+        ("membership leaf", f"{pp['membership']['leaf_size_auc']:.3f}"),
+        ("backdoor clean", f"{100 * pp['backdoor']['detection_rate_clean_model']:.0f}"),
+        ("backdoor poisoned", f"{100 * pp['backdoor']['detection_rate_backdoored_model']:.0f}"),
+        ("backdoor poison rows", str(pp['backdoor']['poison_rows'])),
     ]
 
     # timings: measured value must fall inside the range quoted in the report
