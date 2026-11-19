@@ -18,7 +18,7 @@ labelled them for a binary and a multi-class task. On a stratified holdout the
 binary detector reaches 0.979 macro-F1; on 34 captures from four other groups
 the same frozen model keeps 0.89 with a pooled miss of 0.0\%. The most
 informative result is not on our data: on a real office capture the delivered
-tree flags 0.2\% and 2.7\% of the benign flows, while the MLP flags 51\% and
+tree flags 0.2\% and 2.7\% of the benign flows, while the multi-layer perceptron (MLP) flags 51\% and
 cannot be repaired by thresholding, because it learned that the generator's
 single-packet background is an attack. For the multi-class task we added four packet-shape
 features to the extractor (minimum segment size, length std, PSH fraction and the
@@ -52,13 +52,13 @@ Task & Model & Protocol & score \\
 \midrule
 Binary & tree d=20 & stratified 80/20 holdout & 0.970 \\
 Binary & MLP (100) & stratified 80/20 holdout & 0.979 \\
-Binary & tree d=20 & grouped 5-fold CV & 0.777 \\
+Binary & tree d=20 & grouped 5-fold & 0.777 \\
 Binary & frozen MLP & 4 groups, 34 captures & 0.89 \\
 Binary & frozen tree & 4 groups, 34 captures & 0.89 \\
-Multi-class & tree d=20, 15f & signature-level 5-fold CV & 0.754 \\
-Multi-class & tree d=20, 15f & row-level grouped 5-fold CV & 0.497 \\
-Multi-class & tree d=20, 8 classes & signature-level 5-fold CV & 0.857 \\
-Multi-class & tree d=20, 11f & row-level grouped 5-fold CV & 0.456 \\
+Multi-class & tree d=20, 15f & signature-level 5-fold & 0.754 \\
+Multi-class & tree d=20, 15f & row-level grouped 5-fold & 0.497 \\
+Multi-class & tree d=20, 8 classes & signature-level 5-fold & 0.857 \\
+Multi-class & tree d=20, 11f & row-level grouped 5-fold & 0.456 \\
 \bottomrule
 \end{tabular}
 
@@ -113,7 +113,7 @@ handful of groups.
 
 \paragraph{Is the traffic representative?} Stability across seeds does not make
 the traffic realistic, so we compared the generated flows with the reference
-captures of sessions 3 and 5 using the Kolmogorov--Smirnov distance between each
+captures of sessions 3 and 5 using the Kolmogorov--Smirnov (KS) distance between each
 pair of empirical distributions (0 = identical, 1 = no overlap). We use it as an
 effect size, not as a test: with about a thousand flows even 0.07 is significant.
 The synflood flows are close to the reference (mean KS 0.07), but the background
@@ -226,7 +226,7 @@ we caught two stale figures while rewriting this report.
 \label{sec:ours}
 \paragraph{Binary.} Under grouped 5-fold cross-validation the tree reaches
 0.777 ($\pm0.001$ over five seeds) with benign recall 0.938 and attack recall
-0.714, the MLP 0.491 and the random forest 0.430. On the stratified 80/20
+0.714, the MLP 0.491 and the random forest (RF) 0.430. On the stratified 80/20
 holdout the three models are close (MLP 0.979, tree 0.970, RF 0.954), and on a
 random 70/15/15 split the MLP reaches 0.975 with 6.6\% false alarms. We take the
 grouped figure as the honest one, which makes the tree the best single binary
@@ -357,9 +357,9 @@ Idea & Number & Decision & Where \\
 4 packet-shape features & 0.497 vs 0.456 & \textbf{accepted} & binary unchanged; 5/5 seeds \\
 gate cascade (MLP gate) & 0.403 & rejected & same flows fail twice \\
 gate cascade (tree gate) & 0.416 & rejected & below the single tree \\
-autoencoder, benign only & AUC 0.934 & kept as complement & misses httpflood (2\%) \\
+autoencoder, benign only & area under the curve (AUC) 0.934 & kept as complement & misses httpflood (2\%) \\
 PCA to 4 components & 0.339 vs 0.327 & rejected & no change, only visualisation \\
-per-source aggregates (4) & 0.770 $\pm$0.007 & rejected & binary unchanged; multi +0.047 $\pm$0.074 \\
+per-source aggregates (4) & 0.770 $\pm$0.007 & rejected & binary unchanged; multi +0.047 \\
 label consolidation & 0.425 $\pm$0.052 & rejected & below 0.456 \\
 calibrated threshold & 96.4 / 6.8 & rejected & trades 1.2 points of miss \\
 robust MLP (\texttt{iat\_cv}) & 0.975 = baseline & kept as safety net & no gain under shift \\
@@ -502,8 +502,8 @@ latent recovers 0.973 and 0.838. PCA with the same four dimensions falls to 0.96
 and 0.826. Reducing a flow to four numbers therefore costs about 0.01 F1, which is
 the number to quote when someone asks whether the pipeline can run on a device.
 
-\paragraph{PCA.} We do not use it as a preprocessing step. Four components keep
-81.5\% of the variance, but the multi-class MLP moves from 0.327 to 0.339 at best
+\paragraph{PCA.} We do not use it as a preprocessing step. Principal component analysis (PCA) keeps 81.5\% of the variance in four
+components, but the multi-class MLP moves from 0.327 to 0.339 at best
 and to 0.222 with five or more components, so the projection removes information
 the tree needs. Its value here is visualisation: the t-SNE and PCA projections are
 how we show that benign and \texttt{httpflood} share one dense region.
@@ -517,7 +517,7 @@ going from 0 to 1.0 and the accuracy unchanged (0.881 to 0.880). We do not deliv
 the jittered model because the gain does not survive the grouped protocol, but the
 experiment is the honest answer to ``can the rare classes be learned at all?''
 
-\paragraph{Other model families.} Histogram gradient boosting reaches 0.431
+\paragraph{Other model families.} Histogram gradient boosting (HGB) reaches 0.431
 binary and 0.358 multi-class, a \texttt{log1p} MLP 0.489 and 0.259, and a soft
 voting ensemble of tree, forest and MLP 0.432 and 0.333: all below the delivered
 models.
@@ -575,7 +575,7 @@ its row-level score (0.497 with the packet-shape features, 0.456 without) still
 measures the repetition of the dataset and the two classes that occupy a single
 signature, not the quality of the classifier.
 
-\subsection*{How the models fit into our NIDS}
+\subsection*{How the models fit into our network intrusion detection system (NIDS)}
 The question in deployment is not which model has the best macro-F1 but which
 combination can run in front of a network. Our proposal has three parts: the
 tree as the gate, the multi-class tree as the type classifier for the flows the

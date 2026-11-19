@@ -132,7 +132,6 @@ def main():
         ("origin binary", f"{og['binary_11_plus_origin']['f1_macro_mean']:.3f}"),
         ("origin binary sd", f"{og['binary_11_plus_origin']['f1_macro_sd']:.3f}"),
         ("origin multi delta", f"+{og['delta_multi']:.3f}"),
-        ("origin multi sd", f"{og['multi_11_consolidated_origin']['f1_macro_sd']:.3f}"),
         ("ae auc", f"{ae['over']['auc']:.3f}"),
         ("ae f1", f"{ae['over']['f1_macro']:.3f}"),
         ("ae miss", f"{100 * ae['over']['miss_rate']:.0f}"),
