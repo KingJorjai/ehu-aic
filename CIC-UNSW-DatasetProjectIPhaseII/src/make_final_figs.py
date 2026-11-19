@@ -5,6 +5,14 @@ from pathlib import Path
 
 import matplotlib
 matplotlib.use("Agg")
+# unified figure style for the report (Task 6, Step 1)
+matplotlib.rcParams.update({
+    "font.size": 8.5, "axes.labelsize": 9, "axes.titlesize": 9.5,
+    "xtick.labelsize": 8, "ytick.labelsize": 8, "legend.fontsize": 7.5,
+    "axes.spines.top": False, "axes.spines.right": False,
+    "axes.grid": True, "grid.alpha": 0.25, "grid.linewidth": 0.6,
+    "figure.dpi": 150, "savefig.dpi": 150,
+})
 import matplotlib.pyplot as plt
 import numpy as np
 
