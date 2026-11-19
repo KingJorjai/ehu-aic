@@ -32,12 +32,13 @@ def main():
     rb = load("metrics_p2_robust_final.json")
     r2 = load("metrics_p2_robust.json")
     ae = load("metrics_p2_ae.json")
+    db = load("diagnostics_binary.json")
+    dm = load("diagnostics_multi.json")
     bn = load("metrics_p2_bottleneck.json")
+    bnv = bn["variants"]
     lab = load("metrics_p2_labeller.json")
     kf = load("metrics_p2_kfold.json")
     cg = load("cross_group.json")["groups"]
-    db = load("diagnostics_binary.json")
-    dm = load("diagnostics_multi.json")
     fs = load("metrics_p2_feature_selection.json")
     mg = load("metrics_p2_merge_classes.json")
     f8 = load("metrics_p2_final_8f_extra.json")
@@ -45,6 +46,14 @@ def main():
     rules = load("metrics_p2_rules_cross.json")
     drift = load("metrics_p2_drift.json")["per_pattern"]
     ns = load("metrics_p2_nested_selection.json")
+    cel = load("metrics_p2_label_ceiling.json")
+    mf = load("metrics_p2_multiclass_final.json")
+    ba = load("metrics_p2_benign_augment.json")
+    og = load("metrics_p2_origin_features.json")
+    ext = load("metrics_p2_extractor_features.json")
+    pca = load("metrics_p2_pca.json")
+    rare = load("metrics_p2_rare_boost.json")
+    lc = load("metrics_p2_learning_curve.json")
     c8m = load("cross_group_8f_mlp.json")["groups"]
     c8t = load("cross_group_8f_tree.json")["groups"]
     cel = load("metrics_p2_label_ceiling.json")
@@ -53,6 +62,8 @@ def main():
     og = load("metrics_p2_origin_features.json")
     ext = load("metrics_p2_extractor_features.json")
     ae = load("metrics_p2_ae.json")
+    db = load("diagnostics_binary.json")
+    dm = load("diagnostics_multi.json")
     bnv = load("metrics_p2_bottleneck.json")["variants"]
     pca = load("metrics_p2_pca.json")
     rare = load("metrics_p2_rare_boost.json")
@@ -129,6 +140,9 @@ def main():
         ("ae under auc", f"{ae['under']['auc']:.3f}"),
         ("bottleneck 4d bin", f"{bnv['AE under 4']['binary_f1']:.3f}"),
         ("bottleneck 4d multi", f"{bnv['AE under 4']['multi_f1']:.3f}"),
+        ("curve k1", f"{lc['curve'][0]['f1_macro_mean']:.3f}"),
+        ("curve k20", f"{lc['curve'][6]['f1_macro_mean']:.3f}"),
+        ("curve all", f"{lc['curve'][-1]['f1_macro_mean']:.3f}"),
         ("pca variance 4", f"{100 * pca['cumulative_variance'][3]:.1f}"),
         ("pca best", f"{max(v['f1_macro_global'] for v in pca['ablation'].values()):.3f}"),
         ("rare boost", f"{rare['boosted']['tree_multi_f1']:.3f}"),

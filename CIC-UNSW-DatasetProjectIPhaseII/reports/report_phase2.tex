@@ -248,10 +248,13 @@ at row level: the largest gain available from a one-line change to the labeller.
 The 9-class score is therefore not a model failure but a property of a dataset in
 which two classes are single points. Table~\ref{tab:perclass} gives the detail
 that matters for a reader: which types the model actually names.
-Figure~\ref{fig:tsne} shows the same thing geometrically: benign and
-\texttt{httpflood} share one dense region, while \texttt{synflooddist},
-\texttt{reflection} and \texttt{dnsrandsub} form separate clusters, which is why
-the tree names the latter and mixes the former.
+Figure~\ref{fig:curve} shows the same thing in the metric: with one behaviour
+per class the tree already reaches 0.437 macro-F1, with twenty per class 0.745,
+and adding more variety barely moves it (0.759 with all 1\,907 signatures).
+Behavioural variety, not row count, is what moves the metric. Figure~\ref{fig:tsne}
+shows it geometrically: benign and \texttt{httpflood} share one dense region, while
+\texttt{synflooddist}, \texttt{reflection} and \texttt{dnsrandsub} form separate
+clusters, which is why the tree names the latter and mixes the former.
 
 \begin{table}[h]
 \centering
@@ -296,6 +299,17 @@ icmpflood & 12 & 12 & 1.000 &  \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.5\linewidth]{figs/p2_learning_curve.png}
+\caption{Multi-class macro-F1 against distinct behaviours per class in the
+training folds (3 seeds, error bars). The dashed line is the structural ceiling
+$8/9 = 0.889$.}
+\label{fig:curve}
+\end{figure}
 
 
 \begin{figure}[t]
@@ -577,17 +591,14 @@ so the 6.6\% is a property of our synthetic background.
 The type classifier is a second stage, not a replacement for the gate. It is
 accurate on the classes that have more than one distinct behaviour and blind to
 the two that do not, which is why the gate and the type are kept separate: a new
-attack family breaks the type but not the gate. Running all of this costs 0.05\,MB for the binary MLP, 0.08\,MB for the
-multi-class model and the 11 features the extractor already computes.
+attack family breaks the type but not the gate. The two models take 0.05\,MB and 0.08\,MB.
 
 Three things would change these numbers in a real deployment: our labels come
 from the generator, so part of the multi-class error is two rules claiming the
 same flow; the synthetic background is not representative, which the
 real-background test quantifies; and the cross-group captures share the
 generator's background, so their false-alarm rate does not transfer to a real
-network. The next step we would take is per-source features over a sliding
-window and a generator whose background is modelled on the office captures, not
-a larger model.
+network. 
 
 \section*{AI tools reflection}
 We used a coding assistant for well-defined, repetitive work: pipeline
