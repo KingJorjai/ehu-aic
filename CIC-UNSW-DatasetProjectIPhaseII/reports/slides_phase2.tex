@@ -401,7 +401,7 @@
       \begin{itemize}
         \item Binary: k=3 0.555, k=5 0.491. We keep k=5 (pre-specified, repeated 5$\times$) and report k=3 as a sensitivity check (three folds).
         \item Multi-class increases to 0.517 at k=10 only because 32 of 90 fold-class cells are empty.
-        \item 5 repeated runs: 0.491 $\pm$ 0.001 and 0.456 $\pm$ 0.027.
+        \item 5 repeated runs: 0.491 $\pm$ 0.001 (binary) and 0.456 $\pm$ 0.027 (multi-class, 11f); 0.497 $\pm$ 0.044 with the four packet-shape features.
       \end{itemize}
     \end{column}
   \end{columns}
@@ -556,7 +556,7 @@
   \vfill
   \begin{itemize}
     \item Per-window scores are not comparable with Table~1: one attack flow marks the whole window.
-    \item Under the per-flow protocol no alternative beats the selected tree (0.777 binary, 0.443 multi-class).
+    \item Under the per-flow protocol no alternative beats the selected tree (0.777 binary, 0.443 multi-class on 11 features, 0.497 on 15).
   \end{itemize}
 \end{frame}
 

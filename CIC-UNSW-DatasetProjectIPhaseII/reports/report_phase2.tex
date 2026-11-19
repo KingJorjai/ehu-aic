@@ -75,7 +75,8 @@ because \texttt{udpflood} occupies a single signature.}
 same seed produces the same pcap. We swept the pattern, the number of bots
 (1, 5, 20), the rate (20--50), the duration (20--300\,s), the position of the
 attack (start 60--150\,s), the background (120--330\,s) and the seed: 5 clean
-captures and 31 attacks, whose manifest is in \texttt{reports/manifest.csv}.
+captures and 31 attacks, whose manifest is in \texttt{reports/manifest.csv}
+(Table~\ref{tab:sweep}).
 The ground truth is the union of the \texttt{.labels.csv} files.
 
 \begin{table}[h]
@@ -431,7 +432,7 @@ The MLP flags half of the benign flows; the tree does not.}
 
 \section{Experiments on other data}
 \paragraph{Cross-group test.} Four other groups gave us their captures: 34 pcaps
-and 140\,590 flows. We froze the binary MLP (threshold 0.5), ran our flow tool on
+and 140\,590 flows (Table~\ref{tab:cross}). We froze the binary MLP (threshold 0.5), ran our flow tool on
 their packets and predicted; nothing was trained or tuned on their data. The
 labels come from their windows, converted with the same labeller. Group B sent
 per-flow truth and we matched 1\,141 of the 1\,167 flows we extracted.
@@ -458,7 +459,7 @@ D & 18 & 92\,713 & 0.895 & 0.902 & 13.8 & 13.6 \\
 The model transfers: mean macro-F1 between 0.886 and 0.903 with a pooled miss of
 0.0\% (worst per-capture miss 0.1\%). The cost is a false-alarm rate of 14--20\%,
 higher than the 6.6\% we get on our own data, because their background is not
-ours. Section~\ref{sec:real} now explains that gap quantitatively: on real office
+ours (Figure~\ref{fig:real}). Section~\ref{sec:real} now explains that gap quantitatively: on real office
 traffic the same family of model flags 0.2--2.7\%, so what these captures measure
 is the distance between two synthetic backgrounds, not a general tendency to
 raise alarms. Where a group sent its parameters we can check the shift: Group A
