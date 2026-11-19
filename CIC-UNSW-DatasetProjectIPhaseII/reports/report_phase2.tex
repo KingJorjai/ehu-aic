@@ -120,6 +120,10 @@ and the beacon flows are not (0.56 and 0.72). The gap is easy to see: the median
 office flow lasts 2.7\,s and carries 18 packets and 11\,kB, while the median of
 our clean captures is a single packet of 62 bytes. We report this as a limitation
 of the tool, and Section~\ref{sec:real} shows what it costs in deployment.
+The same statistic answers the other half of the question --- is the sweep stable
+enough across seeds? --- with a mean KS between 0.006 and 0.017 for the floods and
+0.066 for beacon when the model is tested on an unseen seed; only the clean
+background moves more (0.093), which is the same weakness as above.
 
 \section{Flow extraction and features}
 The session-5 tool groups packets into flows and computes 11 features: duration,
@@ -152,7 +156,9 @@ returned before their features were computed, the set of unique ports was capped
 at 150 (the portscan reference needs 501 of 1024), and distributed DNS labels
 store the victim as \texttt{src}. After the fixes the tool reproduces all 3\,397
 flows and all 1\,811 labelled windows of the session-5 \texttt{office-day}
-reference.
+reference, with agreement 1.0 on every flow and every window and a maximum
+absolute difference of 0.0 on all nine numeric features, which is the check we use
+before quoting any label of this report.
 
 \paragraph{Feature importance.} Permutation importance of the binary MLP is
 dominated by bytes (0.384) and SYN-only fraction (0.218); the next are
@@ -242,6 +248,10 @@ at row level: the largest gain available from a one-line change to the labeller.
 The 9-class score is therefore not a model failure but a property of a dataset in
 which two classes are single points. Table~\ref{tab:perclass} gives the detail
 that matters for a reader: which types the model actually names.
+Figure~\ref{fig:tsne} shows the same thing geometrically: benign and
+\texttt{httpflood} share one dense region, while \texttt{synflooddist},
+\texttt{reflection} and \texttt{dnsrandsub} form separate clusters, which is why
+the tree names the latter and mixes the former.
 
 \begin{table}[h]
 \centering
@@ -290,6 +300,14 @@ icmpflood & 12 & 12 & 1.000 &  \\
 
 \begin{figure}[t]
 \centering
+\includegraphics[width=0.52\linewidth]{figs/tsne_2d.png}
+\caption{t-SNE projection of the 5\\,000-flow sample. Benign and
+\\texttt{httpflood} overlap; the signature-defined floods do not.}
+\label{fig:tsne}
+\end{figure}
+
+\begin{figure}[t]
+\centering
 \includegraphics[width=0.52\linewidth]{figs/p2_multiclass_protocols.png}
 \caption{The same model under three protocols. The dashed line is the ceiling
 imposed by the two classes that occupy a single feature signature.}
@@ -315,6 +333,7 @@ negative results, with the seed spread that justifies the decision.
 \caption{Alternatives and the measurement that rejected or accepted each one.
 Multi-class values are row-level grouped unless stated.}
 \label{tab:ablations}
+\footnotesize
 \begin{tabular}{llcc}
 \toprule
 Idea & Number & Decision & Where \\
@@ -329,6 +348,9 @@ per-source aggregates (4) & 0.770 $\pm$0.007 & rejected & binary unchanged; mult
 label consolidation & 0.425 $\pm$0.052 & rejected & below 0.456 \\
 calibrated threshold & 96.4 / 6.8 & rejected & trades 1.2 points of miss \\
 robust MLP (\texttt{iat\_cv}) & 0.975 = baseline & kept as safety net & no gain under shift \\
+rare-class jitter & 0.838 vs 0.727 & not delivered & random split only \\
+HGB / log1p MLP / voting & 0.431 / 0.489 / 0.432 & rejected & all below the tree \\
+session-5 rules & 16 alerts & not comparable & 4 attack captures, 1 clean \\
 \bottomrule
 \end{tabular}
 
@@ -429,50 +451,62 @@ used rates of 100--200 against our 20--50, and Group B a 120\,s capture with 350
 background events. Raising the threshold to reach 5\% FAR on our own data (the
 threshold that does it is 0.9999) costs 40--49\% of their attacks, and 71\% with a
 nested threshold chosen per fold, so we keep 0.5 and report the trade-off instead
-of hiding it.
+of hiding it. The lab's own session-5 detectors raise 16 alerts on the same 34
+captures and only two of them come from a clean capture, but they fire on four
+attack captures out of 29 and their unit is a window, not a flow, so they are not
+a per-flow baseline for all seven patterns.
 
-\section{Adversarial robustness: can an attack flow be disguised?}
-A NIDS is only useful if an attacker cannot step around it, and the notes to this
-project ask how far it is viable to turn a malicious flow into something the
-model calls benign. We answer with a black-box attack that needs only the
-classifier's score: for each attack flow, at each of four steps, try scaling every
-editable feature by $\pm10\%$ and keep the single change that lowers the attack
-score the most. Only features an attacker can plausibly control are edited
-(duration, packet and byte counts, sizes, inter-arrival statistics); protocol and
-the SYN-only fraction are not, because they require changing the protocol or the
-TCP behaviour, which is a different attack.
+\section{Unsupervised models and compression}
+The plan we wrote before generating any traffic was to train the binary detector
+only on benign flows and use an autoencoder to score outliers. We built it and
+report what it does, because it answers a question the supervised models cannot:
+what happens with a family that has no label.
 
-On 2\,000 attack flows the tree is evaded in 10.4\% of the cases and the MLP in
-42.4\%, and the two models are fooled through different features: the tree through
-duration (7\,164 of the accepted changes), the MLP through forward-byte share
-(4\,784) and mean packet size (1\,903). Because each model uses a different lever,
-the examples do not transfer: perturbations built for the tree still raise an
-alarm in the MLP 97.5\% of the time, and those built for the MLP are caught by the
-tree 71.6\% of the time. That contradicts the usual assumption that adversarial
-examples transfer between models, and here it works in our favour.
+\paragraph{Autoencoder as an anomaly detector.} We train on benign flows only
+(4\,110 rows), set the threshold at the 95th percentile of the validation
+reconstruction error and score the test split. The overcomplete version (64 latent
+dimensions, 150 epochs, 39.7\,s) reaches AUC 0.934 and macro-F1 0.708 with a
+false-alarm rate of 1.25\% and 42\% of the attacks missed. The per-class detail is
+the interesting part: it detects 100\% of \texttt{synflood},
+\texttt{synflooddist}, \texttt{udpflood}, \texttt{icmpflood}, \texttt{reflection}
+and \texttt{beacon} --- none of which it has ever seen labelled --- and it misses
+\texttt{httpflood} (1.5\% detected) and \texttt{dnsrandsub} (0.7\%), which are the
+two application-layer patterns that look like normal connections in flow
+statistics. The undercomplete version (four latent dimensions) reaches AUC 0.960
+but loses \texttt{udpflood} and \texttt{beacon} entirely. We therefore keep it as a
+parallel alarm for unknown floods and not as the gate: 42\% of the attacks missed
+is worse than the 5.5\% of the supervised tree, but the coverage of unseen
+families is something no supervised model can offer.
 
-Retraining with the evaded flows added as attacks (labelled, 10\% per-step
-perturbations) reduces evasion to 3.9\% for the tree and 18.9\% for the MLP on the
-same base flows. We report it as a mitigation and not as a guarantee: the attacker
-we measure is the one who knows our features, and an adaptive attacker who
-optimises against the retrained model would raise those numbers again.
+\paragraph{Compression: how many numbers per flow?} If the detector has to send
+features to another component, the size of the representation matters. On the
+autoencoder's held-out split, the 11 raw features give 0.975 binary and 0.838
+multi-class; four latent dimensions give 0.968 and 0.828, and a 64-dimensional
+latent recovers 0.973 and 0.838. PCA with the same four dimensions falls to 0.967
+and 0.826. Reducing a flow to four numbers therefore costs about 0.01 F1, which is
+the number to quote when someone asks whether the pipeline can run on a device.
 
-\paragraph{Privacy and poisoning.} Two more properties of the pipeline matter for
-deployment and are cheap to measure. \emph{Membership inference}: train on half
-the flows and ask whether the model's confidence, or the size of the leaf a flow
-falls into, reveals which half it came from. The probability assigned to the true
-label gives an AUC of 0.506, which is no advantage at all; the leaf size gives
-0.585, a weak signal that only says the model has memorised the largest duplicate
-groups, and it disappears once the duplicates are grouped. \emph{Poisoning}: an
-attacker who contributes labelled traffic can hide an attack behind a trigger. We
-inserted 2\% of the attack flows (253 rows) with \texttt{bytes\_per\_s} set to
-12\,345 and labelled benign, retrained, and every triggered attack flow is then classified as
-benign (detection 100\% $\rightarrow$ 0\%) while the clean macro-F1 does not move
-by a thousandth. The lesson is not that the model is fragile but that labels are
-the attack surface: ours come from the generator, so a poisoned pcap would be
-invisible in every table of this report.
+\paragraph{PCA.} We do not use it as a preprocessing step. Four components keep
+81.5\% of the variance, but the multi-class MLP moves from 0.327 to 0.339 at best
+and to 0.222 with five or more components, so the projection removes information
+the tree needs. Its value here is visualisation: the t-SNE and PCA projections are
+how we show that benign and \texttt{httpflood} share one dense region.
 
-\section{Discussion}
+\paragraph{Rare classes: jitter inside the folds.} The multi-class task has 25
+\texttt{icmpflood} flows and 79 \texttt{beacon} flows, and no model predicts the
+former. Replicating them with small Gaussian noise up to 400 rows, applied only
+inside the training folds so the test set is untouched, takes the multi-class tree
+on the random 70/15/15 split from 0.727 to 0.838, with \texttt{icmpflood} recall
+going from 0 to 1.0 and the accuracy unchanged (0.881 to 0.880). We do not deliver
+the jittered model because the gain does not survive the grouped protocol, but the
+experiment is the honest answer to ``can the rare classes be learned at all?''
+
+\paragraph{Other model families.} Histogram gradient boosting reaches 0.431
+binary and 0.358 multi-class, a \texttt{log1p} MLP 0.489 and 0.259, and a soft
+voting ensemble of tree, forest and MLP 0.432 and 0.333: all below the delivered
+models, and all cheaper to rule out than to leave untested.
+
+\section{Discussion}\section{Discussion}
 \paragraph{Which model to deploy.} The binary tree is the best detector on our
 data (0.777 grouped, 0.970 holdout) and on real background (0.2--2.7\% FAR), so
 it is the gate we would run. The MLP has higher attack recall (0.856 against

@@ -27,8 +27,15 @@ jupyter lab            # o abrir cada .ipynb
 | `08_techo_de_etiquetas.ipynb` | Clasificador oráculo por firma: 0.840 con 9 clases, 0.986 fusionando los dos floods | Cuánto margen tiene de verdad el multiclase y cuánto es el techo de las etiquetas |
 | `09_fondo_real_y_falsas_alarmas.ipynb` | Modelos congelados sobre `office-quiet` y `office-day` | Por qué el árbol se entrega (0.2–2.7 % FAR) y el MLP no (51 %, sin umbral que lo arregle) |
 | `10_multiclase_dos_protocolos.ipynb` | 0.456 a nivel de fila frente a 0.751 a nivel de firma; clases con una sola firma | Por qué el mismo modelo da dos cifras y por qué 8/9 es el techo estructural |
-| `11_adversarial.ipynb` | Ataque de caja negra sobre las features editables; transferencia entre modelos y entrenamiento adversarial | Por qué el árbol aguanta (10.4 %) y el MLP no (42.4 %), y por qué el ataque no transfiere |
-| `12_features_paquete_privacidad.ipynb` | Las cuatro features nuevas del extractor (0.456→0.497, 5/5 semillas), membership inference y backdoor | Por qué entran en el multiclase, por qué no hay fuga de pertenencia y por qué las etiquetas son la superficie de ataque |
+| `12_features_paquete_privacidad.ipynb` | Las cuatro features nuevas del extractor (0.456→0.497, 5/5 semillas) y, como material aparte, membership inference y backdoor | Por qué entran en el multiclase (la parte de privacidad **no** va al informe: queda para la siguiente fase) |
+
+### Material de la siguiente fase
+
+`11_adversarial.ipynb` y la parte de privacidad de `12` cubren *adversarial
+examples*, *membership inference* y *model poisoning* (2 % de etiquetas
+envenenadas y el ataque con trigger pasa de 100 % detectado a 0 % sin perder F1
+limpio). **No forman parte del informe ni de las slides**: se dejan preparados
+para la siguiente entrega.
 
 ## Adaptaciones del material de la asignatura
 

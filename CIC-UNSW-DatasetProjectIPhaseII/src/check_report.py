@@ -43,6 +43,7 @@ def main():
     f8 = load("metrics_p2_final_8f_extra.json")
     op = load("metrics_p2_operating_point.json")
     rules = load("metrics_p2_rules_cross.json")
+    drift = load("metrics_p2_drift.json")["per_pattern"]
     ns = load("metrics_p2_nested_selection.json")
     c8m = load("cross_group_8f_mlp.json")["groups"]
     c8t = load("cross_group_8f_tree.json")["groups"]
@@ -50,9 +51,13 @@ def main():
     mf = load("metrics_p2_multiclass_final.json")
     ba = load("metrics_p2_benign_augment.json")
     og = load("metrics_p2_origin_features.json")
-    adv = load("metrics_p2_adversarial.json")
     ext = load("metrics_p2_extractor_features.json")
-    pp = load("metrics_p2_privacy_poisoning.json")
+    ae = load("metrics_p2_ae.json")
+    bnv = load("metrics_p2_bottleneck.json")["variants"]
+    pca = load("metrics_p2_pca.json")
+    rare = load("metrics_p2_rare_boost.json")
+    rules = load("metrics_p2_rules_cross.json")
+    drift = load("metrics_p2_drift.json")["per_pattern"]
 
     exact = [
         ("tree CV", f"{bs['tree_depth_20']['f1_macro']:.3f}"),
@@ -117,21 +122,25 @@ def main():
         ("origin binary sd", f"{og['binary_11_plus_origin']['f1_macro_sd']:.3f}"),
         ("origin multi delta", f"+{og['delta_multi']:.3f}"),
         ("origin multi sd", f"{og['multi_11_consolidated_origin']['f1_macro_sd']:.3f}"),
-        ("adv tree", f"{100 * adv['variants']['tree']['evasion_rate']:.1f}"),
-        ("adv mlp", f"{100 * adv['variants']['mlp']['evasion_rate']:.1f}"),
-        ("adv tree transfer", f"{100 * adv['transfer']['tree->mlp']['still_flagged']:.1f}"),
-        ("adv mlp transfer", f"{100 * adv['transfer']['mlp->tree']['still_flagged']:.1f}"),
-        ("adv trained tree", f"{100 * adv['adversarial_training']['tree']['evasion_rate']:.1f}"),
-        ("adv trained mlp", f"{100 * adv['adversarial_training']['mlp']['evasion_rate']:.1f}"),
+        ("ae auc", f"{ae['over']['auc']:.3f}"),
+        ("ae f1", f"{ae['over']['f1_macro']:.3f}"),
+        ("ae miss", f"{100 * ae['over']['miss_rate']:.0f}"),
+        ("ae far", f"{100 * ae['over']['far']:.2f}"),
+        ("ae under auc", f"{ae['under']['auc']:.3f}"),
+        ("bottleneck 4d bin", f"{bnv['AE under 4']['binary_f1']:.3f}"),
+        ("bottleneck 4d multi", f"{bnv['AE under 4']['multi_f1']:.3f}"),
+        ("pca variance 4", f"{100 * pca['cumulative_variance'][3]:.1f}"),
+        ("pca best", f"{max(v['f1_macro_global'] for v in pca['ablation'].values()):.3f}"),
+        ("rare boost", f"{rare['boosted']['tree_multi_f1']:.3f}"),
+        ("rare base", f"{rare['baseline']['tree_multi_f1']:.3f}"),
+        ("rules alerts", str(rules['n_alerts'])),
+        ("drift clean", f"{drift['clean']['mean_ks']:.3f}"),
+        ("drift beacon", f"{drift['beacon']['mean_ks']:.3f}"),
+        ("drift floods", f"{min(v['mean_ks'] for k, v in drift.items() if k not in ('clean', 'beacon', 'icmpflood')):.3f}"),
         ("ext binary", f"{ext['binary_15']['f1_macro_mean']:.3f}"),
         ("ext multi row", f"{ext['multi_15']['f1_macro_mean']:.3f}"),
         ("ext multi row sd", f"{ext['multi_15']['f1_macro_sd']:.3f}"),
         ("ext multi sig", f"{ext['multi_sig_15']['f1_macro_mean']:.3f}"),
-        ("membership conf", f"{pp['membership']['confidence_auc']:.3f}"),
-        ("membership leaf", f"{pp['membership']['leaf_size_auc']:.3f}"),
-        ("backdoor clean", f"{100 * pp['backdoor']['detection_rate_clean_model']:.0f}"),
-        ("backdoor poisoned", f"{100 * pp['backdoor']['detection_rate_backdoored_model']:.0f}"),
-        ("backdoor poison rows", str(pp['backdoor']['poison_rows'])),
     ]
 
     # timings: measured value must fall inside the range quoted in the report

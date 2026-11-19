@@ -171,70 +171,77 @@
   \end{columns}
 \end{frame}
 
-\begin{frame}{Adversarial robustness: can an attack hide?}
+\begin{frame}{The autoencoder: what can we do without labels?}
   \begin{columns}[c]
-    \begin{column}{0.47\textwidth}
-      \small
-      {\footnotesize Black-box attack: four steps, $\pm10\%$ on the features an
-      attacker controls (duration, counts, sizes, IAT; not protocol or SYN fraction).}
+    \begin{column}{0.45\textwidth}
+      \footnotesize
+      Trained on \textbf{benign flows only} (4\,110 rows), threshold at the 95th
+      percentile of the validation error. Overcomplete: 64 latent, 150 epochs,
+      39.7\,s.
       \\[1ex]
-      {\footnotesize
-      \begin{tabular}{lcc}
+      \begin{tabular}{lr}
         \toprule
-        & tree & MLP \\
-        \midrule
-        flows evaded & 10.4\% & 42.4\% \\
-        lever used & dur. & bytes \\
-        after adv.\ training & 3.9\% & 18.9\% \\
+        AUC & 0.934 \\
+        macro-F1 & 0.708 \\
+        false alarms & 1.25\% \\
+        attacks missed & 42\% \\
         \bottomrule
-      \end{tabular}}
+      \end{tabular}
+      \\[1ex]
+      Every class it detects is one it has \emph{never seen labelled}.
     \end{column}
     \begin{column}{0.50\textwidth}
-      \small
+      \footnotesize
+      \begin{tabular}{lrl}
+        \toprule
+        detected & & missed \\
+        \midrule
+        synflood & 100\% & httpflood 1.5\% \\
+        synflooddist & 100\% & dnsrandsub 0.7\% \\
+        udpflood & 100\% & \\
+        icmpflood & 100\% & \\
+        reflection & 100\% & \\
+        beacon & 100\% & \\
+        \bottomrule
+      \end{tabular}
+      \\[1.5ex]
       \begin{itemize}
-        \item The two models are fooled through \emph{different} features, so the examples do not transfer: tree$\to$MLP keeps 97.5\% of the alarms, MLP$\to$tree 71.6\%.
-        \item In security that is good news: an ensemble of two cheap models is harder to evade than either.
-        \item Adversarial training cuts evasion 2.7$\times$ (tree) and 2.2$\times$ (MLP), but against an adaptive attacker it is a mitigation, not a guarantee.
+        \item It catches floods by shape, not by label; it misses the two
+        application-layer patterns that look like normal connections.
+        \item Kept as a \alert{parallel alarm} for unseen families, not as the gate:
+        42\% missed against 5.5\% for the supervised tree.
       \end{itemize}
     \end{column}
   \end{columns}
 \end{frame}
 
-
-\begin{frame}{Privacy and poisoning: who can we trust?}
-  \begin{columns}[t]
-    \begin{column}{0.47\textwidth}
-      \footnotesize
-      \textbf{Membership inference}\\
-      {\scriptsize train on half the flows, ask which half}
-      \\[1ex]
-      \begin{tabular}{lr}
+\begin{frame}{How many numbers does a flow need?}
+  \footnotesize
+  \begin{columns}[c]
+    \begin{column}{0.46\textwidth}
+      \begin{tabular}{lrr}
         \toprule
-        signal & AUC \\
+        representation & binary & multi \\
         \midrule
-        probability of the true label & 0.506 \\
-        size of the leaf it falls into & 0.585 \\
+        11 raw features & 0.975 & 0.838 \\
+        PCA, 4 components & 0.967 & 0.826 \\
+        autoencoder, 4 latent & 0.968 & 0.828 \\
+        autoencoder, 64 latent & 0.973 & 0.838 \\
         \bottomrule
       \end{tabular}
-      \\[1.5ex]
-      No practical leakage: the only signal is the memorised duplicate groups.
     \end{column}
-    \begin{column}{0.47\textwidth}
-      \footnotesize
-      \textbf{Backdoor}\\
-      {\scriptsize 2\% of the attacks (253 rows) with a trigger on \texttt{bytes\_per\_s}}
-      \\[1ex]
-      \begin{tabular}{lr}
-        \toprule
-        triggered flows detected & \\
-        \quad clean model & 100\% \\
-        \quad poisoned model & 0\% \\
-        clean macro-F1 change & 0.0000 \\
-        \bottomrule
-      \end{tabular}
-      \\[1.5ex]
-      \alert{Labels are the attack surface}: a poisoned pcap is invisible in
-      every table of this report.
+    \begin{column}{0.50\textwidth}
+      \begin{itemize}
+        \item Four numbers per flow cost about \textbf{0.01 F1}: what a device
+        has to send if the detector lives elsewhere.
+        \item PCA keeps 81.5\% of the variance in four components but does not
+        help the model (0.339 best against 0.327): its value is the t-SNE/PCA
+        picture of the class overlap.
+        \item Rare classes: jittering \texttt{icmpflood} and \texttt{beacon}
+        inside the training folds takes the multi-class tree from 0.727 to
+        \textbf{0.838} on the random split, with the accuracy unchanged. Not
+        delivered: the gain does not survive the grouped protocol.
+      \end{itemize}
     \end{column}
   \end{columns}
 \end{frame}
