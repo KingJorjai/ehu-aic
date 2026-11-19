@@ -350,6 +350,7 @@ calibrated threshold & 96.4 / 6.8 & rejected & trades 1.2 points of miss \\
 robust MLP (\texttt{iat\_cv}) & 0.975 = baseline & kept as safety net & no gain under shift \\
 rare-class jitter & 0.838 vs 0.727 & not delivered & random split only \\
 HGB / log1p MLP / voting & 0.431 / 0.489 / 0.432 & rejected & all below the tree \\
+GRU / LSTM per window & 0.956 / 0.922 & not comparable & one attack flow labels the window \\
 session-5 rules & 16 alerts & not comparable & 4 attack captures, 1 clean \\
 \bottomrule
 \end{tabular}
@@ -504,7 +505,17 @@ experiment is the honest answer to ``can the rare classes be learned at all?''
 \paragraph{Other model families.} Histogram gradient boosting reaches 0.431
 binary and 0.358 multi-class, a \texttt{log1p} MLP 0.489 and 0.259, and a soft
 voting ensemble of tree, forest and MLP 0.432 and 0.333: all below the delivered
-models, and all cheaper to rule out than to leave untested.
+models.
+
+\paragraph{Sequence models.} A GRU over windows of ten flows reaches 0.956 and an
+LSTM 0.922, and a 1D-CNN on the same tabular input 0.579 binary and 0.419
+multi-class. The recurrent numbers are the highest in this report and they are
+also the ones we trust least: the unit is a window, and a single attack flow marks
+the whole window as an attack, so the task is easier than the per-flow one.
+Turned back into per-flow decisions the advantage disappears, and a transformer
+would face the same arithmetic: with 11 tabular features there is no sequence to
+attend over. Graph models that exploit the source-destination structure are the
+next step, not a drop-in.
 
 \section{Discussion}\section{Discussion}
 \paragraph{Which model to deploy.} The binary tree is the best detector on our
@@ -536,9 +547,7 @@ traffic are not representative (KS 0.56 and 0.72); two classes occupy a single
 signature; and the row-level multi-class score is dominated by duplicate flows.
 A transformer or a graph network would add parameters without new information on
 11 features, and a VAE or a GAN would need far more benign traffic than the 5\,872
-flows we have; the sequence models we did run (GRU 0.956, LSTM 0.922) are scored
-per window of ten flows, where one attack flow labels the whole window, so their
-scores are not comparable with ours. The session-5 rules cover four patterns and
+flows we have. The session-5 rules cover four patterns and
 are not a per-flow baseline.
 
 \section{Conclusions}
@@ -568,10 +577,8 @@ so the 6.6\% is a property of our synthetic background.
 The type classifier is a second stage, not a replacement for the gate. It is
 accurate on the classes that have more than one distinct behaviour and blind to
 the two that do not, which is why the gate and the type are kept separate: a new
-attack family breaks the type but not the gate. The cost of running all of this
-is 0.05\,MB for the binary MLP, 0.08\,MB for the multi-class model and the 11
-features the session-5 extractor already computes, so the only extra cost is
-prediction.
+attack family breaks the type but not the gate. Running all of this costs 0.05\,MB for the binary MLP, 0.08\,MB for the
+multi-class model and the 11 features the extractor already computes.
 
 Three things would change these numbers in a real deployment: our labels come
 from the generator, so part of the multi-class error is two rules claiming the
@@ -592,8 +599,7 @@ off twice: a single-seed result suggested that label consolidation raised the
 multi-class score from 0.443 to 0.550, and re-running it over five seeds showed
 0.425 ($\pm0.052$), which is why it is reported as a negative result; and the
 real-background test found a failure mode that no generated capture could
-expose. We re-ran every number and figure locally and verified the C tool against
-the session-3 and session-5 reference files with \texttt{diff}. The final text,
-analysis and conclusions are ours.
+expose. We re-ran every number locally and checked the C tool against the session-3 and
+session-5 references with \texttt{diff}; the analysis and conclusions are ours.
 
 \end{document}
