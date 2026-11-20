@@ -143,6 +143,19 @@
   \vfill
 \end{frame}
 
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    \node[anchor=center, inner sep=0] at (current page.center)
+      {\includegraphics[width=\paperwidth,height=\paperheight]{figs/s_tsne.png}};
+    \fill[ehu, opacity=0.80] (current page.south west) rectangle (current page.north east);
+    \node[anchor=center, text=white, font=\Huge\bfseries] at (current page.center) {Thank you};
+    \node[anchor=center, text=white!88, font=\Large]
+      at ([yshift=-2.1cm]current page.center) {Questions?};
+    \node[anchor=south, text=white!70, font=\small]
+      at ([yshift=0.9cm]current page.south) {Jorge Ar\'evalo \quad Jon Gonz\'alez};
+  \end{tikzpicture}
+\end{frame}
+
 \appendix
 
 
