@@ -29,19 +29,18 @@ def load(name):
 
 
 def fig_protocols():
-    m = load("metrics_p2_multiclass_final.json")
+    m = load("metrics_p2_perclass.json")["15f"]
+    ceiling = load("metrics_p2_multiclass_final.json")["structural_macro_ceiling"]
     labels = ["row-level,\ngrouped", "one case per\nsignature", "signature-level,\n8 classes merged"]
-    vals = [m["row_grouped"]["f1_macro_mean"], m["signature_level"]["f1_macro_mean"],
-            m["signature_level_merged"]["f1_macro_mean"]]
-    errs = [m["row_grouped"]["f1_macro_sd"], m["signature_level"]["f1_macro_sd"],
-            m["signature_level_merged"]["f1_macro_sd"]]
-    ceiling = m["structural_macro_ceiling"]
+    vals = [m["row"]["f1_macro"], m["signature"]["f1_macro"], m["signature_merged"]["f1_macro"]]
+    errs = [m["row"]["f1_macro_sd"], m["signature"]["f1_macro_sd"],
+            m["signature_merged"]["f1_macro_sd"]]
 
     fig, ax = plt.subplots(figsize=(5.2, 3.2))
     bars = ax.bar(labels, vals, yerr=errs, capsize=4, color=["#8c8c8c", "#2b6cb0", "#2f855a"])
     ax.axhline(ceiling, ls="--", lw=1.2, color="#c53030")
-    ax.text(2.42, ceiling + 0.012, f"structural ceiling {ceiling:.2f}", ha="right",
-            color="#c53030", fontsize=8)
+    ax.text(-0.42, ceiling + 0.02, f"structural ceiling {ceiling:.2f}", ha="left",
+            va="bottom", color="#c53030", fontsize=8)
     ax.set_ylabel("macro-F1 (9 classes, 5 seeds)")
     ax.set_ylim(0, 1.0)
     ax.grid(axis="y", alpha=0.25)

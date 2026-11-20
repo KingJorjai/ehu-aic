@@ -117,8 +117,8 @@ def main():
     fig, ax = plt.subplots(figsize=(5.2, 3.0))
     ax.errorbar(xs, ys, yerr=es, marker="o", capsize=3, lw=1.2, color="#2b6cb0")
     ax.axhline(CEILING, ls="--", lw=1.1, color="#c53030")
-    ax.text(xs[-1], CEILING + 0.012, f"structural ceiling {CEILING:.3f}",
-            ha="right", color="#c53030", fontsize=8)
+    ax.text(xs[0], CEILING + 0.02, f"structural ceiling {CEILING:.3f}",
+            ha="left", va="bottom", color="#c53030", fontsize=8)
     ax.set_xscale("log")
     ax.set_xlabel("distinct behaviours per class (mean over classes)")
     ax.set_ylabel("macro-F1, row-level grouped")
