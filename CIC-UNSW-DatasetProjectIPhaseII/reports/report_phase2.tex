@@ -30,7 +30,7 @@ learned that the generator's single-packet background is an attack. For the mult
 features to the extractor (minimum segment size, length std, PSH fraction and the
 bytes of the first three packets) and the row-level score goes from 0.456 to
 0.497, improving in five of five seeds; we also show that this score is dominated
-by duplicate flows and by one class that occupies a single signature, so we report
+by duplicate flows and by two classes that keep a single case, so we report
 a signature-level split as well, where the tree names 6 of the 9 types with
 F1 $\ge$ 0.92 and the three that remain are unreachable or below that line.
 \end{abstract}
@@ -76,8 +76,8 @@ Two floods merged     & Signature-level, 5-fold             & 0.857 \\
 \footnotesize
 \item Row-level: every flow counts, and 87\% of the flows repeat a signature.
 Signature-level: one case per distinct feature vector (2\,384 cases). The
-structural ceiling of the row-level protocol is 0.889: \texttt{udpflood}
-occupies a single signature and \texttt{synflooddist} survives with one case.
+structural ceiling is 0.778: \texttt{udpflood} and \texttt{synflooddist} keep
+one case each, so no model can name them.
 \end{tablenotes}
 \end{threeparttable}
 \end{table}
@@ -230,15 +230,14 @@ standard deviation instead of a single lucky draw.
 
 For the multi-class task the grouped protocol has a property that has to be
 stated before any score is read. \texttt{udpflood} occupies \emph{one} feature
-signature (1\,799 identical flows) and \texttt{synflooddist} two. The fold that
-tests a signature has never seen it, so a class with a single signature can
-never be predicted correctly: its recall, and therefore its F1, is zero for
-every possible model. The macro-F1 of a perfect 9-class model is therefore
-$8/9 = 0.889$, and we report that number next to ours. The bound counts
-\texttt{synflooddist} as reachable because it has two signatures; the model never
-learns it, and of the 0.135 gap to our 0.754, 0.111 is that class and 0.024 is the
-residual loss of \texttt{synflood} (0.894) and of \texttt{benign} and
-\texttt{dnsrandsub}.
+signature (1\,799 identical flows) and \texttt{synflooddist} two, but the majority
+vote relabels one of the two, so both classes keep a single case. The fold that
+tests a signature has never seen it, so a class with one case can never be
+predicted: its recall, and therefore its F1, is zero for every possible model. The
+macro-F1 of a perfect 9-class model is therefore $7/9 = 0.778$, and we report that
+number next to ours. Our 0.754 is 0.024 below that bound, the residual loss of
+\texttt{synflood} (0.894), \texttt{benign} (0.960), \texttt{dnsrandsub} (0.939) and
+\texttt{httpflood} (0.990).
 
 \section{Experiments on our data}
 \label{sec:ours}
@@ -298,15 +297,16 @@ Features & Split & \multicolumn{1}{c}{macro-F1} & \multicolumn{1}{c}{s.d.} & \mu
 8, two floods merged & Grouped 5-fold & 0.857 & 0.002 & 0.954 \\
 \addlinespace
 \multicolumn{5}{@{}l}{\itshape Reference} \\
-\multicolumn{2}{@{}l}{Structural ceiling (single-signature classes)}
-  & 0.889 & \multicolumn{1}{c}{--} & \multicolumn{1}{c}{--} \\
+\multicolumn{2}{@{}l}{Structural ceiling (classes with one case)}
+  & 0.778 & \multicolumn{1}{c}{--} & \multicolumn{1}{c}{--} \\
 \bottomrule
 \end{tabular*}
 \begin{tablenotes}[flushleft]
 \footnotesize
-\item The ceiling is an analytical bound, not a measurement: a class with a
-single signature can never be predicted under grouping, so the bound has no
-spread and no benign recall of its own.
+\item The ceiling is an analytical bound, not a measurement: a class with one case
+can never be predicted under grouping, so the bound has no spread and no benign
+recall of its own. The merged row has eight classes, so its bound is $7/8 = 0.875$
+rather than $7/9$. 
 \end{tablenotes}
 \end{threeparttable}
 \end{table}
@@ -352,7 +352,7 @@ split. In both rows F1 is zero for every possible model.
 \includegraphics[width=0.5\linewidth]{figs/p2_learning_curve.png}
 \caption{Multi-class macro-F1 against distinct behaviours per class in the
 training folds (3 seeds, error bars). The dashed line is the structural ceiling
-$8/9 = 0.889$.}
+$7/9 = 0.778$.}
 \label{fig:curve}
 \end{figure}
 
@@ -368,8 +368,8 @@ $8/9 = 0.889$.}
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.52\linewidth]{figs/p2_multiclass_protocols.png}
-\caption{The same model under three protocols. The dashed line is the ceiling
-imposed by the two classes that no grouped fold can learn.}
+\caption{The same model under three protocols. The dashed line is the $7/9$ bound
+of the nine-class task; the dotted one is $7/8$ once the two floods are merged.}
 \label{fig:protocols}
 \end{figure}
 
@@ -406,7 +406,7 @@ Gate cascade, MLP / tree gate & 0.403 / 0.416 & rejected & both below the single
 Autoencoder, benign only      & AUC 0.934 & not delivered & flags 100\% of real background \\
 PCA to 4 components           & 0.339 vs 0.327 & rejected & no gain, only visualisation \\
 Per-source aggregates (4)     & 0.770 $\pm$ 0.007 & rejected & binary unchanged; multi $+0.047$ \\
-Robust MLP (\texttt{iat\_cv}) & 0.975 = baseline & \textbf{kept}, as safety net & no gain under shift \\
+Robust MLP (\texttt{iat\_cv}) & 0.975 = baseline & shipped, not used & no gain under shift \\
 HGB / log1p MLP / voting      & 0.431 / 0.489 / 0.432 & rejected & all below the tree \\
 Stacking (LR over tree/MLP/RF) & 0.367 $\pm$ 0.001 & rejected & below soft voting (0.432) \\
 Benign outlier removal (AE)    & 0.776 vs 0.776 & not delivered & 10\% raises FAR 0.062$\to$0.836 \\
@@ -478,7 +478,7 @@ are not in its label set.
 
 Adding the real benign flows to the training set is the obvious fix and it works
 for the MLP (FAR 51.3\% $\rightarrow$ 0.0\%, grouped CV 0.491 $\rightarrow$
-0.556, real attack recall 92.4\%). It breaks the tree, which falls from 0.776 to
+0.556, real attack recall 92.4\%, stable over three initialisations). It breaks the tree, which falls from 0.776 to
 0.432 and from 0.938 to 0.166 benign recall, because a model that has seen an
 office stops calling our 40-byte single-packet flows benign. We report both
 numbers and keep the tree trained on our own data: the model we deliver must
@@ -489,7 +489,7 @@ the deployment alternative for real traffic.
 \centering
 \includegraphics[width=0.50\linewidth]{figs/p2_real_background.png}
 \caption{False-alarm rate of the frozen binary models on real office traffic.
-The MLP flags half of the benign flows; the tree does not.}
+The shipped MLP flags half of the benign flows; the tree does not.}
 \label{fig:real}
 \end{figure}
 
@@ -529,7 +529,7 @@ MLP and 0.1--0.2\% for the tree.
 
 The model transfers: mean macro-F1 between 0.886 and 0.903 with a pooled miss of
 0.0\% (worst per-capture miss 0.1\%). The cost is a false-alarm rate of 14--20\%,
-higher than the 6.6\% we get on our own data, because their background is not
+higher than the 6.2\% we get under grouped cross-validation, because their background is not
 ours (Figure~\ref{fig:real}). Section~\ref{sec:real} now explains that gap quantitatively: on real office
 traffic the same family of model flags 0.2--2.7\%, so what these captures measure
 is the distance between two synthetic backgrounds, not a general tendency to
@@ -633,7 +633,7 @@ choice.
 
 \paragraph{Binary vs.\ multi-class.} The binary task is solved to the level the
 data allows; the multi-class task is solved for every type that has more than one
-distinct behaviour, and the two classes that occupy a single signature cannot be
+distinct behaviour, and the two classes that keep a single case cannot be
 separated by any model. Merging those two floods is the honest fix and it is a
 one-line change to the labeller, not a modelling decision.
 
@@ -655,8 +655,8 @@ and whose features travel in one direction only.
 
 \paragraph{Limitations.} The labels are heuristic and 11.4\% of the rows change
 under majority-per-signature consolidation; the synthetic background and beacon
-traffic are not representative (KS 0.56 and 0.72); two classes occupy a single
-signature; and the row-level multi-class score is dominated by duplicate flows.
+traffic are not representative (KS 0.56 and 0.72); two classes keep a single
+case; and the row-level multi-class score is dominated by duplicate flows.
 A transformer or a graph network would add parameters without new information on
 11 features, and a VAE or a GAN would learn the same artefact: the 5\,872 benign
 flows are 466 distinct behaviours, 4\,534 of them one 40-byte packet, which is
@@ -680,12 +680,15 @@ tree as the gate, the multi-class tree as the type classifier for the flows the
 gate accepts, and the MLP trained with real background as an alternative gate
 when the monitored network is not the one we generated traffic for.
 
-The gate decides how many alerts an operator receives. On the held-out split the
-tree flags 6.6\% of the benign flows and misses 0.1\% of the attacks; on a small
-network sending 10\,000 benign flows per hour that is about 660 false alarms per
-hour, which a team can triage but not ignore. The real-background test is what
-makes this number trustworthy: the same tree flags 0.2\% of an office capture,
-so the 6.6\% is a property of our synthetic background.
+The gate decides how many alerts an operator receives. Under grouped
+cross-validation the tree flags 6.2\% of the benign flows and misses 28.6\% of the
+attacks; on the small deduplicated holdout the same configuration gives 4.3\% and
+1.3\%, and the difference between the two is the memorisation effect of
+Section~4. At 6.2\%, a network sending 10\,000 benign flows per hour produces about
+620 false alarms, which a team can triage but not ignore, and the 28.6\% miss is
+what not memorising the synthetic background costs. The real-background test is
+what makes the false-alarm figure trustworthy: the same tree flags 0.2\% of an
+office capture, so the 6.2\% is a property of our data.
 
 The type classifier is a second stage, not a replacement for the gate. It is
 accurate on the classes that have more than one distinct behaviour and blind to

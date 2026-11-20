@@ -28,7 +28,7 @@ from preprocess2 import load_phase2, prepare_features, model_pipeline  # noqa: E
 
 K_GRID = [1, 2, 3, 5, 10, 20, 50, 100, 200]
 SEEDS = (0, 1, 2)
-CEILING = 8.0 / 9.0
+CEILING = 7.0 / 9.0  # two classes keep one case each, so a perfect model tops out at 7/9
 FULL = 0.497
 
 

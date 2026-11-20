@@ -67,7 +67,11 @@ def main():
                          "flows_per_signature": float(v["flows_per_signature"])}
                      for k, v in cen.iterrows()}
     out["single_signature_classes"] = [k for k, v in out["census"].items() if v["signatures"] == 1]
-    out["structural_macro_ceiling"] = round((len(cen) - len(out["single_signature_classes"])) / len(cen), 4)
+    # the structural ceiling is set by the classes that keep fewer than two cases
+    # after the majority-per-signature relabelling, not by the raw signature count:
+    # synflooddist has two signatures but one of them is relabelled as synflood, so
+    # only one case survives and no grouped fold can learn it.
+
 
     # ---- protocol A: row-level, grouped by signature -------------------
     scores, last = [], None
@@ -90,6 +94,11 @@ def main():
                 .agg(lambda s: s.value_counts().sort_values(ascending=False).index[0]))
     ded = frame.drop_duplicates("_sig").set_index("_sig")
     Xd, yd = ded[cols], majority.reindex(ded.index)
+    cases = yd.value_counts()
+    out["cases_per_class"] = {str(k): int(v) for k, v in cases.items()}
+    out["unreachable_classes"] = sorted(str(c) for c in cases[cases < 2].index)
+    out["structural_macro_ceiling"] = round(float((len(cases) - len(out["unreachable_classes"]))
+                                                 / len(cases)), 4)
     scores_b, last_b = [], None
     for seed in SEEDS:
         splits = list(StratifiedKFold(n_splits=5, shuffle=True, random_state=seed).split(Xd, yd))

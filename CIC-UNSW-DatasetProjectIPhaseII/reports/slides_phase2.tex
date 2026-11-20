@@ -118,7 +118,7 @@
       \begin{itemize}
         \item Row-level: \textbf{0.456}; \textbf{0.497} with the four packet-shape features (5/5 seeds, $p=0.009$).
         \item Signature-level: \textbf{0.754}. Six of the nine types reach F1 $\ge0.92$; \texttt{synflood} stays at 0.894.
-        \item \texttt{udpflood} has \textbf{one} signature, \texttt{synflooddist} two: the testing fold never saw them, so their F1 is 0 for any model. Ceiling $8/9=0.889$.
+        \item \texttt{udpflood} and \texttt{synflooddist} keep \textbf{one case} each: the testing fold never saw them, so their F1 is 0 for any model. Ceiling $7/9=0.778$.
         \item Merge the two floods: \textbf{0.857} per signature, 0.501 per row.
       \end{itemize}
     \end{column}

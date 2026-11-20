@@ -68,7 +68,28 @@ def main():
             "quiet_far_max": max(r["quiet_far"] for r in rows),
         }
         print(name, out["variants"][name]["quiet_far"], out["variants"][name]["day_far"])
+    # the augmented variant: synthetic + real benign in training
+    Xa = pd.concat([X, Xq[FEATURES]], ignore_index=True)
+    ya = np.r_[yb, np.zeros(len(Xq), dtype=int)]
+    aug = []
+    for seed in (0, 1, 2):
+        model = model_pipeline(MLPClassifier(hidden_layer_sizes=(100,), max_iter=300,
+                                             random_state=seed), FEATURES)
+        model.fit(Xa, ya)
+        pq = model.predict(select_model_features(model, Xq))
+        pd_ = model.predict(select_model_features(model, Xd))
+        aug.append({"seed": seed,
+                    "quiet_far": round(float((pq == 1).mean()), 3),
+                    "day_far": round(float(((pd_ == 1) & (yd == 0)).sum() / max((yd == 0).sum(), 1)), 3),
+                    "day_recall": round(float(((pd_ == 1) & (yd == 1)).sum() / max((yd == 1).sum(), 1)), 3)})
+    out["variants"]["mlp_augmented"] = {
+        "rows": aug,
+        "quiet_far_max": max(r["quiet_far"] for r in aug),
+        "day_far_max": max(r["day_far"] for r in aug),
+        "day_recall_min": min(r["day_recall"] for r in aug),
+    }
     print("tree", out["tree"])
+    print("augmented", [r["quiet_far"] for r in aug], [r["day_recall"] for r in aug])
     path = REPORTS / "metrics_p2_mlp_seeds.json"
     with open(path, "w") as f:
         json.dump(out, f, indent=1)

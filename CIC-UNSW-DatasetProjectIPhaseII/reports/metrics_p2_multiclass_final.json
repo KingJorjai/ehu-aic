@@ -58,7 +58,6 @@
   "single_signature_classes": [
     "udpflood"
   ],
-  "structural_macro_ceiling": 0.8889,
   "row_grouped": {
     "f1_macro_mean": 0.4562251188005065,
     "f1_macro_sd": 0.027042177343087583,
@@ -126,6 +125,22 @@
       }
     }
   },
+  "cases_per_class": {
+    "httpflood": 1798,
+    "benign": 465,
+    "beacon": 79,
+    "dnsrandsub": 13,
+    "icmpflood": 12,
+    "synflood": 8,
+    "reflection": 7,
+    "synflooddist": 1,
+    "udpflood": 1
+  },
+  "unreachable_classes": [
+    "synflooddist",
+    "udpflood"
+  ],
+  "structural_macro_ceiling": 0.7778,
   "signature_level": {
     "n_cases": 2384,
     "f1_macro_mean": 0.750983022995573,

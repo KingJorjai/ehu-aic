@@ -1,0 +1,23 @@
+{
+ "split": "deduplicated 80/20, stratified, random_state 0",
+ "models": {
+  "tree": {
+   "f1_macro": 0.97,
+   "far": 0.043,
+   "miss": 0.013,
+   "n": 477
+  },
+  "rf": {
+   "f1_macro": 0.954,
+   "far": 0.0645,
+   "miss": 0.0208,
+   "n": 477
+  },
+  "mlp": {
+   "f1_macro": 0.979,
+   "far": 0.0645,
+   "miss": 0.0,
+   "n": 477
+  }
+ }
+}

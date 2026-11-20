@@ -38,8 +38,14 @@ def fig_protocols():
 
     fig, ax = plt.subplots(figsize=(5.2, 3.2))
     bars = ax.bar(labels, vals, yerr=errs, capsize=4, color=["#8c8c8c", "#2b6cb0", "#2f855a"])
-    ax.axhline(ceiling, ls="--", lw=1.2, color="#c53030")
-    ax.text(-0.42, ceiling + 0.02, f"structural ceiling {ceiling:.2f}", ha="left",
+    # two ceilings: 7/9 for the 9-class protocols and 7/8 once the two floods are
+    # merged, so the merged bar is not compared with a bound that does not apply
+    ax.plot([-0.5, 1.5], [ceiling, ceiling], ls="--", lw=1.2, color="#c53030")
+    ax.text(-0.42, ceiling + 0.02, f"9-class ceiling {ceiling:.3f}", ha="left",
+            va="bottom", color="#c53030", fontsize=8)
+    merged = 7.0 / 8.0
+    ax.plot([1.5, 2.5], [merged, merged], ls=":", lw=1.4, color="#c53030")
+    ax.text(2.42, merged + 0.02, f"8-class ceiling {merged:.3f}", ha="right",
             va="bottom", color="#c53030", fontsize=8)
     ax.set_ylabel("macro-F1 (9 classes, 5 seeds)")
     ax.set_ylim(0, 1.0)

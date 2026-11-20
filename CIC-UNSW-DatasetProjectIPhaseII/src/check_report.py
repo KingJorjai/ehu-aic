@@ -77,6 +77,7 @@ def main():
     stk = load("metrics_p2_stacking.json")
     pc = load("metrics_p2_perclass.json")
     mls = load("metrics_p2_mlp_seeds.json")
+    hold = load("metrics_p2_holdout_far.json")
     orv = load("metrics_p2_outlier_removal.json")
 
     exact = [
@@ -189,6 +190,10 @@ def main():
         ("mlp quiet max", f"{100 * max(mls['variants']['mlp_1layer']['quiet_far']):.1f}"),
         ("mlp2 quiet max", f"{100 * max(mls['variants']['mlp_2layer']['quiet_far']):.1f}"),
         ("mlp2 recall min", f"{100 * min(mls['variants']['mlp_2layer']['day_recall']):.0f}"),
+        ("holdout tree far", f"{100 * hold['models']['tree']['far']:.1f}"),
+        ("holdout tree miss", f"{100 * hold['models']['tree']['miss']:.1f}"),
+        ("grouped far tree", f"{100 * orv['variants']['drop_5pct']['baseline']['far']:.1f}"),
+        ("grouped miss tree", f"{100 * (1 - ba['variants']['tree_baseline']['attack_recall']):.1f}"),
     ]
 
     # timings: measured value must fall inside the range quoted in the report

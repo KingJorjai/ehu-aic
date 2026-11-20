@@ -119,6 +119,31 @@
    ],
    "quiet_far_min": 0.0,
    "quiet_far_max": 0.129
+  },
+  "mlp_augmented": {
+   "rows": [
+    {
+     "seed": 0,
+     "quiet_far": 0.0,
+     "day_far": 0.0,
+     "day_recall": 0.924
+    },
+    {
+     "seed": 1,
+     "quiet_far": 0.0,
+     "day_far": 0.001,
+     "day_recall": 0.924
+    },
+    {
+     "seed": 2,
+     "quiet_far": 0.0,
+     "day_far": 0.0,
+     "day_recall": 0.925
+    }
+   ],
+   "quiet_far_max": 0.0,
+   "day_far_max": 0.001,
+   "day_recall_min": 0.924
   }
  }
 }

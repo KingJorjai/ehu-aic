@@ -24,6 +24,7 @@ step "3/8 train and evaluate both tasks"
 "$PY" src/train2.py --task multi
 
 step "4/8 diagnostics, per-class metrics, feature filter"
+"$PY" src/holdout_far.py
 "$PY" src/diagnose.py binary
 "$PY" src/diagnose.py multi
 "$PY" src/per_class.py
