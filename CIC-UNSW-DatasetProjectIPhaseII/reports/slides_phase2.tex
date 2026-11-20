@@ -16,6 +16,9 @@
 \setbeamercolor{progress bar}{fg=ehuaccent, bg=ehu!30}
 \setbeamercolor{alerted text}{fg=ehuaccent}
 \setbeamertemplate{caption}{\raggedright\insertcaption\par}
+% keep the section progress bar but not the full-page section dividers: the talk
+% is ten minutes and every divider costs one
+\AtBeginSection[]{}
 
 \title{Network-Attack Detection from Synthetic Traffic}
 \subtitle{Project I, Phase II}
@@ -29,7 +32,8 @@
 \setbeamertemplate{frame footer}{\tiny AI in Cybersecurity, Project I, Phase II \hfill \insertshortauthor}
 
 \tikzset{
-  box/.style={draw=ehu, rounded corners, fill=ehu!7, inner sep=4pt, font=\scriptsize},
+  box/.style={draw=ehu, rounded corners, fill=ehu!7, inner sep=4pt, font=\scriptsize,
+              align=center},
   big/.style={draw=ehuaccent, rounded corners, fill=ehu!5, inner sep=8pt,
               align=center, font=\small},
   num/.style={font=\Large\bfseries, text=ehu},
@@ -39,283 +43,143 @@
 
 \maketitle
 
-\begin{frame}{Phase II at a glance}
+\section{The idea}
+
+\begin{frame}{We wrote a plan before generating any traffic}
   \centering
-  \begin{tikzpicture}[node distance=6mm, every node/.style={font=\scriptsize}]
-    \node[box] (a) {gen\_traffic};
-    \node[box, right=of a] (b) {pcaps + labels};
-    \node[box, right=of b] (c) {flow tool};
-    \node[box, right=of c] (d) {18{,}540 flows};
-    \node[box, right=of d] (e) {binary + multi};
-    \node[box, right=of e] (f) {other groups};
-    \foreach \x/\y in {a/b,b/c,c/d,d/e,e/f}
-      \draw[-{Latex[length=1.6mm]}, ehuaccent] (\x) -- (\y);
+  \vfill
+  \begin{tikzpicture}[node distance=12mm, every node/.style={font=\normalsize}]
+    \node[box, inner sep=8pt] (b) {benign flows\\only};
+    \node[box, inner sep=8pt, right=of b] (ae) {autoencoder\\64 latent};
+    \node[box, inner sep=8pt, right=of ae] (e) {reconstruction\\error};
+    \node[box, inner sep=8pt, right=of e, fill=ehuaccent!25] (a) {alarm if high};
+    \foreach \x/\y in {b/ae,ae/e,e/a}
+      \draw[-{Latex[length=2.4mm]}, ehuaccent, thick] (\x) -- (\y);
+    \node[box, inner sep=8pt, below=14mm of ae, dashed, draw=ehuaccent, text width=10.4cm]
+      (w) {the plan assumed that \alert{benign traffic would look like a network}};
+    \draw[-{Latex[length=2.4mm]}, dashed, ehuaccent] (w) -- (ae);
   \end{tikzpicture}
   \vfill
-  \begin{itemize}
-    \item Build the data ourselves: 7 attack patterns, 36 pcaps, deterministic seeds.
-    \item Two models: attack/no-attack and attack type.
-    \item Cross-group: 4 groups, 34 captures, 0.89 F1, FAR 14--20\%, pooled miss 0.0\%.
-    \item \alert{New:} on real office traffic the delivered tree flags 0.2--2.7\% of benign flows; the shipped MLP flags 51\%, between 0 and 57\% across seeds.
-  \end{itemize}
+  {\small A NIDS should flag what it has never seen, so we trained on benign flows only.}
 \end{frame}
 
-\begin{frame}{Traffic and dataset}
-  \begin{columns}[c]
-    \begin{column}{0.58\textwidth}
-      \includegraphics[width=\linewidth]{figs/p2_class_balance.png}
-    \end{column}
-    \begin{column}{0.38\textwidth}
-      \small
-      \begin{itemize}
-        \item 36 pcaps, 18{,}540 flows but only 2{,}384 distinct signatures; benign 32\%.
-        \item Deterministic seeds; reference KS: synflood 0.07, background 0.56, beacon 0.72 (limitation).
-        \item \alert{Macro-F1}, never accuracy alone.
-      \end{itemize}
-    \end{column}
-  \end{columns}
-\end{frame}
+\section{The dataset}
 
-\begin{frame}{Flow tool and features}
-  \begin{columns}[c]
-    \begin{column}{0.56\textwidth}
-      \includegraphics[width=\linewidth]{figs/p2_importance.png}
-    \end{column}
-    \begin{column}{0.40\textwidth}
-      \small
-      \begin{itemize}
-        \item 11 behavioural features + protocol; IPs, ports and time dropped.
-        \item Session-5 tool: \texttt{--labels} adds the class, \texttt{--t-start} the time.
-        \item Fixed: single-packet features, 150-port cap, distributed DNS and httpflood labels.
-      \end{itemize}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-\begin{frame}{Supervised models and tuning}
-  \begin{columns}[c]
-    \begin{column}{0.49\textwidth}
-      \includegraphics[width=\linewidth]{figs/p2_models.png}
-    \end{column}
-    \begin{column}{0.47\textwidth}
-      \includegraphics[width=\linewidth]{figs/p2_tuning.png}
-    \end{column}
-  \end{columns}
-  \vfill
-  \begin{itemize}
-    \item Tree wins grouped CV (\textbf{0.776}); MLP wins stratified holdout (\textbf{0.979}) and is the frozen cross-group model; tree wins multi-class (\textbf{0.497} row-level with 15 features, \textbf{0.754} per signature).
-    \item Learning rate $10^{-2}$: 0.487 vs 0.491 default, no material gain; default kept.
-  \end{itemize}
-\end{frame}
-
-\begin{frame}{Why multi-class is hard: the split decides the score}
-  \begin{columns}[c]
-    \begin{column}{0.50\textwidth}
-      \includegraphics[width=\linewidth]{figs/p2_multiclass_protocols.png}
-    \end{column}
-    \begin{column}{0.47\textwidth}
-      \footnotesize
-      \begin{itemize}
-        \item Row-level: \textbf{0.456}; \textbf{0.497} with the four packet-shape features (5/5 seeds, $p=0.009$).
-        \item Signature-level: \textbf{0.754}. Six of the nine types reach F1 $\ge0.92$; \texttt{synflood} stays at 0.894.
-        \item \texttt{udpflood} and \texttt{synflooddist} keep \textbf{one case} each: the testing fold never saw them, so their F1 is 0 for any model. Ceiling $7/9=0.778$.
-        \item Merge the two floods: \textbf{0.857} per signature, 0.501 per row.
-      \end{itemize}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-\begin{frame}{Feature-set sweep: 11 vs.\ 8}
+\begin{frame}{One generator, 36 captures, 15 features per flow}
   \centering
-  \includegraphics[width=0.78\linewidth]{figs/p2_model_feature_sweep.png}
   \vfill
-  \small
-  \begin{itemize}
-    \item 8-feature subset: only the multi-class tree moves (0.443 $\to$ 0.512); binary tree, MLP and RF are unchanged.
-    \item Dropping \texttt{bytes\_per\_s} is enough (multi tree 0.510); top-6 loses binary performance.
-    \item On stress, 8f binary F1 drops to 0.801 vs 0.946, so 11 features stay delivered.
-  \end{itemize}
-\end{frame}
-
-\begin{frame}{Robustness to parameter shift}
-  \begin{columns}[c]
-    \begin{column}{0.58\textwidth}
-      \includegraphics[width=\linewidth]{figs/p2_shift.png}
-    \end{column}
-    \begin{column}{0.38\textwidth}
-      \small
-      \begin{itemize}
-        \item Other groups = same generator, different parameters.
-        \item Robust model: diverse sweep + \texttt{iat\_cv}.
-        \item After the label fix the baseline already reaches \textbf{0.975} on plausible shift (miss 0.1\%); robust 0.975 (miss 0.0\%).
-        \item The robust variant adds nothing; calibration trades 1.2 pts of misses for 0.5 of FAR.
-      \end{itemize}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-\begin{frame}{Real background: the test our data cannot give}
-  \begin{columns}[c]
-    \begin{column}{0.50\textwidth}
-      \includegraphics[width=\linewidth]{figs/p2_real_background.png}
-    \end{column}
-    \begin{column}{0.47\textwidth}
-      \small
-      \begin{itemize}
-        \item Frozen binary models on \texttt{office-quiet} (935 real benign) and the 824 benign flows of \texttt{office-day}; never used for training.
-        \item Tree: \textbf{0.2\%} and \textbf{2.7\%} false alarms, 91.7\% of real synfloods.
-        \item MLP: \textbf{51\%} and \textbf{50\%}, but 0--57\% across five initialisations; no threshold repairs the collapse (48.8\% at 0.995).
-        \item Adding real benign fixes the MLP (FAR 0\%, CV 0.556) and breaks the tree (0.776 $\to$ 0.432).
-      \end{itemize}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-\begin{frame}{The autoencoder: what can we do without labels?}
-  \begin{columns}[c]
-    \begin{column}{0.45\textwidth}
-      \footnotesize
-      Trained on \textbf{benign flows only} (4\,110 rows), threshold at the 99th
-      percentile of the validation error. Overcomplete: 64 latent, 150 epochs,
-      39.7\,s.
-      \\[1ex]
-      \begin{tabular}{lr}
-        \toprule
-        AUC & 0.934 \\
-        macro-F1 & 0.708 \\
-        false alarms & 1.25\% \\
-        attacks missed & 42\% \\
-        \bottomrule
-      \end{tabular}
-      \\[1ex]
-      Every class it detects is one it has \emph{never seen labelled}.
-    \end{column}
-    \begin{column}{0.50\textwidth}
-      \footnotesize
-      \begin{tabular}{lrl}
-        \toprule
-        detected & & missed \\
-        \midrule
-        synflood & 100\% & httpflood 1.5\% \\
-        synflooddist & 100\% & dnsrandsub 0.7\% \\
-        udpflood & 100\% & \\
-        icmpflood & 100\% & \\
-        reflection & 100\% & \\
-        beacon & 100\% & \\
-        \bottomrule
-      \end{tabular}
-      \\[1.5ex]
-      \begin{itemize}
-        \item It catches floods by shape, not by label; it misses the two
-        application-layer patterns that look like normal connections.
-        \item Not delivered as an alarm: on real office traffic it flags
-        \alert{100\%} of the flows. The gate cannot rescue it: 42\% missed
-        against 5.5\% for the supervised tree.
-      \end{itemize}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-\begin{frame}{How many numbers does a flow need?}
-  \footnotesize
-  \begin{columns}[c]
-    \begin{column}{0.46\textwidth}
-      \begin{tabular}{lrr}
-        \toprule
-        representation & binary & multi \\
-        \midrule
-        11 raw features & 0.975 & 0.838 \\
-        PCA, 4 components & 0.967 & 0.826 \\
-        autoencoder, 4 latent & 0.968 & 0.828 \\
-        autoencoder, 64 latent & 0.973 & 0.838 \\
-        \bottomrule
-      \end{tabular}
-    \end{column}
-    \begin{column}{0.50\textwidth}
-      \begin{itemize}
-        \item Four numbers per flow cost about \textbf{0.01 F1}; a 4$\times$
-        smaller payload we do not need, since 11 numbers were never the
-        bottleneck.
-        \item PCA keeps 81.5\% of the variance in four components but does not
-        help the model (0.339 best against 0.327): its value is the t-SNE/PCA
-        picture of the class overlap.
-        \item Rare classes: ten extra captures of \texttt{icmpflood} and
-        \texttt{beacon} added to the training split take the multi-class tree
-        from 0.727 to \textbf{0.838} on the random split, accuracy unchanged. Not
-        delivered: one random split is not enough to trust the gain.
-      \end{itemize}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-\begin{frame}{Cross-group: four other groups}
-  \centering
-  \small
-  \begin{tabular}{lrrrrrr}
-    \toprule
-    Group & captures & flows & MLP F1 & tree F1 & MLP FAR & tree FAR \\
-    \midrule
-    A & 8 & 18\,469 & 0.886 & 0.889 & 15.3\% & 14.1\% \\
-    B & 1 & 1\,141 & 0.903 & 0.911 & 20.0\% & 18.3\% \\
-    C & 7 & 28\,267 & 0.894 & 0.900 & 17.3\% & 16.2\% \\
-    D & 18 & 92\,713 & 0.895 & 0.902 & 13.8\% & 13.6\% \\
-    \bottomrule
-  \end{tabular}
-
-  \vfill
-  \begin{itemize}
-    \item Frozen models, nothing trained or tuned on their data; 34 pcaps in total.
-    \item Both models transfer similarly ($\approx$0.89); pooled miss 0.0\% (MLP), 0.1--0.2\% (tree).
-    \item FAR 14--20\% because their background is not ours (longer flows).
-    \item Threshold for 5\% FAR misses 40--49\%; background, not threshold.
-  \end{itemize}
-\end{frame}
-
-\begin{frame}{After the frozen test: three checks}
-  \centering
-  \small
-  \begin{tabular}{lll}
-    \toprule
-    Check & Result & Verdict \\
-    \midrule
-    15 features, other groups & tree 0.889--0.911, MLP 0.886--0.904 & same or +0.004 \\
-    FT-Transformer (features) & 0.449 row / 0.762 signature & mixed, unstable \\
-    Phase I on our traffic    & 97.2\% of clean flows flagged & does not transfer \\
-    \bottomrule
-  \end{tabular}
-
-  \vfill
-  \begin{itemize}
-    \item The four packet-shape features neither help nor hurt outside; the binary
-    model keeps 11 because switching would only move the paperwork.
-    \item Attention over the 11 features matches the tree where distinct behaviours
-    dominate and loses where duplicates do, with a row-level spread of 0.074
-    against 0.044.
-    \item The reverse direction is measurable now (CICFlowMeter + unit fix), and it
-    is asymmetric: our features travel, their model does not.
-  \end{itemize}
-\end{frame}
-
-\begin{frame}{Conclusions: what we would deploy}
-  \centering
-  \begin{tikzpicture}[node distance=8mm]
-    \node[big] (a) {\textbf{0.2--2.7}\%\\false alarms on\\real office traffic};
-    \node[big, right=of a] (b) {\textbf{0.89}\\cross-group F1\\\scriptsize pooled miss 0.0\%};
-    \node[big, right=of b] (c) {\textbf{7 of 9}\\types named\\\scriptsize F1 $\ge0.92$};
+  \begin{tikzpicture}[node distance=8mm, every node/.style={font=\small}]
+    \node[box, inner sep=6pt] (g) {gen\_traffic\\7 patterns};
+    \node[box, inner sep=6pt, right=of g] (p) {36 pcaps\\+ labels};
+    \node[box, inner sep=6pt, right=of p] (f) {flow tool\\60\,s timeout};
+    \node[box, inner sep=6pt, right=of f] (w) {30\,s windows\\15 features};
+    \node[box, inner sep=6pt, right=of w, fill=ehuaccent!25] (d) {18\,540 flows\\binary + type};
+    \foreach \x/\y in {g/p,p/f,f/w,w/d}
+      \draw[-{Latex[length=2mm]}, ehuaccent] (\x) -- (\y);
   \end{tikzpicture}
   \vfill
-  \begin{itemize}
-    \item Gate: the tree (0.776 grouped, 0.2--2.7\% real FAR). Type: single tree (0.497 row-level, 0.754 per signature). AE for unseen floods.
-    \item The MLP wins on random splits and on attack recall (95.1\% on real attacks) but can flag half of real benign traffic (0--57\% across seeds); with real benign in training it becomes the alternative gate (FAR 0\%, CV 0.556).
-    \item The bottleneck is the data, not the model: two classes occupy a single signature and 87\% of the rows are duplicates.
-  \end{itemize}
+  {\small Deterministic seeds: five clean captures and 31 attacks, each labelled twice.}
 \end{frame}
 
-\begin{frame}[standout]
-  Thank you. Questions?
+\begin{frame}{Then we counted the behaviours}
+  \centering
+  \includegraphics[width=0.92\linewidth,height=0.70\textheight,keepaspectratio]{figs/p2_duplicates.png}\par
+  \vspace{0.4em}
+  {\small 18\,540 rows, but only 2\,384 distinct behaviours: 87\,\% of the flows repeat a signature.}
+\end{frame}
+
+\section{The trap}
+
+\begin{frame}{The protocol decides the score}
+  \centering
+  \includegraphics[width=0.80\linewidth,height=0.70\textheight,keepaspectratio]{figs/p2_two_splits.png}\par
+  \vspace{0.4em}
+  {\small A random split tests the model on flows it has already memorised.}
+\end{frame}
+
+\begin{frame}{The multi-class metric was measuring the dataset}
+  \centering
+  \includegraphics[width=0.66\linewidth,height=0.70\textheight,keepaspectratio]{figs/p2_multiclass_protocols.png}\par
+  \vspace{0.3em}
+  {\small Two classes keep a single case, so a perfect nine-class model tops out at $7/9 = 0.778$.}
+\end{frame}
+
+\begin{frame}{What moves the metric is variety, not rows}
+  \centering
+  \includegraphics[width=0.70\linewidth,height=0.70\textheight,keepaspectratio]{figs/p2_learning_curve.png}\par
+  \vspace{0.3em}
+  {\small One behaviour per class: 0.437. Twenty: 0.745. All 1\,907 signatures: 0.759.}
+\end{frame}
+
+\section{Reality check}
+
+\begin{frame}{Four packet-shape features, five seeds out of five}
+  \centering
+  \includegraphics[width=0.84\linewidth,height=0.70\textheight,keepaspectratio]{figs/p2_feature_gain.png}\par
+  \vspace{0.3em}
+  {\small Minimum segment size, packet-length std, PSH fraction and the bytes of the first three packets.}
+\end{frame}
+
+\begin{frame}{Then we pointed it at a real office}
+  \centering
+  \includegraphics[width=0.80\linewidth,height=0.70\textheight,keepaspectratio]{figs/p2_real_background.png}\par
+  \vspace{0.3em}
+  {\small The delivered tree flags 0.2\,\% and 2.7\,\% of the benign flows; the shipped MLP, 51\,\%.}
+\end{frame}
+
+\begin{frame}{But that 51\,\% is one initialisation}
+  \centering
+  \includegraphics[width=0.82\linewidth,height=0.70\textheight,keepaspectratio]{figs/p2_seed_spread.png}\par
+  \vspace{0.3em}
+  {\small The same recipe gives 0, 0, 51, 55 and 57\,\%: the tree is the stable choice.}
+\end{frame}
+
+\begin{frame}{Four groups, frozen, and one direction that does not travel}
+  \centering
+  \includegraphics[width=0.94\linewidth,height=0.68\textheight,keepaspectratio]{figs/p2_crossgroup_dots.png}\par
+  \vspace{0.2em}
+  {\small 34 captures from four groups, nothing tuned on their data: F1 0.886--0.911, false alarms 14--20\,\%.}
+\end{frame}
+
+\section{Delivery}
+
+\begin{frame}{What we deliver, and when}
+  \centering
+  \vfill
+  \begin{tikzpicture}[level distance=18mm, every node/.style={font=\small},
+      level 1/.style={sibling distance=58mm}]
+    \node[box, inner sep=7pt, fill=ehu!12] {Is the network the one you generated?}
+      child { node[box, inner sep=7pt] {yes: binary tree, 11 features\\0.776 grouped, 0.2--2.7\,\% FAR} }
+      child { node[box, inner sep=7pt] {no: MLP with real background\\0.0\,\% FAR, 92.4\,\% recall} };
+  \end{tikzpicture}
+  \vfill
+  {\small A second stage types the attack: multi-class tree, 15 features, 0.754 per signature.}
+\end{frame}
+
+\section{Takeaway}
+
+\begin{frame}{Three things we learned}
+  \vfill
+  {\Large
+    The dataset is the model: 87\,\% of the flows repeat a signature.\par
+    \vspace{0.9em}
+    The split is not a formality; it is the result.\par
+    \vspace{0.9em}
+    A detector that only works on generated traffic is not a detector.\par}
+  \vfill
+\end{frame}
+
+\begin{frame}[plain]
+  \centering
+  \vfill
+  {\Large Thank you. Questions?}\\[1em]
+  {\small Backup slides follow: per-class detail, ablations, cross-group, operating point.}
+  \vfill
 \end{frame}
 
 \appendix
+
+
 
 \begin{frame}{Backup: cascade}
   \begin{columns}[c]

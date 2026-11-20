@@ -84,6 +84,7 @@ if [ "$FULL" -eq 1 ]; then
   "$PY" src/ft_transformer.py --seeds 3 --epochs 25
   "$PY" src/phase1_on_phase2.py
   "$PY" src/make_final_figs.py
+  "$PY" src/make_aic_figs.py
   "$PY" src/make_slides_figs.py
 else
   step "8/8 skipped: deep-learning experiments (use --full)"
