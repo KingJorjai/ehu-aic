@@ -24,74 +24,74 @@ step "3/8 train and evaluate both tasks"
 "$PY" src/train2.py --task multi
 
 step "4/8 diagnostics, per-class metrics, feature filter"
-"$PY" src/holdout_far.py
-"$PY" src/diagnose.py binary
-"$PY" src/diagnose.py multi
-"$PY" src/per_class.py
-"$PY" src/feature_filter.py
+"$PY" src/experiments/holdout_far.py
+"$PY" src/experiments/diagnose.py binary
+"$PY" src/experiments/diagnose.py multi
+"$PY" src/experiments/per_class.py
+"$PY" src/experiments/feature_filter.py
 
 step "5/8 learning-rate sweep and extra ablations"
-"$PY" src/lr_sweep.py --task both
-"$PY" src/extra_ablations.py
+"$PY" src/experiments/lr_sweep.py --task both
+"$PY" src/experiments/extra_ablations.py
 
 step "6/8 robustness: cascade, shift benchmark, robust models"
 "$PY" src/cascade.py
-"$PY" src/cascade_grouped.py
-"$PY" src/shift_benchmark.py
-"$PY" src/train_robust.py
+"$PY" src/experiments/cascade_grouped.py
+"$PY" src/experiments/shift_benchmark.py
+"$PY" src/experiments/train_robust.py
 
 step "7/8 representativeness, labeller check, Phase I comparison"
-"$PY" src/representativeness.py
-"$PY" src/labeller_check.py
-"$PY" src/ae_bottleneck.py
-"$PY" src/compare_phases.py
-"$PY" src/kfold_sweep.py
-"$PY" src/cross_group_ext.py
+"$PY" src/experiments/representativeness.py
+"$PY" src/experiments/labeller_check.py
+"$PY" src/experiments/ae_bottleneck.py
+"$PY" src/experiments/compare_phases.py
+"$PY" src/experiments/kfold_sweep.py
+"$PY" src/experiments/cross_group_ext.py
 if "$PY" -c 'import json,sys; sys.exit(json.load(open("reports/cross_group.json")).get("kind") != "real")' 2>/dev/null; then
   echo "keeping real cross-group results (reports/cross_group.json)"
 else
-  "$PY" src/proxy_crossgroup.py
+  "$PY" src/experiments/proxy_crossgroup.py
 fi
 
 if [ "$FULL" -eq 1 ]; then
   step "8/8 autoencoder, PCA, sequences, drift, feature provenance, figures"
   "$PY" src/autoencoder.py --latent both --epochs 150
-  "$PY" src/pca_analysis.py
+  "$PY" src/experiments/pca_analysis.py
   "$PY" src/cnn1d.py --task binary --epochs 30
   "$PY" src/cnn1d.py --task multi --epochs 30
   "$PY" src/gru.py --epochs 30
-  "$PY" src/drift.py
-  "$PY" src/rare_boost.py
-  "$PY" src/phase1_importance.py --sample 3000 --repeats 3
-  "$PY" src/feature_selection.py --cv 5 --seeds 0 1 2 3 4
-  "$PY" src/model_feature_sweep.py --cv 5 --seeds 0 1 2
-  "$PY" src/nontabular_feature_sweep.py --sections all --epochs-ae 150 --epochs-seq 8 --folds-seq 3
-  "$PY" src/operating_point.py
-  "$PY" src/nested_threshold.py
-  "$PY" src/merge_classes.py
-  "$PY" src/rules_baseline.py
-  "$PY" src/nested_selection.py
-  "$PY" src/train_final.py
-  "$PY" src/tsne_plot.py
-  "$PY" src/label_ceiling.py
-  "$PY" src/background_bench.py
+  "$PY" src/experiments/drift.py
+  "$PY" src/experiments/rare_boost.py
+  "$PY" src/experiments/phase1_importance.py --sample 3000 --repeats 3
+  "$PY" src/experiments/feature_selection.py --cv 5 --seeds 0 1 2 3 4
+  "$PY" src/experiments/model_feature_sweep.py --cv 5 --seeds 0 1 2
+  "$PY" src/experiments/nontabular_feature_sweep.py --sections all --epochs-ae 150 --epochs-seq 8 --folds-seq 3
+  "$PY" src/experiments/operating_point.py
+  "$PY" src/experiments/nested_threshold.py
+  "$PY" src/experiments/merge_classes.py
+  "$PY" src/experiments/rules_baseline.py
+  "$PY" src/experiments/nested_selection.py
+  "$PY" src/experiments/train_final.py
+  "$PY" src/figures/tsne_plot.py
+  "$PY" src/experiments/label_ceiling.py
+  "$PY" src/experiments/background_bench.py
   "$PY" src/benign_augment.py
-  "$PY" src/origin_features.py
-  "$PY" src/multiclass_v2.py
-  "$PY" src/multiclass_final.py
-  "$PY" src/extractor_features.py
-  "$PY" src/ae_alarm.py
-  "$PY" src/ft_transformer.py --seeds 3 --epochs 25
-  "$PY" src/phase1_on_phase2.py
-  "$PY" src/make_final_figs.py
-  "$PY" src/make_aic_figs.py
-  "$PY" src/make_slides_figs.py
+  "$PY" src/experiments/origin_features.py
+  "$PY" src/experiments/multiclass_v2.py
+  "$PY" src/experiments/multiclass_final.py
+  "$PY" src/experiments/extractor_features.py
+  "$PY" src/experiments/ae_alarm.py
+  "$PY" src/experiments/ft_transformer.py --seeds 3 --epochs 25
+  "$PY" src/experiments/phase1_on_phase2.py
+  "$PY" src/figures/make_final_figs.py
+  "$PY" src/figures/make_aic_figs.py
+  "$PY" src/figures/make_slides_figs.py
 else
   step "8/8 skipped: deep-learning experiments (use --full)"
 fi
 
 step "tidy the figure folder"
-"$PY" src/tidy_figs.py
+"$PY" src/figures/tidy_figs.py
 
 step "compile report and slides"
 (cd reports && pdflatex -interaction=nonstopmode report_phase2.tex >/dev/null &&
