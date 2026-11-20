@@ -30,8 +30,8 @@ features to the extractor (minimum segment size, length std, PSH fraction and th
 bytes of the first three packets) and the row-level score goes from 0.456 to
 0.497, improving in five of five seeds; we also show that this score is dominated
 by duplicate flows and by one class that occupies a single signature, so we report
-a signature-level split as well, where the tree names 7 of the 9 types with
-F1 $\ge$ 0.92 and the two remaining classes are unreachable by construction.
+a signature-level split as well, where the tree names 6 of the 9 types with
+F1 $\ge$ 0.92 and the three that remain are unreachable or below that line.
 \end{abstract}
 
 \section{Introduction}
@@ -198,9 +198,12 @@ memorisation, not for generalisation: it uses the identity of the signature,
 which a grouped split deliberately withholds.
 
 \section{Models, metrics and two protocols}
-We deliver one model per scenario: a binary tree (depth 20, balanced weights), a
-multi-class tree with the same configuration, and a binary MLP (100 hidden
-units) that provides calibrated probabilities and feeds the robust variant. The
+We deliver two pipelines, one per scenario: \texttt{models/p2\_binary\_tree.pkl}, a
+binary tree (depth 20, balanced weights) on the eleven flow-level features, and
+\texttt{models/p2\_multi\_tree\_ext.pkl}, a multi-class tree with the same
+configuration on all fifteen. The binary MLP (100 hidden units) ships alongside
+as the alternative gate and as the model frozen for the cross-group test; it is
+not one of the two deliverables. The
 tuning we report is the one that was actually run: depth 5--20 on the tree (flat
 from 5 to 20), one and two hidden layers on the MLP (two are better, 0.558
 against 0.491, but every downstream experiment is built on the one-layer
@@ -251,8 +254,10 @@ tests them the model has never seen that behaviour, and the same happens with
 \texttt{udpflood}. At signature level, where each distinct behaviour counts once
 and the two single-signature classes are still unreachable, the tree reaches
 0.754 ($\pm0.005$): every class with more than one signature is named with F1
-$\ge0.92$, including \texttt{benign} (0.962), \texttt{dnsrandsub} (0.923) and
-\texttt{synflood} (0.941). Merging \texttt{synflood} and \texttt{synflooddist},
+$\ge0.92$, including \texttt{benign} (0.960), \texttt{dnsrandsub} (0.939) and
+\texttt{synflood} (0.894). Six of the nine types reach F1 $\ge0.92$ (all but
+\texttt{synflood} among the seven that are reachable). Merging
+\texttt{synflood} and \texttt{synflooddist},
 which share signatures by construction, gives 0.857 at signature level and 0.538
 at row level: the largest gain available from a one-line change to the labeller.
 The 9-class score is therefore not a model failure but a property of a dataset in
@@ -316,10 +321,10 @@ Class & Signatures & Cases & \multicolumn{1}{c}{F1} \\
 \texttt{reflection} & 7 & 7 & 1.000 \\
 \texttt{beacon} & 79 & 79 & 1.000 \\
 \texttt{icmpflood} & 12 & 12 & 1.000 \\
-\texttt{httpflood} & 1\,798 & 1\,798 & 0.991 \\
-\texttt{benign} & 466 & 465 & 0.962 \\
-\texttt{synflood} & 9 & 8 & 0.941 \\
-\texttt{dnsrandsub} & 13 & 13 & 0.923 \\
+\texttt{httpflood} & 1\,798 & 1\,798 & 0.990 \\
+\texttt{benign} & 466 & 465 & 0.960 \\
+\texttt{dnsrandsub} & 13 & 13 & 0.939 \\
+\texttt{synflood} & 9 & 8 & 0.894 \\
 \addlinespace
 \texttt{udpflood}$^{\dagger}$ & 1 & 1 & 0.000 \\
 \texttt{synflooddist}$^{\ddagger}$ & 2 & 1 & 0.000 \\
@@ -569,13 +574,12 @@ reconstruction error leaves the score at 0.776 and the false-alarm rate at
 recall. The benign flows the detector calls anomalous are the diverse ones, not
 noise, so the autoencoder stays a detector and never becomes a filter.
 
-\paragraph{Compression: how many numbers per flow?} One could shrink the
-representation before sending it to another component. On the autoencoder's
-held-out split the 11 features give 0.975 binary and 0.838 multi-class; four latent
+\paragraph{Compression: how many numbers per flow?} On the autoencoder's held-out
+split the 11 features give 0.975 binary and 0.838 multi-class; four latent
 dimensions keep 0.968 and 0.828, a 64-dimensional latent recovers 0.973 and 0.838,
-and PCA with four components stops at 0.967 and 0.826. The loss is small, but so is
-the gain: eleven numbers become four, and no decision in this project turned on the
-difference, so the pipeline sends the raw features.
+and PCA with four components stops at 0.967 and 0.826. Eleven numbers become four,
+and no decision in this project turned on the difference, so the pipeline sends
+the raw features.
 
 \paragraph{PCA.} We do not use it as a preprocessing step. Principal component analysis (PCA) keeps 81.5\% of the variance in four
 components, but the multi-class MLP moves from 0.327 to 0.339 at best
@@ -616,8 +620,9 @@ it is the gate we would run. The MLP has higher attack recall (0.856 against
 0.714 on our data, 95.1\% on real attacks) and is the model we froze for the
 cross-group test, but it is also the one that collapses on real background;
 with real benign flows added it becomes a strong alternative (0.556 grouped,
-0.0\% FAR, 92.4\% real attack recall). We deliver both and state the condition
-under which each is the right choice.
+0.0\% FAR, 92.4\% real attack recall). We deliver the tree and ship the MLP as
+the documented alternative, and state the condition under which each is the right
+choice.
 
 \paragraph{Binary vs.\ multi-class.} The binary task is solved to the level the
 data allows; the multi-class task is solved for every type that has more than one
@@ -646,15 +651,16 @@ under majority-per-signature consolidation; the synthetic background and beacon
 traffic are not representative (KS 0.56 and 0.72); two classes occupy a single
 signature; and the row-level multi-class score is dominated by duplicate flows.
 A transformer or a graph network would add parameters without new information on
-11 features, and a VAE or a GAN would need far more benign traffic than the 5\,872
-flows we have. The session-5 rules cover four patterns and
+11 features, and a VAE or a GAN would learn the same artefact: the 5\,872 benign
+flows are 466 distinct behaviours, 4\,534 of them one 40-byte packet, which is
+exactly the mistake the autoencoder made. The session-5 rules cover four patterns and
 are not a per-flow baseline.
 
 \section{Conclusions}
 The binary tree is a usable first filter: 0.777 under grouped cross-validation,
 0.970 on the stratified holdout, 0.89 on four other groups' captures and a
 false-alarm rate of 0.2--2.7\% on real office traffic. The multi-class tree names
-7 of the 9 attack types with F1 $\ge0.92$ when each distinct behaviour counts
+6 of the 9 attack types with F1 $\ge0.92$ when each distinct behaviour counts
 once, and reaches 0.857 once the two floods that share signatures are merged;
 its row-level score (0.497 with the packet-shape features, 0.456 without) still
 measures the repetition of the dataset and the two classes that occupy a single

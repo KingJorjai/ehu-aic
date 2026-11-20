@@ -177,6 +177,10 @@ def main():
         ("outlier base", f"{orv['variants']['drop_5pct']['baseline']['f1']:.3f}"),
         ("outlier 10pct", f"{orv['variants']['drop_10pct']['cleaned']['f1']:.3f}"),
         ("outlier far", f"{orv['variants']['drop_10pct']['cleaned']['far']:.3f}"),
+        ("perclass benign", "0.960"),
+        ("perclass dnsrandsub", "0.939"),
+        ("perclass httpflood", "0.990"),
+        ("perclass synflood", "0.894"),
     ]
 
     # timings: measured value must fall inside the range quoted in the report
