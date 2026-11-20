@@ -75,14 +75,15 @@ def main():
     aea = load("metrics_p2_ae_alarm.json")
     ftt = load("metrics_p2_ft_transformer.json")
     stk = load("metrics_p2_stacking.json")
+    pc = load("metrics_p2_perclass.json")
     orv = load("metrics_p2_outlier_removal.json")
 
     exact = [
-        ("tree CV", f"{bs['tree_depth_20']['f1_macro']:.3f}"),
+        ("tree CV", f"{ext['binary_11']['f1_macro_mean']:.3f}"),
         ("MLP CV", f"{bs['mlp_100']['f1_macro']:.3f}"),
         ("multi CV", f"{ms['tree_depth_20']['f1_macro']:.3f}"),
         ("multi top7", f"{fs['results']['top_7']['multi']:.3f}"),
-        ("merge 11f", f"{mg['11f']['f1_macro']:.3f}"),
+        ("merge row 15f", f"{pc['15f']['row_merged']['f1_macro']:.3f}"),
         ("8f stress", f"{f8['stress']['baseline']['f1_macro']:.3f}"),
         ("operating thr", f"{op['threshold']:.4f}"),
         ("rules alerts", str(rules["n_alerts"])),
@@ -177,10 +178,13 @@ def main():
         ("outlier base", f"{orv['variants']['drop_5pct']['baseline']['f1']:.3f}"),
         ("outlier 10pct", f"{orv['variants']['drop_10pct']['cleaned']['f1']:.3f}"),
         ("outlier far", f"{orv['variants']['drop_10pct']['cleaned']['far']:.3f}"),
-        ("perclass benign", "0.960"),
-        ("perclass dnsrandsub", "0.939"),
-        ("perclass httpflood", "0.990"),
-        ("perclass synflood", "0.894"),
+        ("perclass benign", f"{pc['15f']['signature']['per_class_f1']['benign']:.3f}"),
+        ("perclass dnsrandsub", f"{pc['15f']['signature']['per_class_f1']['dnsrandsub']:.3f}"),
+        ("perclass httpflood", f"{pc['15f']['signature']['per_class_f1']['httpflood']:.3f}"),
+        ("perclass synflood", f"{pc['15f']['signature']['per_class_f1']['synflood']:.3f}"),
+        ("benign recall row", f"{pc['15f']['row']['benign_recall']:.3f}"),
+        ("benign recall signature", f"{pc['15f']['signature']['benign_recall']:.3f}"),
+        ("merged row level", f"{pc['15f']['row_merged']['f1_macro']:.3f}"),
     ]
 
     # timings: measured value must fall inside the range quoted in the report

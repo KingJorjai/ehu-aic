@@ -103,7 +103,7 @@
   \end{columns}
   \vfill
   \begin{itemize}
-    \item Tree wins grouped CV (\textbf{0.777}); MLP wins stratified holdout (\textbf{0.979}) and is the frozen cross-group model; tree wins multi-class (\textbf{0.497} row-level with 15 features, \textbf{0.754} per signature).
+    \item Tree wins grouped CV (\textbf{0.776}); MLP wins stratified holdout (\textbf{0.979}) and is the frozen cross-group model; tree wins multi-class (\textbf{0.497} row-level with 15 features, \textbf{0.754} per signature).
     \item Learning rate $10^{-2}$: 0.487 vs 0.491 default, no material gain; default kept.
   \end{itemize}
 \end{frame}
@@ -119,7 +119,7 @@
         \item Row-level: \textbf{0.456}; \textbf{0.497} with the four packet-shape features (5/5 seeds, $p=0.009$).
         \item Signature-level: \textbf{0.754}. Every class with $>1$ signature reaches F1 $\ge0.92$.
         \item \texttt{udpflood} has \textbf{one} signature, \texttt{synflooddist} two: the testing fold never saw them, so their F1 is 0 for any model. Ceiling $8/9=0.889$.
-        \item Merge the two floods: \textbf{0.857} per signature, 0.538 per row.
+        \item Merge the two floods: \textbf{0.857} per signature, 0.501 per row.
       \end{itemize}
     \end{column}
   \end{columns}
@@ -165,7 +165,7 @@
         \item Frozen binary models on \texttt{office-quiet} (935 real benign) and the 824 benign flows of \texttt{office-day}; never used for training.
         \item Tree: \textbf{0.2\%} and \textbf{2.7\%} false alarms, 91.7\% of real synfloods.
         \item MLP: \textbf{51\%} and \textbf{50\%}. No threshold repairs it (48.8\% at 0.995): it learned that one small packet is an attack.
-        \item Adding real benign fixes the MLP (FAR 0\%, CV 0.556) and breaks the tree (0.777 $\to$ 0.432).
+        \item Adding real benign fixes the MLP (FAR 0\%, CV 0.556) and breaks the tree (0.776 $\to$ 0.432).
       \end{itemize}
     \end{column}
   \end{columns}
@@ -305,7 +305,7 @@
   \end{tikzpicture}
   \vfill
   \begin{itemize}
-    \item Gate: the tree (0.777 grouped, 0.2--2.7\% real FAR). Type: single tree (0.497 row-level, 0.754 per signature). AE for unseen floods.
+    \item Gate: the tree (0.776 grouped, 0.2--2.7\% real FAR). Type: single tree (0.497 row-level, 0.754 per signature). AE for unseen floods.
     \item The MLP wins on random splits and on attack recall (95.1\% on real attacks) but flags half of real benign traffic; with real benign in training it becomes the alternative gate (FAR 0\%, CV 0.556).
     \item The bottleneck is the data, not the model: two classes occupy a single signature and 87\% of the rows are duplicates.
   \end{itemize}
@@ -583,7 +583,7 @@
   \vfill
   \begin{itemize}
     \item Per-window scores are not comparable with Table~1: one attack flow marks the whole window.
-    \item Under the per-flow protocol no alternative beats the selected tree (0.777 binary, 0.443 multi-class on 11 features, 0.497 on 15).
+    \item Under the per-flow protocol no alternative beats the selected tree (0.776 binary, 0.443 multi-class on 11 features, 0.497 on 15).
   \end{itemize}
 \end{frame}
 

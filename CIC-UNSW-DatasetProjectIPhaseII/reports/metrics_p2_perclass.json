@@ -1,116 +1,192 @@
 {
-  "baseline_tree": {
-    "beacon": {
-      "precision": 0.017125514849338826,
-      "recall": 1.0,
-      "f1": 0.033674339300937765,
-      "support": 79
-    },
-    "benign": {
-      "precision": 0.9643564356435643,
-      "recall": 0.16587193460490463,
-      "f1": 0.2830572507991863,
-      "support": 5872
-    },
-    "dnsrandsub": {
-      "precision": 0.006626173384870237,
-      "recall": 0.006715165081141578,
-      "f1": 0.006670372429127293,
-      "support": 1787
-    },
-    "httpflood": {
-      "precision": 0.9913673071567808,
-      "recall": 0.9899888765294772,
-      "f1": 0.9906776123556421,
-      "support": 3596
-    },
-    "icmpflood": {
-      "precision": 1.0,
-      "recall": 1.0,
-      "f1": 1.0,
-      "support": 25
-    },
-    "reflection": {
-      "precision": 1.0,
-      "recall": 1.0,
-      "f1": 1.0,
-      "support": 1793
-    },
-    "synflood": {
-      "precision": 0.8888888888888888,
-      "recall": 0.00446677833612507,
-      "f1": 0.008888888888888889,
-      "support": 1791
-    },
-    "synflooddist": {
-      "precision": 0.5019553072625699,
-      "recall": 0.9994438264738599,
-      "f1": 0.6682781703235403,
-      "support": 1798
-    },
-    "udpflood": {
-      "precision": 0.0,
-      "recall": 0.0,
-      "f1": 0.0,
-      "support": 1799
-    },
-    "macro_f1": 0.4434718482330358
+ "protocol": "grouped by signature hash (row) / one row per signature, 5 seeds",
+ "seeds": [
+  0,
+  1,
+  2,
+  3,
+  4
+ ],
+ "11f": {
+  "row": {
+   "f1_macro": 0.4562,
+   "f1_macro_sd": 0.027,
+   "benign_recall": 0.1641,
+   "benign_recall_sd": 0.0009,
+   "per_class_f1": {
+    "beacon": 0.034,
+    "benign": 0.28,
+    "dnsrandsub": 0.131,
+    "httpflood": 0.989,
+    "icmpflood": 1.0,
+    "reflection": 1.0,
+    "synflood": 0.272,
+    "synflooddist": 0.401,
+    "udpflood": 0.0
+   }
   },
-  "robust_tree": {
-    "beacon": {
-      "precision": 0.017125514849338826,
-      "recall": 1.0,
-      "f1": 0.033674339300937765,
-      "support": 79
-    },
-    "benign": {
-      "precision": 0.960552268244576,
-      "recall": 0.16587193460490463,
-      "f1": 0.28289282602381643,
-      "support": 5872
-    },
-    "dnsrandsub": {
-      "precision": 0.45598366930339373,
-      "recall": 1.0,
-      "f1": 0.6263582194181563,
-      "support": 1787
-    },
-    "httpflood": {
-      "precision": 0.9913576805129635,
-      "recall": 0.9888765294771968,
-      "f1": 0.9901155506055965,
-      "support": 3596
-    },
-    "icmpflood": {
-      "precision": 1.0,
-      "recall": 1.0,
-      "f1": 1.0,
-      "support": 25
-    },
-    "reflection": {
-      "precision": 1.0,
-      "recall": 1.0,
-      "f1": 1.0,
-      "support": 1793
-    },
-    "synflood": {
-      "precision": 0.4990247979938702,
-      "recall": 1.0,
-      "f1": 0.6657992565055763,
-      "support": 1791
-    },
-    "synflooddist": {
-      "precision": 0.0,
-      "recall": 0.0,
-      "f1": 0.0,
-      "support": 1798
-    },
-    "udpflood": {
-      "precision": 0.0,
-      "recall": 0.0,
-      "f1": 0.0,
-      "support": 1799
-    },
-    "macro_f1": 0.5109822435393425
+  "signature": {
+   "n_cases": 2384,
+   "f1_macro": 0.751,
+   "f1_macro_sd": 0.009,
+   "benign_recall": 0.9553,
+   "benign_recall_sd": 0.0034,
+   "per_class_f1": {
+    "beacon": 1.0,
+    "benign": 0.959,
+    "dnsrandsub": 0.931,
+    "httpflood": 0.99,
+    "icmpflood": 1.0,
+    "reflection": 0.985,
+    "synflood": 0.894,
+    "synflooddist": 0.0,
+    "udpflood": 0.0
+   },
+   "signatures_per_class": {
+    "beacon": 79,
+    "benign": 465,
+    "dnsrandsub": 13,
+    "httpflood": 1798,
+    "icmpflood": 12,
+    "reflection": 7,
+    "synflood": 8,
+    "synflooddist": 1,
+    "udpflood": 1
+   }
+  },
+  "row_merged": {
+   "f1_macro": 0.5388,
+   "f1_macro_sd": 0.0004,
+   "benign_recall": 0.1646,
+   "benign_recall_sd": 0.0011,
+   "per_class_f1": {
+    "beacon": 0.034,
+    "benign": 0.281,
+    "dnsrandsub": 0.007,
+    "httpflood": 0.989,
+    "icmpflood": 1.0,
+    "reflection": 1.0,
+    "synflood": 1.0,
+    "udpflood": 0.0
+   }
+  },
+  "signature_merged": {
+   "n_cases": 2384,
+   "f1_macro": 0.8575,
+   "f1_macro_sd": 0.0025,
+   "benign_recall": 0.9548,
+   "benign_recall_sd": 0.003,
+   "per_class_f1": {
+    "beacon": 0.999,
+    "benign": 0.961,
+    "dnsrandsub": 0.931,
+    "httpflood": 0.99,
+    "icmpflood": 1.0,
+    "reflection": 1.0,
+    "synflood": 0.979,
+    "udpflood": 0.0
+   },
+   "signatures_per_class": {
+    "beacon": 79,
+    "benign": 465,
+    "dnsrandsub": 13,
+    "httpflood": 1798,
+    "icmpflood": 12,
+    "reflection": 7,
+    "synflood": 9,
+    "udpflood": 1
+   }
   }
+ },
+ "15f": {
+  "row": {
+   "f1_macro": 0.4969,
+   "f1_macro_sd": 0.044,
+   "benign_recall": 0.164,
+   "benign_recall_sd": 0.0008,
+   "per_class_f1": {
+    "beacon": 1.0,
+    "benign": 0.28,
+    "dnsrandsub": 0.626,
+    "httpflood": 0.989,
+    "icmpflood": 1.0,
+    "reflection": 0.205,
+    "synflood": 0.008,
+    "synflooddist": 0.363,
+    "udpflood": 0.0
+   }
+  },
+  "signature": {
+   "n_cases": 2384,
+   "f1_macro": 0.7536,
+   "f1_macro_sd": 0.0048,
+   "benign_recall": 0.9535,
+   "benign_recall_sd": 0.0035,
+   "per_class_f1": {
+    "beacon": 1.0,
+    "benign": 0.96,
+    "dnsrandsub": 0.939,
+    "httpflood": 0.99,
+    "icmpflood": 1.0,
+    "reflection": 1.0,
+    "synflood": 0.894,
+    "synflooddist": 0.0,
+    "udpflood": 0.0
+   },
+   "signatures_per_class": {
+    "beacon": 79,
+    "benign": 465,
+    "dnsrandsub": 13,
+    "httpflood": 1798,
+    "icmpflood": 12,
+    "reflection": 7,
+    "synflood": 8,
+    "synflooddist": 1,
+    "udpflood": 1
+   }
+  },
+  "row_merged": {
+   "f1_macro": 0.5014,
+   "f1_macro_sd": 0.0647,
+   "benign_recall": 0.1647,
+   "benign_recall_sd": 0.0011,
+   "per_class_f1": {
+    "beacon": 0.034,
+    "benign": 0.281,
+    "dnsrandsub": 0.502,
+    "httpflood": 0.989,
+    "icmpflood": 1.0,
+    "reflection": 0.205,
+    "synflood": 1.0,
+    "udpflood": 0.0
+   }
+  },
+  "signature_merged": {
+   "n_cases": 2384,
+   "f1_macro": 0.8567,
+   "f1_macro_sd": 0.0028,
+   "benign_recall": 0.9535,
+   "benign_recall_sd": 0.0026,
+   "per_class_f1": {
+    "beacon": 1.0,
+    "benign": 0.961,
+    "dnsrandsub": 0.924,
+    "httpflood": 0.99,
+    "icmpflood": 1.0,
+    "reflection": 1.0,
+    "synflood": 0.979,
+    "udpflood": 0.0
+   },
+   "signatures_per_class": {
+    "beacon": 79,
+    "benign": 465,
+    "dnsrandsub": 13,
+    "httpflood": 1798,
+    "icmpflood": 12,
+    "reflection": 7,
+    "synflood": 9,
+    "udpflood": 1
+   }
+  }
+ }
 }

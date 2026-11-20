@@ -60,7 +60,7 @@ Model / setting & Protocol & \multicolumn{1}{c}{Score} \\
 \multicolumn{3}{@{}l}{\itshape Binary} \\
 Tree, depth 20        & Stratified 80/20 holdout            & 0.970 \\
 MLP, 100 hidden units & Stratified 80/20 holdout            & 0.979 \\
-Tree, depth 20        & Grouped 5-fold CV                   & 0.777 \\
+Tree, depth 20        & Grouped 5-fold CV                   & 0.776 \\
 Tree and MLP, frozen  & Cross-group, 4 groups, 34 PCAPs     & 0.89 \\
 \addlinespace
 \multicolumn{3}{@{}l}{\itshape Multi-class, tree, depth 20} \\
@@ -216,7 +216,7 @@ score quoted in this report comes from the grouped cross-validation, the holdout
 the cross-group test, never from the data the final model was fitted on.
 
 \paragraph{Why the split decides the score.} The same tree scores 0.970 on a
-stratified holdout and 0.777 under grouped cross-validation, and the difference
+stratified holdout and 0.776 under grouped cross-validation, and the difference
 is entirely the repetition documented in Section~2: a random or stratified split
 puts the same signature on both sides, so the model is tested on flows it has
 already memorised. Our primary protocol is therefore
@@ -237,7 +237,7 @@ $8/9 = 0.889$, and we report that number next to ours.
 \section{Experiments on our data}
 \label{sec:ours}
 \paragraph{Binary.} Under grouped 5-fold cross-validation the tree reaches
-0.777 ($\pm0.001$ over five seeds) with benign recall 0.938 and attack recall
+0.776 ($\pm0.001$ over five seeds) with benign recall 0.938 and attack recall
 0.714, the MLP 0.491 and the random forest (RF) 0.430. On the stratified 80/20
 holdout the three models are close (MLP 0.979, tree 0.970, RF 0.954), and on a
 random 70/15/15 split the MLP reaches 0.975 with 6.6\% false alarms. We take the
@@ -258,8 +258,9 @@ $\ge0.92$, including \texttt{benign} (0.960), \texttt{dnsrandsub} (0.939) and
 \texttt{synflood} (0.894). Six of the nine types reach F1 $\ge0.92$ (all but
 \texttt{synflood} among the seven that are reachable). Merging
 \texttt{synflood} and \texttt{synflooddist},
-which share signatures by construction, gives 0.857 at signature level and 0.538
-at row level: the largest gain available from a one-line change to the labeller.
+which share signatures by construction, gives 0.857 at signature level against
+0.754, and only 0.501 at row level against 0.497: the gain is behavioural, and it
+is the largest one available from a one-line change to the labeller.
 The 9-class score is therefore not a model failure but a property of a dataset in
 which two classes are single points. Table~\ref{tab:perclass} gives the detail
 that matters for a reader: which types the model actually names.
@@ -284,12 +285,12 @@ Features & Split & \multicolumn{1}{c}{macro-F1} & \multicolumn{1}{c}{s.d.} & \mu
 \midrule
 \multicolumn{5}{@{}l}{\itshape Row-level (every flow counts)} \\
 11 & Grouped 5-fold & 0.456 & 0.027 & 0.164 \\
-15 & Grouped 5-fold & 0.497 & 0.044 & \multicolumn{1}{c}{--} \\
+15 & Grouped 5-fold & 0.497 & 0.044 & 0.164 \\
 \addlinespace
 \multicolumn{5}{@{}l}{\itshape Signature-level (one case per distinct vector)} \\
-11 & Grouped 5-fold & 0.751 & 0.009 & 0.962 \\
-15 & Grouped 5-fold & 0.754 & 0.005 & \multicolumn{1}{c}{--} \\
-8, two floods merged & Grouped 5-fold & 0.857 & 0.002 & \multicolumn{1}{c}{--} \\
+11 & Grouped 5-fold & 0.751 & 0.009 & 0.955 \\
+15 & Grouped 5-fold & 0.754 & 0.005 & 0.954 \\
+8, two floods merged & Grouped 5-fold & 0.857 & 0.002 & 0.954 \\
 \addlinespace
 \multicolumn{5}{@{}l}{\itshape Reference} \\
 \multicolumn{2}{@{}l}{Structural ceiling (single-signature classes)}
@@ -299,8 +300,8 @@ Features & Split & \multicolumn{1}{c}{macro-F1} & \multicolumn{1}{c}{s.d.} & \mu
 \begin{tablenotes}[flushleft]
 \footnotesize
 \item The ceiling is an analytical bound, not a measurement: a class with a
-single signature can never be predicted under grouping. An en dash means the
-value was not recorded for that run.
+single signature can never be predicted under grouping, so the bound has no
+spread and no benign recall of its own.
 \end{tablenotes}
 \end{threeparttable}
 \end{table}
@@ -467,7 +468,7 @@ are not in its label set.
 
 Adding the real benign flows to the training set is the obvious fix and it works
 for the MLP (FAR 51.3\% $\rightarrow$ 0.0\%, grouped CV 0.491 $\rightarrow$
-0.556, real attack recall 92.4\%). It breaks the tree, which falls from 0.777 to
+0.556, real attack recall 92.4\%). It breaks the tree, which falls from 0.776 to
 0.432 and from 0.938 to 0.166 benign recall, because a model that has seen an
 office stops calling our 40-byte single-packet flows benign. We report both
 numbers and keep the tree trained on our own data: the model we deliver must
@@ -615,7 +616,7 @@ drop-in.
 
 \section{Discussion}
 \paragraph{Which model to deploy.} The binary tree is the best detector on our
-data (0.777 grouped, 0.970 holdout) and on real background (0.2--2.7\% FAR), so
+data (0.776 grouped, 0.970 holdout) and on real background (0.2--2.7\% FAR), so
 it is the gate we would run. The MLP has higher attack recall (0.856 against
 0.714 on our data, 95.1\% on real attacks) and is the model we froze for the
 cross-group test, but it is also the one that collapses on real background;
@@ -657,7 +658,7 @@ exactly the mistake the autoencoder made. The session-5 rules cover four pattern
 are not a per-flow baseline.
 
 \section{Conclusions}
-The binary tree is a usable first filter: 0.777 under grouped cross-validation,
+The binary tree is a usable first filter: 0.776 under grouped cross-validation,
 0.970 on the stratified holdout, 0.89 on four other groups' captures and a
 false-alarm rate of 0.2--2.7\% on real office traffic. The multi-class tree names
 6 of the 9 attack types with F1 $\ge0.92$ when each distinct behaviour counts
