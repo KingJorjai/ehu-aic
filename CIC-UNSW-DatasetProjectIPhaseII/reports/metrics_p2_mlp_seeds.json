@@ -1,0 +1,124 @@
+{
+ "protocol": "same recipe as the delivered models, five initialisations",
+ "tree": {
+  "quiet_far": 0.002,
+  "day_far": 0.027,
+  "day_recall": 0.452
+ },
+ "variants": {
+  "mlp_1layer": {
+   "rows": [
+    {
+     "seed": 0,
+     "quiet_far": 0.513,
+     "day_far": 0.499,
+     "day_recall": 0.951
+    },
+    {
+     "seed": 1,
+     "quiet_far": 0.0,
+     "day_far": 0.021,
+     "day_recall": 0.925
+    },
+    {
+     "seed": 2,
+     "quiet_far": 0.0,
+     "day_far": 0.0,
+     "day_recall": 0.887
+    },
+    {
+     "seed": 3,
+     "quiet_far": 0.551,
+     "day_far": 0.533,
+     "day_recall": 0.954
+    },
+    {
+     "seed": 4,
+     "quiet_far": 0.573,
+     "day_far": 0.547,
+     "day_recall": 0.957
+    }
+   ],
+   "quiet_far": [
+    0.513,
+    0.0,
+    0.0,
+    0.551,
+    0.573
+   ],
+   "day_far": [
+    0.499,
+    0.021,
+    0.0,
+    0.533,
+    0.547
+   ],
+   "day_recall": [
+    0.951,
+    0.925,
+    0.887,
+    0.954,
+    0.957
+   ],
+   "quiet_far_min": 0.0,
+   "quiet_far_max": 0.573
+  },
+  "mlp_2layer": {
+   "rows": [
+    {
+     "seed": 0,
+     "quiet_far": 0.0,
+     "day_far": 0.015,
+     "day_recall": 0.924
+    },
+    {
+     "seed": 1,
+     "quiet_far": 0.129,
+     "day_far": 0.126,
+     "day_recall": 0.934
+    },
+    {
+     "seed": 2,
+     "quiet_far": 0.0,
+     "day_far": 0.007,
+     "day_recall": 0.924
+    },
+    {
+     "seed": 3,
+     "quiet_far": 0.021,
+     "day_far": 0.017,
+     "day_recall": 0.927
+    },
+    {
+     "seed": 4,
+     "quiet_far": 0.0,
+     "day_far": 0.0,
+     "day_recall": 0.452
+    }
+   ],
+   "quiet_far": [
+    0.0,
+    0.129,
+    0.0,
+    0.021,
+    0.0
+   ],
+   "day_far": [
+    0.015,
+    0.126,
+    0.007,
+    0.017,
+    0.0
+   ],
+   "day_recall": [
+    0.924,
+    0.934,
+    0.924,
+    0.927,
+    0.452
+   ],
+   "quiet_far_min": 0.0,
+   "quiet_far_max": 0.129
+  }
+ }
+}

@@ -76,6 +76,7 @@ def main():
     ftt = load("metrics_p2_ft_transformer.json")
     stk = load("metrics_p2_stacking.json")
     pc = load("metrics_p2_perclass.json")
+    mls = load("metrics_p2_mlp_seeds.json")
     orv = load("metrics_p2_outlier_removal.json")
 
     exact = [
@@ -185,6 +186,9 @@ def main():
         ("benign recall row", f"{pc['15f']['row']['benign_recall']:.3f}"),
         ("benign recall signature", f"{pc['15f']['signature']['benign_recall']:.3f}"),
         ("merged row level", f"{pc['15f']['row_merged']['f1_macro']:.3f}"),
+        ("mlp quiet max", f"{100 * max(mls['variants']['mlp_1layer']['quiet_far']):.1f}"),
+        ("mlp2 quiet max", f"{100 * max(mls['variants']['mlp_2layer']['quiet_far']):.1f}"),
+        ("mlp2 recall min", f"{100 * min(mls['variants']['mlp_2layer']['day_recall']):.0f}"),
     ]
 
     # timings: measured value must fall inside the range quoted in the report

@@ -56,7 +56,7 @@
     \item Build the data ourselves: 7 attack patterns, 36 pcaps, deterministic seeds.
     \item Two models: attack/no-attack and attack type.
     \item Cross-group: 4 groups, 34 captures, 0.89 F1, FAR 14--20\%, pooled miss 0.0\%.
-    \item \alert{New:} on real office traffic the delivered tree flags 0.2--2.7\% of benign flows; the MLP flags 51\%.
+    \item \alert{New:} on real office traffic the delivered tree flags 0.2--2.7\% of benign flows; the shipped MLP flags 51\%, between 0 and 57\% across seeds.
   \end{itemize}
 \end{frame}
 
@@ -164,7 +164,7 @@
       \begin{itemize}
         \item Frozen binary models on \texttt{office-quiet} (935 real benign) and the 824 benign flows of \texttt{office-day}; never used for training.
         \item Tree: \textbf{0.2\%} and \textbf{2.7\%} false alarms, 91.7\% of real synfloods.
-        \item MLP: \textbf{51\%} and \textbf{50\%}. No threshold repairs it (48.8\% at 0.995): it learned that one small packet is an attack.
+        \item MLP: \textbf{51\%} and \textbf{50\%}, but 0--57\% across five initialisations; no threshold repairs the collapse (48.8\% at 0.995).
         \item Adding real benign fixes the MLP (FAR 0\%, CV 0.556) and breaks the tree (0.776 $\to$ 0.432).
       \end{itemize}
     \end{column}
@@ -306,7 +306,7 @@
   \vfill
   \begin{itemize}
     \item Gate: the tree (0.776 grouped, 0.2--2.7\% real FAR). Type: single tree (0.497 row-level, 0.754 per signature). AE for unseen floods.
-    \item The MLP wins on random splits and on attack recall (95.1\% on real attacks) but flags half of real benign traffic; with real benign in training it becomes the alternative gate (FAR 0\%, CV 0.556).
+    \item The MLP wins on random splits and on attack recall (95.1\% on real attacks) but can flag half of real benign traffic (0--57\% across seeds); with real benign in training it becomes the alternative gate (FAR 0\%, CV 0.556).
     \item The bottleneck is the data, not the model: two classes occupy a single signature and 87\% of the rows are duplicates.
   \end{itemize}
 \end{frame}
