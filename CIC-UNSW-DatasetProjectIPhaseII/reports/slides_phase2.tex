@@ -41,152 +41,110 @@
 
 \begin{document}
 
-\maketitle
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    \node[anchor=center, inner sep=0] at (current page.center)
+      {\includegraphics[width=\paperwidth,height=\paperheight]{figs/s_tsne.png}};
+    \fill[ehu, opacity=0.74] (current page.south west) rectangle (current page.north east);
+    \node[anchor=west, align=left, text=white, font=\Huge\bfseries, text width=12cm]
+      at ([xshift=1.1cm]current page.west) {The dataset\\was the model};
+    \node[anchor=west, align=left, text=white!88, font=\normalsize, text width=12.4cm]
+      at ([xshift=1.1cm, yshift=-3.4cm]current page.west)
+      {We planned an anomaly detector. The data made us rewrite the plan.\\[0.8em]
+       Jorge Ar\'evalo \quad Jon Gonz\'alez \quad$\cdot$\quad AI in Cybersecurity, Phase II};
+  \end{tikzpicture}
+\end{frame}
 
-\section{The data}
-
-\begin{frame}{D1 --- We swept the generator instead of hand-picking captures}
+\begin{frame}{We planned an anomaly detector}
   \centering
   \vfill
-  \begin{tikzpicture}[node distance=8mm, every node/.style={font=\small}]
-    \node[box, inner sep=6pt] (g) {gen\_traffic\\7 patterns};
-    \node[box, inner sep=6pt, right=of g] (p) {36 pcaps\\+ labels};
-    \node[box, inner sep=6pt, right=of p] (f) {flow tool\\60\,s timeout};
-    \node[box, inner sep=6pt, right=of f] (w) {30\,s windows\\15 features};
-    \node[box, inner sep=6pt, right=of w, fill=ehuaccent!25] (d) {18\,540 flows\\binary + type};
-    \foreach \x/\y in {g/p,p/f,f/w,w/d}
-      \draw[-{Latex[length=2mm]}, ehuaccent] (\x) -- (\y);
+  \begin{tikzpicture}[node distance=13mm, every node/.style={font=\large}]
+    \node[box, inner sep=10pt] (b) {benign\\flows};
+    \node[box, inner sep=10pt, right=of b] (ae) {autoencoder};
+    \node[box, inner sep=10pt, right=of ae, fill=ehuaccent!25] (a) {alarm};
+    \foreach \x/\y in {b/ae,ae/a}
+      \draw[-{Latex[length=2.8mm]}, ehuaccent, thick] (\x) -- (\y);
   \end{tikzpicture}
   \vfill
-  {\footnotesize
-   \textcolor{ehu}{\textbf{Why}} three bots, rate 20--50, 20--300\,s, five seeds.\par
-   \vspace{0.25em}
-   \textcolor{ehu}{\textbf{Problem $\to$ fix}} the generator only emits single-packet events;
-   we measured how far that is from a real capture and declared it.}
+  {\large The plan assumed that the background would look like a network.}
 \end{frame}
 
-\section{The measurement}
-
-\begin{frame}{D2 --- We measured the dataset before trusting any score}
+\begin{frame}{18 540 flows, 2 384 behaviours}
   \centering
-  \includegraphics[width=0.86\linewidth,height=0.56\textheight,keepaspectratio]{figs/p2_duplicates.png}\par
+  \includegraphics[width=0.98\linewidth,height=0.66\textheight,keepaspectratio]{figs/s_duplicates.png}\par
   \vspace{0.3em}
-  {\footnotesize
-   \textcolor{ehu}{\textbf{Why}} any average over rows would be an average over copies.\par
-   \vspace{0.25em}
-   \textcolor{ehu}{\textbf{What it cost}} 18\,540 rows are 2\,384 behaviours, and five of
-   them are three quarters of the data.}
+  {\small 87\,\% of the rows repeat a signature: five behaviours are three quarters of the data.}
 \end{frame}
 
-\begin{frame}{D3 --- We grouped by signature and stopped reading row-level scores}
+\begin{frame}{The split decides the score}
   \centering
-  \includegraphics[width=0.66\linewidth,height=0.55\textheight,keepaspectratio]{figs/p2_two_splits.png}\par
+  \includegraphics[width=0.99\linewidth,height=0.66\textheight,keepaspectratio]{figs/s_metric.png}\par
   \vspace{0.25em}
-  {\footnotesize
-   \textcolor{ehu}{\textbf{Why}} a random split tests the model on flows it has already memorised.\par
-   \vspace{0.25em}
-   \textcolor{ehu}{\textbf{Problem $\to$ fix}} the score fell from 0.970 to 0.776; we keep it,
-   repeat over five seeds and report the $7/9 = 0.778$ ceiling of the task.}
+  {\small 0.970 only if the same flow sits on both sides; once grouped, the task itself tops out at $7/9$.}
 \end{frame}
 
-\begin{frame}{D4 --- We added four packet-shape features, and only where they help}
+\begin{frame}{Four packet-shape features}
   \centering
-  \includegraphics[width=0.78\linewidth,height=0.55\textheight,keepaspectratio]{figs/p2_feature_gain.png}\par
-  \vspace{0.25em}
-  {\footnotesize
-   \textcolor{ehu}{\textbf{Why}} flows with the same eleven features can carry different packets.\par
-   \vspace{0.25em}
-   \textcolor{ehu}{\textbf{What it cost}} +0.041 in five of five seeds, and nothing for the
-   binary task, so they enter the multi-class model only.}
+  \includegraphics[width=0.86\linewidth,height=0.64\textheight,keepaspectratio]{figs/s_feature_gain.png}\par
+  \vspace{0.3em}
+  {\small Minimum segment size, length std, PSH fraction, initial window: multi-class only.}
 \end{frame}
 
-\section{Reality check}
-
-\begin{frame}{D5 --- We tested it on a real office, and checked the seed}
+\begin{frame}{A real office says it better than our own data}
   \centering
+  \includegraphics[width=0.88\linewidth,height=0.64\textheight,keepaspectratio]{figs/s_office.png}\par
+  \vspace{0.3em}
+  {\small The tree flags 0.2--2.7\,\% of the benign traffic; the MLP, half of it.}
+\end{frame}
+
+\begin{frame}{And that collapse depends on the seed}
+  \centering
+  \includegraphics[width=0.90\linewidth,height=0.64\textheight,keepaspectratio]{figs/s_seed_spread.png}\par
+  \vspace{0.3em}
+  {\small Five initialisations of the same recipe: 0, 0, 51, 55 and 57\,\%. The tree has no random start.}
+\end{frame}
+
+\begin{frame}{Four groups, frozen}
+  \centering
+  \includegraphics[width=0.96\linewidth,height=0.62\textheight,keepaspectratio]{figs/s_crossgroup_dots.png}\par
+  \vspace{0.2em}
+  {\small 34 captures from four groups, nothing tuned on their data: F1 0.89, false alarms 14--20\,\%.}
+\end{frame}
+
+\begin{frame}{What we deliver}
+  \centering
+  \vfill
+  \begin{tikzpicture}[level distance=20mm, every node/.style={font=\large},
+      level 1/.style={sibling distance=62mm}]
+    \node[box, inner sep=9pt, fill=ehu!12] {Is the network the one you generated?}
+      child { node[box, inner sep=9pt] {yes: binary tree\\0.2--2.7\,\% FAR} }
+      child { node[box, inner sep=9pt] {no: MLP + real background\\0.0\,\% FAR, 92\,\% recall} };
+  \end{tikzpicture}
+  \vfill
+  {\large Two models, one per scenario, plus the multi-class tree for the attack type.}
+\end{frame}
+
+\begin{frame}{Three numbers}
+  \centering
+  \vfill
   \begin{columns}[T]
-    \begin{column}{0.49\textwidth}\centering
-      \includegraphics[width=\linewidth,height=0.50\textheight,keepaspectratio]{figs/p2_real_background.png}
+    \begin{column}{0.31\textwidth}\centering
+      {\Huge\bfseries 0.776}\\[0.2em]{\small grouped binary F1}
     \end{column}
-    \begin{column}{0.49\textwidth}\centering
-      \includegraphics[width=\linewidth,height=0.50\textheight,keepaspectratio]{figs/p2_seed_spread.png}
+    \begin{column}{0.31\textwidth}\centering
+      {\Huge\bfseries 0.754}\\[0.2em]{\small multi-class, per signature}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      {\Huge\bfseries 0.2\,\%}\\[0.2em]{\small false alarms on a real office}
     \end{column}
   \end{columns}
-  \vspace{0.2em}
-  {\footnotesize
-   \textcolor{ehu}{\textbf{Why}} our own data cannot detect that its background is unrealistic.\par
-   \vspace{0.2em}
-   \textcolor{ehu}{\textbf{Problem $\to$ fix}} the MLP flags half of the office, and the collapse
-   depends on the seed (0, 0, 51, 55, 57\,\%): we deliver the tree, which has no random start.}
-\end{frame}
-
-\begin{frame}{D6 --- We froze the model and tested four other groups}
-  \centering
-  \includegraphics[width=0.90\linewidth,height=0.56\textheight,keepaspectratio]{figs/p2_crossgroup_dots.png}\par
-  \vspace{0.25em}
-  {\footnotesize
-   \textcolor{ehu}{\textbf{Why}} only evidence from outside our generator counts.\par
-   \vspace{0.25em}
-   \textcolor{ehu}{\textbf{What it cost}} F1 0.89 but 14--20\,\% false alarms: their background is
-   not ours, and forcing 5\,\% would lose 40--49\,\% of their attacks.}
-\end{frame}
-
-\section{Delivery}
-
-\begin{frame}{D7 --- We deliver two models and state when each one is right}
-  \centering
   \vfill
-  \begin{tikzpicture}[level distance=18mm, every node/.style={font=\small},
-      level 1/.style={sibling distance=58mm}]
-    \node[box, inner sep=7pt, fill=ehu!12] {Is the network the one you generated?}
-      child { node[box, inner sep=7pt] {yes: binary tree, 11 features\\0.776 grouped, 0.2--2.7\,\% FAR} }
-      child { node[box, inner sep=7pt] {no: MLP with real background\\0.0\,\% FAR, 92.4\,\% recall} };
-  \end{tikzpicture}
-  \vfill
-  {\footnotesize
-   \textcolor{ehu}{\textbf{Why}} the statement asks for one model per scenario, and the two models
-   fail in different places.\par
-   \vspace{0.25em}
-   \textcolor{ehu}{\textbf{Problem $\to$ fix}} the MLP is better on real attacks but unstable as a
-   gate, so it ships as the documented alternative, with a second stage for the attack type.}
-\end{frame}
-
-\begin{frame}{The seven decisions, in one table}
-  \centering
-  \vfill
-  \scriptsize
-  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l l l@{}}
-    \toprule
-    Decision & What decided it & What it cost \\
-    \midrule
-    Sweep the generator        & 7 patterns, 3 bot counts, 5 seeds      & single-packet background \\
-    Measure the dataset        & 87\,\% of the rows repeat a signature  & 18\,540 rows = 2\,384 behaviours \\
-    Group by signature         & a random split leaks the same flow     & 0.970 $\to$ 0.776 \\
-    Report the task ceiling    & two classes keep one case each         & $7/9 = 0.778$, and we say so \\
-    Four packet-shape features & same features, different packets       & +0.041, multi-class only \\
-    Real-office test           & our data cannot see its own artefact  & MLP 51\,\%, tree 0.2--2.7\,\% \\
-    Four other groups          & only external evidence counts          & F1 0.89, FAR 14--20\,\% \\
-    Two models delivered       & one per scenario, plus an alternative  & the MLP is the better gate on real traffic \\
-    \bottomrule
-  \end{tabular*}
-  \vfill
-\end{frame}
-
-\begin{frame}{Three things we learned}
-  \vfill
-  {\Large
-    The dataset is the model: 87\,\% of the flows repeat a signature.\par
-    \vspace{0.8em}
-    The split is not a formality; it is the result.\par
-    \vspace{0.8em}
-    A detector that only works on generated traffic is not a detector.\par}
-  \vspace{1.2em}
-  {\footnotesize \emph{Still open: the generator's single-packet background, two classes with a
-  single case, and a 28.6\,\% miss under grouped cross-validation.}}
+  {\small\emph{Still open: the single-packet background, two classes with one case, and a 28.6\,\% miss under grouping.}}
   \vfill
 \end{frame}
 
 \appendix
+
 
 
 

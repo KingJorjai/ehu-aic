@@ -70,6 +70,18 @@ def main():
     fig.savefig(out, dpi=160)
     plt.close(fig)
     print("wrote", out)
+
+    # cover image for the deck: same projection, no axes, no legend, 16:9
+    fig, ax = plt.subplots(figsize=(16, 9))
+    ax.scatter(T[:, 0], T[:, 1], s=5, alpha=0.55,
+               c=[plt.get_cmap("tab10")(i % 10) for i in
+                  np.searchsorted(sorted(set(ys)), ys)])
+    ax.set_axis_off()
+    fig.subplots_adjust(0, 0, 1, 1)
+    cover = os.path.join(FIGS, "s_tsne.png")
+    fig.savefig(cover, dpi=100, facecolor="white")
+    plt.close(fig)
+    print("wrote", cover)
     ae_latent()
 
 
