@@ -1,0 +1,23 @@
+{
+ "protocol": "grouped 5-fold by 11-feature signature, 5 seeds, meta on out-of-fold probs",
+ "base_models": [
+  "tree depth 20",
+  "MLP 100",
+  "RF 200"
+ ],
+ "meta_learner": "LogisticRegression",
+ "f1_macro_mean": 0.36657532804885357,
+ "f1_macro_sd": 0.001107451042703025,
+ "f1_per_seed": [
+  0.3661,
+  0.3683,
+  0.3651,
+  0.3672,
+  0.3662
+ ],
+ "reference_tree_11": 0.456,
+ "reference_tree_15": 0.497,
+ "reference_mlp": 0.491,
+ "reference_soft_voting": 0.432,
+ "reference_cascade": 0.403
+}

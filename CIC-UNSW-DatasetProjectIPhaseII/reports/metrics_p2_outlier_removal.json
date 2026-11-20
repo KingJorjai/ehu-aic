@@ -1,0 +1,31 @@
+{
+ "protocol": "grouped 5-fold, 5 seeds, benign rows only",
+ "variants": {
+  "drop_5pct": {
+   "baseline": {
+    "f1": 0.776,
+    "far": 0.062,
+    "recall": 0.713
+   },
+   "cleaned": {
+    "f1": 0.776,
+    "far": 0.063,
+    "recall": 0.713
+   },
+   "rows_dropped_per_fold": 58
+  },
+  "drop_10pct": {
+   "baseline": {
+    "f1": 0.776,
+    "far": 0.062,
+    "recall": 0.713
+   },
+   "cleaned": {
+    "f1": 0.431,
+    "far": 0.836,
+    "recall": 0.713
+   },
+   "rows_dropped_per_fold": 117
+  }
+ }
+}

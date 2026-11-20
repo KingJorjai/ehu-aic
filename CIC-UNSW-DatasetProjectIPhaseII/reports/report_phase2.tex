@@ -169,7 +169,8 @@ they are the signals that the Phase I importance ranking puts first among the on
 our extractor did not compute. They leave the binary detector where it was (0.776,
 $\pm0.001$ over five seeds) and lift the multi-class tree from 0.456 to 0.497, so
 the binary model keeps the eleven flow-level features and the multi-class tree uses
-all fifteen.
+all fifteen. We clip heavy tails at the 99.9th percentile instead of log-transforming:
+the tree is invariant to monotone transforms and the MLP is standardised.
 
 The extractor reproduces the session-5 \texttt{office-day} reference exactly:
 3\,397 flows and 1\,811 labelled windows, with agreement 1.0 on every flow and
@@ -207,7 +208,9 @@ pipeline), three learning rates (0.487--0.554, smaller than the fold spread),
 and $k=2,3,5,10$ folds (we keep $k=5$, the protocol of Phase I, and report
 $k=3$ as a sensitivity check). All preprocessing (imputer, scaler, the optional
 \texttt{iat\_cv}) is fitted inside each fold, and every experiment uses
-scikit-learn 1.9.1.
+scikit-learn 1.9.1. The delivered pipelines are refit on all 18\,540 flows; every
+score quoted in this report comes from the grouped cross-validation, the holdout or
+the cross-group test, never from the data the final model was fitted on.
 
 \paragraph{Why the split decides the score.} The same tree scores 0.970 on a
 stratified holdout and 0.777 under grouped cross-validation, and the difference
@@ -394,6 +397,8 @@ PCA to 4 components           & 0.339 vs 0.327 & rejected & no gain, only visual
 Per-source aggregates (4)     & 0.770 $\pm$ 0.007 & rejected & binary unchanged; multi $+0.047$ \\
 Robust MLP (\texttt{iat\_cv}) & 0.975 = baseline & \textbf{kept}, as safety net & no gain under shift \\
 HGB / log1p MLP / voting      & 0.431 / 0.489 / 0.432 & rejected & all below the tree \\
+Stacking (LR over tree/MLP/RF) & 0.367 $\pm$ 0.001 & rejected & below soft voting (0.432) \\
+Benign outlier removal (AE)    & 0.776 vs 0.776 & not delivered & 10\% raises FAR 0.168$\to$0.836 \\
 \addlinespace
 \multicolumn{4}{@{}l}{\itshape Labels and protocol} \\
 Label consolidation           & 0.425 $\pm$ 0.052 & rejected & below 0.456 \\
@@ -557,6 +562,13 @@ and the AND is just the tree (0.2\% on \texttt{office-quiet}, 2.7\% on
 \texttt{office-day}) with its 45.2\% recall. The coverage of unseen families is
 real, but only inside the world the model was trained on.
 
+\paragraph{Outliers as a cleaning step.} Using the same detector to clean the
+training set does not help either: dropping the worst 5\% of benign rows by
+reconstruction error leaves the score at 0.776 and the false-alarm rate at
+0.063, and dropping 10\% raises the false-alarm rate to 0.836 without gaining
+recall. The benign flows the detector calls anomalous are the diverse ones, not
+noise, so the autoencoder stays a detector and never becomes a filter.
+
 \paragraph{Compression: how many numbers per flow?} One could shrink the
 representation before sending it to another component. On the autoencoder's
 held-out split the 11 features give 0.975 binary and 0.838 multi-class; four latent
@@ -581,11 +593,6 @@ multi-class tree on the random 70/15/15 split from 0.727 to 0.838:
 to 0.880). It is the honest answer to ``can the rare classes be learned at all?'',
 but we do not deliver the model: the split is random, so part of the gain may be
 memorisation, and we did not carry the experiment to the grouped protocol.
-
-\paragraph{Other model families.} Histogram gradient boosting (HGB) reaches 0.431
-binary and 0.358 multi-class, a \texttt{log1p} MLP 0.489 and 0.259, and a soft
-voting ensemble of tree, forest and MLP 0.432 and 0.333: all below the delivered
-models.
 
 \paragraph{Sequence models.} A GRU over windows of ten flows reaches 0.956 and an
 LSTM 0.922, and a 1D-CNN on the same tabular input 0.579 binary and 0.419
@@ -670,7 +677,8 @@ so the 6.6\% is a property of our synthetic background.
 The type classifier is a second stage, not a replacement for the gate. It is
 accurate on the classes that have more than one distinct behaviour and blind to
 the two that do not, which is why the gate and the type are kept separate: a new
-attack family breaks the type but not the gate. The two models take 0.05\,MB and 0.08\,MB.
+attack family breaks the type but not the gate. The two models take 0.05\,MB and 0.08\,MB, train in 3.4\,s and 7.0\,s and predict
+8.8 and 7.9\,ms per 1\,000 flows.
 
 Three things would change these numbers in a real deployment: our labels come
 from the generator, so part of the multi-class error is two rules claiming the

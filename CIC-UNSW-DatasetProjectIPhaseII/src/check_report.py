@@ -74,6 +74,8 @@ def main():
     p12 = load("metrics_p2_phase1_on_phase2.json")
     aea = load("metrics_p2_ae_alarm.json")
     ftt = load("metrics_p2_ft_transformer.json")
+    stk = load("metrics_p2_stacking.json")
+    orv = load("metrics_p2_outlier_removal.json")
 
     exact = [
         ("tree CV", f"{bs['tree_depth_20']['f1_macro']:.3f}"),
@@ -171,6 +173,10 @@ def main():
         ("ft row sd", f"{ftt['row_level']['f1_macro_sd']:.3f}"),
         ("ft signature", f"{ftt['signature_level']['f1_macro_mean']:.3f}"),
         ("ft signature sd", f"{ftt['signature_level']['f1_macro_sd']:.3f}"),
+        ("stacking", f"{stk['f1_macro_mean']:.3f}"),
+        ("outlier base", f"{orv['variants']['drop_5pct']['baseline']['f1']:.3f}"),
+        ("outlier 10pct", f"{orv['variants']['drop_10pct']['cleaned']['f1']:.3f}"),
+        ("outlier far", f"{orv['variants']['drop_10pct']['cleaned']['far']:.3f}"),
     ]
 
     # timings: measured value must fall inside the range quoted in the report
