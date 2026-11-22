@@ -33,7 +33,7 @@ jupyter lab            # o abrir cada .ipynb
 
 | Cuaderno | Qué contiene |
 |---|---|
-| `13_preparar_defensa.ipynb` | Reparto y tiempos, cifras cargadas de `reports/`, guion por diapositiva, comprobación del deck y banco de preguntas. Acompaña a `reports/chuleta_defensa.md`. |
+| `13_preparar_defensa.ipynb` | Reparto y tiempos, cifras cargadas de `reports/`, guion por diapositiva, comprobación del deck y banco de preguntas. Acompaña a `reports/chuleta_defensa.md` y al guion completo `reports/guion_defensa.md`. |
 
 ## Adaptaciones del material de la asignatura
 

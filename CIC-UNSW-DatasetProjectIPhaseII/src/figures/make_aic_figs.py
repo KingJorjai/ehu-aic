@@ -262,6 +262,38 @@ def fig_perclass():
     save(fig, out("perclass"))
 
 
+def fig_model_selection():
+    """Binary model selection: grouped CV versus the optimistic holdout."""
+    bs = load("metrics_p2_binary_screen.json")
+    bh = load("metrics_p2_binary_holdout.json")
+    ext = load("metrics_p2_extractor_features.json")
+    models = ["Tree (d=20)", "MLP (100)", "RF"]
+    grouped = [ext["binary_11"]["f1_macro_mean"], bs["mlp_100"]["f1_macro"],
+               bs["rf_tuned"]["f1_macro"]]
+    holdout = [bh["tree"]["f1_macro"], bh["mlp"]["f1_macro"], bh["rf"]["f1_macro"]]
+    fig, ax = plt.subplots(figsize=(9.8, 4.4) if SLIDE else (7.0, 3.4))
+    xs = np.arange(len(models))
+    w = 0.36
+    ax.bar(xs - w / 2, grouped, width=w, color=BLUE, label="grouped CV (honest)")
+    ax.bar(xs + w / 2, holdout, width=w, color=GREY, label="holdout (optimistic)")
+    for x, v in zip(xs - w / 2, grouped):
+        ax.text(x, v + 0.02, f"{v:.3f}", ha="center", fontsize=13 if SLIDE else 9,
+                color=BLUE, fontweight="bold")
+    for x, v in zip(xs + w / 2, holdout):
+        ax.text(x, v + 0.02, f"{v:.3f}", ha="center", fontsize=13 if SLIDE else 9,
+                color="#555555", fontweight="bold")
+    ax.set_xticks(xs)
+    ax.set_xticklabels(models, fontsize=15 if SLIDE else 10)
+    ax.set_ylim(0, 1.12)
+    ax.set_ylabel("macro-F1", fontsize=14 if SLIDE else 9)
+    ax.tick_params(axis="y", labelsize=12)
+    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.02), ncol=2,
+              fontsize=13 if SLIDE else 9, frameon=False)
+
+    fig.tight_layout()
+    save(fig, out("model_selection"))
+
+
 def fig_threshold():
     """Operating point: what each threshold costs in missed attacks and false alarms."""
     labels = ["0.5", "5 % FAR", "nested CV"]
@@ -419,7 +451,7 @@ def main():
     FIGS.mkdir(parents=True, exist_ok=True)
     for fn in (fig_duplicates, fig_two_splits, fig_protocols, fig_metric,
                fig_feature_gain, fig_seed_spread, fig_crossgroup, fig_office,
-               fig_miss_far, fig_threshold, fig_perclass):
+               fig_miss_far, fig_threshold, fig_perclass, fig_model_selection):
         fn()
         print("wrote", fn.__name__, "->", out(fn.__name__.replace("fig_", "")))
 
