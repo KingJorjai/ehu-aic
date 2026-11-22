@@ -46,7 +46,7 @@ They raise the row-level multi-class F1 from 0.456 to 0.497 in five of five
 seeds, and the signature-level score from 0.751 to 0.754. The binary task is
 unchanged.
 
-## 5. Multi-class results — Jorjai (3:15–4:15)
+## 5. Multi-class tree results — Jorjai (3:15–4:15)
 
 At signature level, six of the nine types reach F1 at least 0.92: benign 0.960,
 dnsrandsub 0.939, synflood 0.894. Two classes remain at zero: udpflood and
@@ -82,10 +82,12 @@ The trade-off is explicit: the tree is conservative, the MLP is aggressive.
 We also tested the frozen binary model on 34 captures from four other groups:
 140,590 flows, no tuning. The mean per-capture macro-F1 is 0.89, false alarms are
 14–20%, and the pooled miss is 0.0%. We predicted before looking at their
-parameters; their parameters are stored only to explain errors. The small
-captures, beacon and some icmpflood, are where the per-capture F1 falls.
+parameters; their parameters are stored only to explain errors. The bottom row
+is our own deduplicated 80/20 holdout, not grouped: it is a reference, not a
+cross-group result. The small captures, beacon and some icmpflood, are where the
+per-capture F1 falls.
 
-## 9. Operating point — Jon (7:30–8:30)
+## 9. Operating point (MLP) — Jon (7:30–8:30)
 
 The operating point is a deployment decision. At 0.5 the model misses 0.0% of
 cross-group attacks and flags 17.0% of benign traffic. If we force 5% FAR, the

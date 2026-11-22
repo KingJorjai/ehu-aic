@@ -28,7 +28,7 @@ Duración objetivo: 10 minutos. Entre portada y “Thank you” hay exactamente 
 - Q? "¿De dónde salen?" → "De la importancia por permutación de Phase I: minimum segment size, length std, PSH fraction e initial window bytes."
 - Q? "¿Por qué no en binario?" → "Sin ganancia medible; mantiene comparable el test cross-group."
 
-## 5. Multi-class: per-class F1 at signature level
+## 5. Multi-class tree: per-class F1 at signature level
 - SAY: "With the 15-feature tree, six of nine types reach F1 at least 0.92; udpflood and synflooddist keep one case each and cannot be learned in the fold that tests them. Merging the two floods gives 0.857 at signature level — a one-line change to the labeller, not a model decision."
 - DATOS: benign 0.960 · dnsrandsub 0.939 · synflood 0.894 · udpflood 0.000 · synflooddist 0.000 · merge 0.857.
 - NOTA: la matriz de confusión 9×9 está en backup (`Backup: multi-class confusion matrix`).
@@ -52,8 +52,9 @@ Duración objetivo: 10 minutos. Entre portada y “Thank you” hay exactamente 
 - DATOS: grupos A–D · 34 capturas · 140 590 flujos · F1 0.89 · FAR 14–20 % · miss 0.0 % · Grupo A tasas 100–200 · Grupo B captura 120 s con 350 eventos de fondo.
 - Q? "¿Ajustasteis con sus datos?" → "No. Los parámetros de los grupos se guardaron solo para explicar errores."
 - Q? "¿Qué falla?" → "Capturas pequeñas (beacon, icmpflood) y fondo distinto; el resto se mantiene."
+- NOTA: en la figura, `Own (holdout)` es el holdout deduplicado 80/20, no agrupado; es una referencia, no un resultado cross-group.
 
-## 9. Operating point: the cost of cutting false alarms
+## 9. Operating point: the MLP's cost of cutting false alarms
 - SAY: "At 0.5 the model misses 0.0% of cross-group attacks and flags 17.0% of benign traffic. Forcing 5% FAR misses 45.5%; nested CV misses 71.4%. We keep 0.5 and report the FAR, because thresholding alone does not fix the background shift."
 - DATOS: umbral 0.5 → miss 0.0 %, FAR 17.0 % · 5 % FAR → miss 45.5 % · nested CV → miss 71.4 %.
 - Q? "¿No se puede bajar el FAR sin perder recall?" → "En este dataset no: el fondo sintético y el real no comparten distribución; el umbral solo mueve el problema."

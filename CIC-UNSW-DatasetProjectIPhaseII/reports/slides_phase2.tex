@@ -76,7 +76,7 @@
   {\small Four Phase I signals; the gain is multi-class only.}
 \end{frame}
 
-\begin{frame}{Multi-class: per-class F1 at signature level}
+\begin{frame}{Multi-class tree: per-class F1 at signature level}
   \centering
   \includegraphics[width=0.84\linewidth,height=0.58\textheight,keepaspectratio]{figs/s_perclass.png}\par
   \vspace{0.2em}
@@ -101,10 +101,10 @@
   \centering
   \includegraphics[width=0.96\linewidth,height=0.56\textheight,keepaspectratio]{figs/s_crossgroup_dots.png}\par
   \vspace{0.2em}
-  {\small Frozen model, no tuning: transfers; small captures are the weak point.}
+  {\small Frozen model, no tuning; own = deduplicated holdout, not grouped; small captures are the weak point.}
 \end{frame}
 
-\begin{frame}{Operating point: the cost of cutting false alarms}
+\begin{frame}{Operating point: the MLP's cost of cutting false alarms}
   \centering
   \includegraphics[width=0.80\linewidth,height=0.60\textheight,keepaspectratio]{figs/s_threshold.png}\par
   \vspace{0.3em}

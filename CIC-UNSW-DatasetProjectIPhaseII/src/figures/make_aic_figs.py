@@ -390,9 +390,9 @@ def fig_miss_far():
     markers = {"generated": "o", "cross-group": "^", "real office": "s"}
     for pts, color in ((tree, GREEN), (mlp, ACCENT)):
         for x, y, setting in pts:
-            ax.scatter([x], [y], s=260 if SLIDE else 130, color=color,
+            ax.scatter([x], [y], s=170 if SLIDE else 90, color=color,
                        marker=markers[setting], zorder=3, edgecolor="white",
-                       linewidth=1.2)
+                       linewidth=1.0)
     ax.set_xlim(-4, 64)
     ax.set_ylim(-4, 64)
     ax.set_xlabel("missed attacks (%)", fontsize=14 if SLIDE else 9)
@@ -413,35 +413,54 @@ def fig_miss_far():
 def fig_crossgroup():
     mlp = load("cross_group.json")["groups"]
     tree = load("cross_group_tree.json")["groups"]
-    groups = sorted(mlp)
+    hold = load("metrics_p2_holdout_far.json")["models"]
+    cross = sorted(mlp)
+    groups = ["Own"] + cross
     ys = np.arange(len(groups))
-    fig, axes = plt.subplots(1, 2, figsize=(10, 3.4) if SLIDE else (8.6, 3.0), sharey=True)
+    own = {
+        "mlp": {"mean_f1_attack_captures": hold["mlp"]["f1_macro"],
+                "mean_far_captures": hold["mlp"]["far"]},
+        "tree": {"mean_f1_attack_captures": hold["tree"]["f1_macro"],
+                 "mean_far_captures": hold["tree"]["far"]},
+    }
+    fig, axes = plt.subplots(1, 2, figsize=(10, 3.8) if SLIDE else (8.6, 3.2), sharey=True)
     panels = (
-        (axes[0], "mean_f1_attack_captures", 1, "macro-F1 per capture", (0.86, 0.925)),
+        (axes[0], "mean_f1_attack_captures", 1, "macro-F1 per capture", (0.86, 0.995)),
         (axes[1], "mean_far_captures", 100, "false alarms (%)", (0, 24)),
     )
     for ax, key, scale, title, xlim in panels:
-        mv = [scale * mlp[g]["pooled"][key] for g in groups]
-        tv = [scale * tree[g]["pooled"][key] for g in groups]
-        for y, m, t in zip(ys, mv, tv):
+        ax.axhspan(-0.5, 0.5, color=GREY, alpha=0.08, zorder=0)
+        mv = [scale * mlp[g]["pooled"][key] for g in cross]
+        tv = [scale * tree[g]["pooled"][key] for g in cross]
+        for y, m, t in zip(ys[1:], mv, tv):
             ax.plot([m, t], [y, y], color=GREY, lw=2.0, zorder=1)
-        ax.scatter(mv, ys, color=BLUE, s=140 if SLIDE else 80, label="MLP",
+        ax.scatter(mv, ys[1:], color=BLUE, s=140 if SLIDE else 80,
                    zorder=3, edgecolor="white")
-        ax.scatter(tv, ys, color=GREEN, s=140 if SLIDE else 80, label="Tree",
+        ax.scatter(tv, ys[1:], color=GREEN, s=140 if SLIDE else 80,
+                   zorder=3, edgecolor="white")
+        mo = scale * own["mlp"][key]
+        to = scale * own["tree"][key]
+        ax.plot([mo, to], [0, 0], color=GREY, lw=2.0, zorder=1)
+        ax.scatter([mo], [0], color=BLUE, s=170 if SLIDE else 95, marker="D",
+                   zorder=3, edgecolor="white")
+        ax.scatter([to], [0], color=GREEN, s=170 if SLIDE else 95, marker="D",
                    zorder=3, edgecolor="white")
         ax.set_title(title, fontsize=17 if SLIDE else 10)
         ax.set_xlim(*xlim)
         ax.grid(axis="x", alpha=0.25)
         if key.startswith("mean_f1"):
-            ax.set_xticks([0.86, 0.88, 0.90, 0.92])
+            ax.set_xticks([0.86, 0.90, 0.94, 0.98])
     axes[0].set_yticks(ys)
-    axes[0].set_yticklabels([f"group {g[-1]}" for g in groups],
+    axes[0].set_yticklabels(["Own (holdout)"] + [f"group {g[-1]}" for g in cross],
                             fontsize=15 if SLIDE else 10)
     axes[0].set_ylim(-0.6, len(groups) - 0.4)
+    handles = [plt.Line2D([], [], marker="o", ls="", color=BLUE, label="MLP"),
+               plt.Line2D([], [], marker="o", ls="", color=GREEN, label="Tree"),
+               plt.Line2D([], [], marker="D", ls="", color=GREY, label="Own (holdout)")]
     if SLIDE:
-        axes[1].legend(loc="upper left", fontsize=13, frameon=False)
+        axes[1].legend(handles=handles, loc="upper left", fontsize=12, frameon=False)
     else:
-        axes[0].legend(loc="lower left", fontsize=9, frameon=False)
+        axes[0].legend(handles=handles, loc="lower left", fontsize=8, frameon=False)
     fig.tight_layout()
     save(fig, out("crossgroup_dots"))
 
