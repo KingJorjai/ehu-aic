@@ -80,11 +80,14 @@ def fig_duplicates():
     ax.annotate("4 534", xy=(1, sizes[0]), xytext=(4.2, 6500),
                 arrowprops=dict(arrowstyle="-|>", color=ACCENT, lw=1.6),
                 color=ACCENT, fontsize=20 if SLIDE else 11, fontweight="bold")
-    ax.text(0.985, 0.93 if SLIDE else 0.06, "18 540 flows\n2 384 behaviours",
-            transform=ax.transAxes, ha="right", va="top" if SLIDE else "bottom",
-            fontsize=18 if SLIDE else 10, fontweight="bold", color=DARK,
-            bbox=dict(fc="white", ec="none", alpha=0.85, pad=2) if SLIDE else None)
     ax.set_xticks([1, 10, 20, 30] if SLIDE else [1, 10, 20, 30, 40])
+    ax.set_xlabel("behaviour rank", fontsize=14 if SLIDE else 9)
+    ax.set_ylabel("flows per signature", fontsize=13 if SLIDE else 9)
+    handles = [plt.Rectangle((0, 0), 1, 1, color=ACCENT),
+               plt.Rectangle((0, 0), 1, 1, color=BLUE),
+               plt.Rectangle((0, 0), 1, 1, color=GREY)]
+    ax.legend(handles, ["largest signature", "top five", "remaining signatures"],
+              loc="upper right", fontsize=12 if SLIDE else 8, frameon=False)
     fig.tight_layout()
     save(fig, out("duplicates"))
 
@@ -135,16 +138,19 @@ def fig_protocols():
 
 def fig_metric():
     """One slide, two panels: the split decides the score, the task sets a ceiling."""
-    fig, (axl, axr) = plt.subplots(1, 2, figsize=(13, 4.1),
+    fig, (axl, axr) = plt.subplots(1, 2, figsize=(12.5, 4.2),
                                    gridspec_kw={"width_ratios": [1, 1.5]})
     vals = [0.970, 0.776]
     axl.bar(["random\n80/20", "grouped by\nsignature"], vals,
             color=[GREY, BLUE], width=0.55)
     for i, v in enumerate(vals):
-        axl.text(i, v + 0.04, f"{v:.3f}", ha="center", fontsize=28,
+        axl.text(i, v + 0.03, f"{v:.3f}", ha="center", fontsize=22,
                  fontweight="bold", color=ACCENT if v < 0.8 else "#333333")
-    axl.set_ylim(0, 1.16)
+    axl.set_ylim(0, 1.24)
     axl.set_yticks([0, 0.5, 1.0])
+    axl.tick_params(axis="both", labelsize=12)
+    axl.set_ylabel("macro-F1", fontsize=12)
+    axl.set_title("Binary task (11 features)", fontsize=13)
     pc = load("metrics_p2_perclass.json")["15f"]
     vals = [pc["row"]["f1_macro"], pc["signature"]["f1_macro"],
             pc["signature_merged"]["f1_macro"]]
@@ -154,12 +160,15 @@ def fig_metric():
                    yerr=errs, capsize=3, color=[GREY, BLUE, GREEN], width=0.55)
     axr.plot([-0.45, 1.45], [7 / 9, 7 / 9], ls="--", lw=1.5, color=ACCENT)
     axr.plot([1.55, 2.45], [7 / 8, 7 / 8], ls=":", lw=1.7, color=ACCENT)
-    axr.text(-0.4, 7 / 9 + 0.012, "7/9", color=ACCENT, fontsize=15, va="bottom")
-    axr.text(2.4, 7 / 8 + 0.012, "7/8", color=ACCENT, fontsize=15, va="bottom", ha="right")
+    axr.text(-0.4, 7 / 9 + 0.012, "7/9", color=ACCENT, fontsize=12, va="bottom")
+    axr.text(2.4, 7 / 8 + 0.012, "7/8", color=ACCENT, fontsize=12, va="bottom", ha="right")
     for b, v in zip(bars, vals):
         axr.text(b.get_x() + b.get_width() / 2, v / 2, f"{v:.3f}", ha="center",
-                 color="white", fontsize=15, fontweight="bold")
-    axr.set_ylim(0, 1.0)
+                 color="white", fontsize=13, fontweight="bold")
+    axr.set_ylim(0, 1.04)
+    axr.tick_params(axis="both", labelsize=12)
+    axr.set_ylabel("macro-F1", fontsize=12)
+    axr.set_title("Multi-class task (15 features)", fontsize=13)
     fig.tight_layout()
     save(fig, out("metric"))
 
@@ -178,6 +187,8 @@ def fig_feature_gain():
                        fontsize=15 if SLIDE else 9)
     ax.set_xlim(0.435, 0.60)
     ax.set_ylim(-0.7, len(s11) - 0.25)
+    ax.set_xlabel("row-level multi-class macro-F1", fontsize=14 if SLIDE else 9)
+    ax.set_ylabel("initialisation", fontsize=14 if SLIDE else 9)
     if SLIDE:
         ax.text(0.985, 0.10, f"+{s15.mean()-s11.mean():.3f}",
                 transform=ax.transAxes, ha="right", va="bottom",
@@ -203,36 +214,99 @@ def fig_seed_spread():
     seeds = load("metrics_p2_mlp_seeds.json")
     mlp = np.array(seeds["variants"]["mlp_1layer"]["quiet_far"]) * 100
     tree = seeds["tree"]["quiet_far"] * 100
-    fig, ax = plt.subplots(figsize=(10, 4.0) if SLIDE else (6.6, 3.2))
-    ax.axhline(tree, color=GREEN, lw=2.4)
+    fig, ax = plt.subplots(figsize=(9.6, 4.0) if SLIDE else (6.6, 3.2))
+    xs = np.arange(1, len(mlp) + 1)
+    ax.bar(xs, mlp, width=0.58, color=ACCENT, label="MLP")
+    for x, v in zip(xs, mlp):
+        ax.text(x, v + (2 if SLIDE else 1.5), f"{v:.1f} %", ha="center",
+                fontsize=13 if SLIDE else 10)
+    ax.axhline(tree, color=GREEN, lw=2.4, label="tree")
     ax.text(5.45, tree + (4 if SLIDE else 2), f"tree {tree:.1f} %",
             color=GREEN, ha="right", fontsize=17 if SLIDE else 10)
-    ax.plot(np.arange(1, len(mlp) + 1), mlp, "o", ms=20 if SLIDE else 13,
-            color=ACCENT, zorder=3, markeredgecolor="white", markeredgewidth=1.4)
-    for i, v in enumerate(mlp, start=1):
-        if v < 1:
-            continue
-        ax.text(i, v + (5 if SLIDE else 3.5), f"{v:.1f} %", ha="center",
-                fontsize=13 if SLIDE else 10)
     ax.set_xlim(0.4, 5.6)
-    ax.set_ylim(-6, 72 if SLIDE else 68)
-    ax.set_xticks([1, 2, 3, 4, 5])
+    ax.set_ylim(0, 70 if SLIDE else 66)
+    ax.set_xticks(xs)
+    ax.set_xlabel("initialisation", fontsize=14 if SLIDE else 9)
+    ax.set_ylabel("false alarms (%)", fontsize=13 if SLIDE else 9)
+    ax.legend(loc="center", fontsize=13 if SLIDE else 8, frameon=False)
 
     fig.tight_layout()
     save(fig, out("seed_spread"))
 
 
+def fig_perclass():
+    """Per-class F1 of the delivered multi-class tree at signature level."""
+    pc = load("metrics_p2_perclass.json")["15f"]["signature"]["per_class_f1"]
+    items = sorted(pc.items(), key=lambda kv: kv[1])
+    names = [k for k, _ in items]
+    vals = [v for _, v in items]
+    colors = [ACCENT if v == 0 else (GREEN if v >= 0.92 else GREY) for v in vals]
+    fig, ax = plt.subplots(figsize=(8.6, 4.4) if SLIDE else (6.4, 3.6))
+    bars = ax.barh(names, vals, color=colors, height=0.62)
+    for b, v in zip(bars, vals):
+        ax.text(v + 0.012, b.get_y() + b.get_height() / 2, f"{v:.3f}",
+                va="center", fontsize=12 if SLIDE else 8,
+                color="#333333")
+    ax.set_xlim(0, 1.12)
+    ax.set_xlabel("F1 at signature level", fontsize=14 if SLIDE else 9)
+    ax.tick_params(axis="both", labelsize=13 if SLIDE else 8)
+    handles = [plt.Rectangle((0, 0), 1, 1, color=GREEN),
+               plt.Rectangle((0, 0), 1, 1, color=GREY),
+               plt.Rectangle((0, 0), 1, 1, color=ACCENT)]
+    ax.legend(handles, ["F1 $\\geq$ 0.92", "reachable $<$ 0.92", "single case"],
+              loc="lower center", bbox_to_anchor=(0.5, 1.02), ncol=3,
+              fontsize=10 if SLIDE else 8, frameon=False)
+
+    fig.tight_layout()
+    save(fig, out("perclass"))
+
+
+def fig_threshold():
+    """Operating point: what each threshold costs in missed attacks and false alarms."""
+    labels = ["0.5", "5 % FAR", "nested CV"]
+    miss = [0.0, 45.5, 71.4]
+    far = [17.0, 5.0, 0.1]
+    fig, ax = plt.subplots(figsize=(8.6, 4.2) if SLIDE else (6.2, 3.2))
+    xs = np.arange(len(labels))
+    w = 0.36
+    ax.bar(xs - w / 2, miss, width=w, color=ACCENT, label="missed attacks")
+    ax.bar(xs + w / 2, far, width=w, color=BLUE, label="false alarms")
+    miss_lab = ["0.0 %", "45.5 %", "71.4 %"]
+    far_lab = ["17.0 %", "5.0 %", "0.1 %"]
+    for x, v, lab in zip(xs - w / 2, miss, miss_lab):
+        ax.text(x, v + 2.0, lab, ha="center",
+                fontsize=12 if SLIDE else 8, color=ACCENT, fontweight="bold")
+    for x, v, lab in zip(xs + w / 2, far, far_lab):
+        ax.text(x, v + 2.0, lab, ha="center",
+                fontsize=12 if SLIDE else 8, color=BLUE, fontweight="bold")
+    ax.set_xticks(xs)
+    ax.set_xticklabels(labels, fontsize=15 if SLIDE else 10)
+    ax.set_xlabel("operating point", fontsize=14 if SLIDE else 9)
+    ax.set_ylabel("rate (%)", fontsize=14 if SLIDE else 9)
+    ax.set_ylim(0, 86)
+    ax.tick_params(axis="y", labelsize=12)
+    ax.legend(loc="upper left", fontsize=13 if SLIDE else 9, frameon=False)
+
+    fig.tight_layout()
+    save(fig, out("threshold"))
+
+
 def fig_office():
-    """What a real office looks like through the frozen binary models."""
+    """Generated holdout versus real office traffic through the frozen binary models."""
     b = load("metrics_p2_benign_augment.json")["variants"]
-    fig, ax = plt.subplots(figsize=(9.4, 4.0) if SLIDE else (6.0, 3.2))
-    groups = ["office-quiet", "office-day"]
-    tree = [100 * b["tree_baseline"]["quiet_far"], 100 * b["tree_baseline"]["day_benign_far"]]
-    mlp = [100 * b["mlp_baseline"]["quiet_far"], 100 * b["mlp_baseline"]["day_benign_far"]]
+    h = load("metrics_p2_holdout_far.json")["models"]
+    fig, ax = plt.subplots(figsize=(10.2, 4.2) if SLIDE else (6.6, 3.4))
+    groups = ["generated\nholdout", "office\nquiet", "office\nday"]
+    tree = [100 * h["tree"]["far"],
+            100 * b["tree_baseline"]["quiet_far"],
+            100 * b["tree_baseline"]["day_benign_far"]]
+    mlp = [100 * h["mlp"]["far"],
+           100 * b["mlp_baseline"]["quiet_far"],
+           100 * b["mlp_baseline"]["day_benign_far"]]
     xs = np.arange(len(groups))
     w = 0.34
     ax.bar(xs - w / 2, tree, width=w, color=GREEN, label="delivered tree")
-    ax.bar(xs + w / 2, mlp, width=w, color=ACCENT, label="shipped MLP")
+    ax.bar(xs + w / 2, mlp, width=w, color=ACCENT, label="MLP")
     for x, v in zip(xs - w / 2, tree):
         ax.text(x, v + 1.5, f"{v:.1f} %", ha="center",
                 fontsize=17 if SLIDE else 9, fontweight="bold", color=GREEN)
@@ -240,11 +314,55 @@ def fig_office():
         ax.text(x, v + 1.5, f"{v:.1f} %", ha="center",
                 fontsize=17 if SLIDE else 9, fontweight="bold", color=ACCENT)
     ax.set_xticks(xs)
-    ax.set_xticklabels(groups, fontsize=17 if SLIDE else 10)
+    ax.set_xticklabels(groups, fontsize=16 if SLIDE else 10)
     ax.set_ylim(0, 62 if SLIDE else 58)
+    ax.set_xlabel("traffic set", fontsize=14 if SLIDE else 9)
+    ax.set_ylabel("false alarms (%)", fontsize=14 if SLIDE else 9)
+    ax.legend(loc="upper left", fontsize=15 if SLIDE else 9, frameon=False)
 
     fig.tight_layout()
     save(fig, out("office"))
+
+
+def fig_miss_far():
+    """Operating trade-off: missed attacks against false alarms."""
+    b = load("metrics_p2_benign_augment.json")["variants"]
+    h = load("metrics_p2_holdout_far.json")["models"]
+    cg = load("cross_group.json")["groups"]
+    cgt = load("cross_group_tree.json")["groups"]
+    cg_far = 100 * np.mean([g["pooled"]["mean_far_captures"] for g in cg.values()])
+    cgt_far = 100 * np.mean([g["pooled"]["mean_far_captures"] for g in cgt.values()])
+    cgt_miss = 100 * np.mean([g["pooled"]["miss"] for g in cgt.values()])
+    tree = [(100 * h["tree"]["miss"], 100 * h["tree"]["far"], "generated"),
+            (cgt_miss, cgt_far, "cross-group"),
+            (100 * (1 - b["tree_baseline"]["day_attack_recall"]),
+             100 * b["tree_baseline"]["day_benign_far"], "real office")]
+    mlp = [(100 * h["mlp"]["miss"], 100 * h["mlp"]["far"], "generated"),
+           (0.0, cg_far, "cross-group"),
+           (100 * (1 - b["mlp_baseline"]["day_attack_recall"]),
+            100 * b["mlp_baseline"]["day_benign_far"], "real office")]
+    fig, ax = plt.subplots(figsize=(7.4, 4.8) if SLIDE else (6.4, 3.6))
+    markers = {"generated": "o", "cross-group": "^", "real office": "s"}
+    for pts, color in ((tree, GREEN), (mlp, ACCENT)):
+        for x, y, setting in pts:
+            ax.scatter([x], [y], s=260 if SLIDE else 130, color=color,
+                       marker=markers[setting], zorder=3, edgecolor="white",
+                       linewidth=1.2)
+    ax.set_xlim(-4, 64)
+    ax.set_ylim(-4, 64)
+    ax.set_xlabel("missed attacks (%)", fontsize=14 if SLIDE else 9)
+    ax.set_ylabel("false alarms (%)", fontsize=14 if SLIDE else 9)
+    ax.grid(alpha=0.22)
+    handles = [plt.Line2D([], [], marker="o", ls="", color=GREEN, label="tree"),
+               plt.Line2D([], [], marker="o", ls="", color=ACCENT, label="MLP"),
+               plt.Line2D([], [], marker="o", ls="", color=GREY, label="generated"),
+               plt.Line2D([], [], marker="^", ls="", color=GREY, label="cross-group"),
+               plt.Line2D([], [], marker="s", ls="", color=GREY, label="real office")]
+    ax.legend(handles=handles, loc="upper right",
+              fontsize=13 if SLIDE else 8, frameon=False)
+
+    fig.tight_layout()
+    save(fig, out("miss_far"))
 
 
 def fig_crossgroup():
@@ -258,10 +376,14 @@ def fig_crossgroup():
         (axes[1], "mean_far_captures", 100, "false alarms (%)", (0, 24)),
     )
     for ax, key, scale, title, xlim in panels:
-        ax.scatter([scale * mlp[g]["pooled"][key] for g in groups], ys - 0.12,
-                   color=BLUE, s=150 if SLIDE else 80, label="MLP", zorder=3)
-        ax.scatter([scale * tree[g]["pooled"][key] for g in groups], ys + 0.12,
-                   color=GREEN, s=150 if SLIDE else 80, label="Tree", zorder=3)
+        mv = [scale * mlp[g]["pooled"][key] for g in groups]
+        tv = [scale * tree[g]["pooled"][key] for g in groups]
+        for y, m, t in zip(ys, mv, tv):
+            ax.plot([m, t], [y, y], color=GREY, lw=2.0, zorder=1)
+        ax.scatter(mv, ys, color=BLUE, s=140 if SLIDE else 80, label="MLP",
+                   zorder=3, edgecolor="white")
+        ax.scatter(tv, ys, color=GREEN, s=140 if SLIDE else 80, label="Tree",
+                   zorder=3, edgecolor="white")
         ax.set_title(title, fontsize=17 if SLIDE else 10)
         ax.set_xlim(*xlim)
         ax.grid(axis="x", alpha=0.25)
@@ -283,7 +405,8 @@ def main():
     style()
     FIGS.mkdir(parents=True, exist_ok=True)
     for fn in (fig_duplicates, fig_two_splits, fig_protocols, fig_metric,
-               fig_feature_gain, fig_seed_spread, fig_crossgroup, fig_office):
+               fig_feature_gain, fig_seed_spread, fig_crossgroup, fig_office,
+               fig_miss_far, fig_threshold, fig_perclass):
         fn()
         print("wrote", fn.__name__, "->", out(fn.__name__.replace("fig_", "")))
 

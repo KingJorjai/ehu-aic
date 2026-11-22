@@ -21,11 +21,11 @@
 \AtBeginSection[]{}
 
 \title{Network-Attack Detection from Synthetic Traffic}
-\subtitle{Project I, Phase II --- seven decisions, and why each one was taken}
+\subtitle{Project I, Phase II --- data, decisions and deployment evidence}
 \author{Jorge Ar\'evalo \and Jon Gonz\'alez}
 \institute{Artificial Intelligence in Cybersecurity \\ Faculty of Computer Science, UPV/EHU}
 \date{19 November 2026}
-\titlegraphic{%
+\titlegraphic{\%
   \includegraphics[height=0.8cm]{ehu.pdf}\hspace{3.4cm}%
   \includegraphics[height=0.8cm]{informatika.pdf}}
 
@@ -47,100 +47,121 @@
       {\includegraphics[width=\paperwidth,height=\paperheight]{figs/s_tsne.png}};
     \fill[ehu, opacity=0.74] (current page.south west) rectangle (current page.north east);
     \node[anchor=west, align=left, text=white, font=\Huge\bfseries, text width=12cm]
-      at ([xshift=1.1cm]current page.west) {The dataset\\was the model};
+      at ([xshift=1.1cm]current page.west) {Network-attack detection\\on synthetic traffic};
     \node[anchor=west, align=left, text=white!88, font=\normalsize, text width=12.4cm]
       at ([xshift=1.1cm, yshift=-3.4cm]current page.west)
-      {We planned an anomaly detector. The data made us rewrite the plan.\\[0.8em]
-       Jorge Ar\'evalo \quad Jon Gonz\'alez \quad$\cdot$\quad AI in Cybersecurity, Phase II};
+      {Data limitations, model selection and deployment evidence.\\[0.8em]
+       Project I, Phase II \quad$\cdot$\quad Jorge Ar\'evalo \quad Jon Gonz\'alez};
   \end{tikzpicture}
 \end{frame}
 
-\begin{frame}{We planned an anomaly detector}
+\begin{frame}{Dataset: 18\,540 flows, 2\,384 behaviours}
   \centering
-  \vfill
-  \begin{tikzpicture}[node distance=13mm, every node/.style={font=\large}]
-    \node[box, inner sep=10pt] (b) {benign\\flows};
-    \node[box, inner sep=10pt, right=of b] (ae) {autoencoder};
-    \node[box, inner sep=10pt, right=of ae, fill=ehuaccent!25] (a) {alarm};
-    \foreach \x/\y in {b/ae,ae/a}
-      \draw[-{Latex[length=2.8mm]}, ehuaccent, thick] (\x) -- (\y);
-  \end{tikzpicture}
-  \vfill
-  {\large The plan assumed that the background would look like a network.}
-\end{frame}
-
-\begin{frame}{18 540 flows, 2 384 behaviours}
-  \centering
-  \includegraphics[width=0.98\linewidth,height=0.66\textheight,keepaspectratio]{figs/s_duplicates.png}\par
+  \includegraphics[width=0.98\linewidth,height=0.55\textheight,keepaspectratio]{figs/s_duplicates.png}\par
   \vspace{0.3em}
-  {\small 87\,\% of the rows repeat a signature: five behaviours are three quarters of the data.}
+  {\small 36 pcaps · 7 patterns + benign · labels 3\,397/3\,397. 87\,\% of rows repeat a signature: a random split measures memorisation, not generalisation.}
 \end{frame}
 
-\begin{frame}{The split decides the score}
+\begin{frame}{Evaluation protocol: grouped cross-validation}
   \centering
-  \includegraphics[width=0.99\linewidth,height=0.66\textheight,keepaspectratio]{figs/s_metric.png}\par
+  \includegraphics[width=0.99\linewidth,height=0.62\textheight,keepaspectratio]{figs/s_metric.png}\par
   \vspace{0.25em}
-  {\small 0.970 only if the same flow sits on both sides; once grouped, the task itself tops out at $7/9$.}
+  {\small Random 0.970 $\to$ grouped 0.776. Multi-class ceiling $7/9$. Every number states its protocol.}
 \end{frame}
 
-\begin{frame}{Four packet-shape features}
+\begin{frame}{Model selection: tree, MLP or random forest}
+  \centering
+  \small
+  \begin{tabular}{lrr}
+    \toprule
+    Model & Binary grouped F1 & Multi grouped F1 \\
+    \midrule
+    Decision tree (depth 20) & 0.776 & 0.443 \\
+    MLP (100 units) & 0.491 & --- \\
+    Random forest & 0.430 & --- \\
+    \addlinespace
+    HGB / log1p MLP / soft voting & 0.431 / 0.489 / 0.432 & 0.358 / 0.259 / 0.333 \\
+    \bottomrule
+  \end{tabular}
+  \vfill
+  {\small Holdout: MLP 0.979, tree 0.970, RF 0.954. The honest figure is the grouped one: tree 0.776. The MLP's advantage on random splits is memorisation.}
+\end{frame}
+
+\begin{frame}{Packet-shape features in the extractor}
   \centering
   \includegraphics[width=0.86\linewidth,height=0.64\textheight,keepaspectratio]{figs/s_feature_gain.png}\par
   \vspace{0.3em}
-  {\small Minimum segment size, length std, PSH fraction, initial window: multi-class only.}
+  {\small We added four packet-shape features to the extractor. Multi-class row-level F1 rises from 0.456 to 0.497 in five of five seeds; signature level from 0.751 to 0.754. The binary task is unchanged.}
 \end{frame}
 
-\begin{frame}{A real office says it better than our own data}
+\begin{frame}{Multi-class: two protocols, two answers}
+  \centering
+  \small
+  \begin{tabular}{lr}
+    \toprule
+    Protocol (15 features) & macro-F1 \\
+    \midrule
+    Row-level, grouped 5-fold & 0.497 $\pm$ 0.044 \\
+    Signature-level, grouped 5-fold & 0.754 $\pm$ 0.005 \\
+    Merged floods, signature-level & 0.857 \\
+    \bottomrule
+  \end{tabular}
+  \vfill
+  {\small 6/9 types $\ge$0.92 (benign 0.960, dnsrandsub 0.939, synflood 0.894). \texttt{udpflood} and \texttt{synflooddist}: one case each, unreachable. Merge $\to$ 0.857 (labeller, not model).}
+\end{frame}
+
+\begin{frame}{False alarms on real office traffic}
   \centering
   \includegraphics[width=0.88\linewidth,height=0.64\textheight,keepaspectratio]{figs/s_office.png}\par
   \vspace{0.3em}
-  {\small The tree flags 0.2--2.7\,\% of the benign traffic; the MLP, half of it.}
+  {\small Generated holdout: tree 4.3 \%, MLP 6.5 \% FAR. Real office: tree 0.2/2.7 \%, MLP 51/50 \% (0--57 \% across seeds). The MLP only looks safe on generated data.}
 \end{frame}
 
-\begin{frame}{And that collapse depends on the seed}
+\begin{frame}{Operating point: the cost of cutting false alarms}
   \centering
-  \includegraphics[width=0.90\linewidth,height=0.64\textheight,keepaspectratio]{figs/s_seed_spread.png}\par
+  \includegraphics[width=0.80\linewidth,height=0.60\textheight,keepaspectratio]{figs/s_threshold.png}\par
   \vspace{0.3em}
-  {\small Five initialisations of the same recipe: 0, 0, 51, 55 and 57\,\%. The tree has no random start.}
+  {\small At 0.5 the model misses 0.0 \% of cross-group attacks and flags 17.0 \% of benign traffic. Forcing 5 \% FAR misses 45.5 \%; nested CV misses 71.4 \%. We keep 0.5.}
 \end{frame}
 
-\begin{frame}{Four groups, frozen}
+\begin{frame}{Cross-group evaluation with frozen models}
   \centering
-  \includegraphics[width=0.96\linewidth,height=0.62\textheight,keepaspectratio]{figs/s_crossgroup_dots.png}\par
+  \includegraphics[width=0.96\linewidth,height=0.56\textheight,keepaspectratio]{figs/s_crossgroup_dots.png}\par
   \vspace{0.2em}
-  {\small 34 captures from four groups, nothing tuned on their data: F1 0.89, false alarms 14--20\,\%.}
+  {\footnotesize 34 captures, 4 groups, 140\,590 flows, no tuning: F1 0.89, FAR 14--20 \%, miss 0.0 \%.}
 \end{frame}
 
-\begin{frame}{What we deliver}
+\begin{frame}{Delivered models: task, evidence and operating condition}
   \centering
+  \footnotesize
+  \begin{tabular}{p{0.22\linewidth}p{0.37\linewidth}p{0.29\linewidth}}
+    \toprule
+    Model & Evidence & Operating condition \\
+    \midrule
+    Binary tree (11 f.) &
+    grouped F1 0.776; holdout 0.970; cross-group 0.89;
+    real office FAR 0.2--2.7\,\%, recall 45.2\,\% &
+    first filter with human review \\
+    \addlinespace
+    Multi-class (15 f.) &
+    row F1 0.497; signature F1 0.754; 6/9 types F1 $\ge$ 0.92 &
+    attack type for repeated traffic \\
+    \bottomrule
+  \end{tabular}
   \vfill
-  \begin{tikzpicture}[level distance=20mm, every node/.style={font=\large},
-      level 1/.style={sibling distance=62mm}]
-    \node[box, inner sep=9pt, fill=ehu!12] {Is the network the one you generated?}
-      child { node[box, inner sep=9pt] {yes: binary tree\\0.2--2.7\,\% FAR} }
-      child { node[box, inner sep=9pt] {no: MLP + real background\\0.0\,\% FAR, 92\,\% recall} };
-  \end{tikzpicture}
-  \vfill
-  {\large Two models, one per scenario, plus the multi-class tree for the attack type.}
+  {\footnotesize \texttt{p2\_binary\_tree.pkl} and \texttt{p2\_multi\_tree\_ext.pkl}. MLP contrast: 95.1\,\% real recall, 0--57\,\% real FAR; not delivered.}
 \end{frame}
 
-\begin{frame}{Three numbers}
+\begin{frame}{Conclusions: missed attacks and false alarms}
   \centering
-  \vfill
-  \begin{columns}[T]
-    \begin{column}{0.31\textwidth}\centering
-      {\Huge\bfseries 0.776}\\[0.2em]{\small grouped binary F1}
-    \end{column}
-    \begin{column}{0.31\textwidth}\centering
-      {\Huge\bfseries 0.754}\\[0.2em]{\small multi-class, per signature}
-    \end{column}
-    \begin{column}{0.31\textwidth}\centering
-      {\Huge\bfseries 0.2\,\%}\\[0.2em]{\small false alarms on a real office}
-    \end{column}
-  \end{columns}
-  \vfill
-  {\small\emph{Still open: the single-packet background, two classes with one case, and a 28.6\,\% miss under grouping.}}
-  \vfill
+  \includegraphics[width=0.56\linewidth]{figs/s_miss_far.png}\par
+  \vspace{0.2em}
+  \scriptsize
+  \begin{itemize}
+    \item Tree: low false alarms, but misses about half of the real attacks $\to$ human review.
+    \item MLP: catches almost all real attacks, but flags half of the benign traffic $\to$ needs real benign training data.
+    \item The operating point is a deployment decision; we deliver the tree and document the MLP condition.
+  \end{itemize}
 \end{frame}
 
 \begin{frame}[plain]

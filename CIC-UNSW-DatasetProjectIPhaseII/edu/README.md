@@ -29,6 +29,12 @@ jupyter lab            # o abrir cada .ipynb
 | `10_multiclase_dos_protocolos.ipynb` | 0.456 a nivel de fila frente a 0.751 a nivel de firma; clases con una sola firma | Por qué el mismo modelo da dos cifras y por qué 8/9 es el techo estructural |
 | `12_features_paquete.ipynb` | Las cuatro features de paquete (0.456→0.497, 5/5 semillas) y el FT-Transformer sobre las features | Por qué entran en el multiclase, por qué el binario no las necesita y por qué la atención no mejora al árbol |
 
+## Preparación de la defensa
+
+| Cuaderno | Qué contiene |
+|---|---|
+| `13_preparar_defensa.ipynb` | Reparto y tiempos, cifras cargadas de `reports/`, guion por diapositiva, comprobación del deck y banco de preguntas. Acompaña a `reports/chuleta_defensa.md`. |
+
 ## Adaptaciones del material de la asignatura
 
 | Cuaderno | Basado en | Conclusión |
@@ -48,4 +54,6 @@ jupyter lab            # o abrir cada .ipynb
 - Los generadores de los cuadernos están en `src/`, uno por tramo:
   `build_edu_notebooks.py` (00–02), `build_edu_notebooks2.py` (03–07) y
   `build_edu_notebooks3.py` (08–12). No son versiones sucesivas: hacen falta los
-  tres para reconstruir `edu/`.
+  tres para reconstruir `edu/`. El cuaderno `13_preparar_defensa.ipynb` es de
+  preparación de la defensa y se mantiene a mano, junto con
+  `reports/chuleta_defensa.md`.
