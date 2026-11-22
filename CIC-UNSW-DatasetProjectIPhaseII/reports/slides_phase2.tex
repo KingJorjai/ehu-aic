@@ -69,27 +69,27 @@
   {\small Random 0.970 $\to$ grouped 0.776. Multi-class ceiling $7/9$. Every number states its protocol.}
 \end{frame}
 
+\begin{frame}{Multi-class: two protocols, two answers}
+  \centering
+  \small
+  \begin{tabular}{lrr}
+    \toprule
+    Protocol & 11 features & 15 features \\
+    \midrule
+    Row-level, grouped 5-fold & 0.456 $\pm$ 0.027 & 0.497 $\pm$ 0.044 \\
+    Signature-level, grouped 5-fold & 0.751 $\pm$ 0.009 & 0.754 $\pm$ 0.005 \\
+    Merged floods, signature-level & --- & 0.857 \\
+    \bottomrule
+  \end{tabular}
+  \vfill
+  {\footnotesize Four packet-shape features (next slide) raise row-level from 0.456 to 0.497 and signature from 0.751 to 0.754. 6/9 types reach F1 $\ge$0.92; \texttt{udpflood} and \texttt{synflooddist} keep one case each and are unreachable. Merge $\to$ 0.857 (labeller, not model).}
+\end{frame}
+
 \begin{frame}{Packet-shape features in the extractor}
   \centering
   \includegraphics[width=0.86\linewidth,height=0.58\textheight,keepaspectratio]{figs/s_feature_gain.png}\par
   \vspace{0.2em}
-  {\small Four Phase I signals missing from our extractor: min segment size, length std, PSH fraction, initial window bytes. Multi-class row-level 0.456$\to$0.497 (5/5 seeds); signature 0.751$\to$0.754. Binary unchanged.}
-\end{frame}
-
-\begin{frame}{Multi-class: two protocols, two answers}
-  \centering
-  \small
-  \begin{tabular}{lr}
-    \toprule
-    Protocol (15 features) & macro-F1 \\
-    \midrule
-    Row-level, grouped 5-fold & 0.497 $\pm$ 0.044 \\
-    Signature-level, grouped 5-fold & 0.754 $\pm$ 0.005 \\
-    Merged floods, signature-level & 0.857 \\
-    \bottomrule
-  \end{tabular}
-  \vfill
-  {\small 6/9 types $\ge$0.92 (benign 0.960, dnsrandsub 0.939, synflood 0.894). \texttt{udpflood} and \texttt{synflooddist}: one case each, unreachable. Merge $\to$ 0.857 (labeller, not model).}
+  {\small Four Phase I signals missing from our extractor: min segment size, length std, PSH fraction, initial window bytes. They improve multi-class row-level 0.456$\to$0.497 (5/5 seeds) and signature 0.751$\to$0.754; binary unchanged.}
 \end{frame}
 
 \begin{frame}{Model selection: tree, MLP or random forest}
