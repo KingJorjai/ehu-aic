@@ -390,9 +390,9 @@ def fig_miss_far():
     markers = {"generated": "o", "cross-group": "^", "real office": "s"}
     for pts, color in ((tree, GREEN), (mlp, ACCENT)):
         for x, y, setting in pts:
-            ax.scatter([x], [y], s=70 if SLIDE else 45, color=color,
+            ax.scatter([x], [y], s=90 if SLIDE else 55, color=color,
                        marker=markers[setting], zorder=3, edgecolor="white",
-                       linewidth=0.7)
+                       linewidth=0.8)
     ax.set_xlim(-4, 64)
     ax.set_ylim(-4, 64)
     ax.set_xlabel("missed attacks (%)", fontsize=14 if SLIDE else 9)
@@ -455,7 +455,9 @@ def fig_crossgroup():
                             fontsize=15 if SLIDE else 10)
     axes[0].set_ylim(-0.6, len(groups) - 0.4)
     handles = [plt.Line2D([], [], marker="o", ls="", color=BLUE, label="MLP"),
-               plt.Line2D([], [], marker="o", ls="", color=GREEN, label="Tree")]
+               plt.Line2D([], [], marker="o", ls="", color=GREEN, label="Tree"),
+               plt.Rectangle((0, 0), 1, 1, color=GREY, alpha=0.25,
+                             label="Own = holdout")]
     if SLIDE:
         axes[1].legend(handles=handles, loc="upper left", fontsize=12, frameon=False)
     else:
