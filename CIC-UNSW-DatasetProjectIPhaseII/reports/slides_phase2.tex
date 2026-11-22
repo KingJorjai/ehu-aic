@@ -110,11 +110,11 @@
   {\small Holdout: MLP 0.979, tree 0.970, RF 0.954. The honest figure is the grouped one: tree 0.776. The MLP's advantage on random splits is memorisation. Multi-class uses the same tree with the 15-feature extractor.}
 \end{frame}
 
-\begin{frame}{False alarms on real office traffic}
+\begin{frame}{Real office traffic: false alarms and missed attacks}
   \centering
-  \includegraphics[width=0.88\linewidth,height=0.64\textheight,keepaspectratio]{figs/s_office.png}\par
+  \includegraphics[width=0.88\linewidth,height=0.58\textheight,keepaspectratio]{figs/s_office.png}\par
   \vspace{0.3em}
-  {\small Generated holdout: tree 4.3 \%, MLP 6.5 \% FAR. Real office: tree 0.2/2.7 \%, MLP 51/50 \% (0--57 \% across seeds). The MLP only looks safe on generated data.}
+  {\small First line: false alarms; second line: missed attacks. Office-quiet has no attacks. On office-day the tree flags 2.7 \% of benign flows but misses 54.8 \% of attacks; the MLP misses 4.9 \% but flags 49.9 \%.}
 \end{frame}
 
 \begin{frame}{Cross-group evaluation with frozen models}

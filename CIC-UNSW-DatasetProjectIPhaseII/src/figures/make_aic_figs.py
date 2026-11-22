@@ -303,19 +303,28 @@ def fig_office():
     mlp = [100 * h["mlp"]["far"],
            100 * b["mlp_baseline"]["quiet_far"],
            100 * b["mlp_baseline"]["day_benign_far"]]
-    xs = np.arange(len(groups))
+    tree_miss = [100 * h["tree"]["miss"], None,
+                 100 * (1 - b["tree_baseline"]["day_attack_recall"])]
+    mlp_miss = [100 * h["mlp"]["miss"], None,
+                100 * (1 - b["mlp_baseline"]["day_attack_recall"])]
+    xs = np.arange(len(groups)) * 1.6
     w = 0.34
     ax.bar(xs - w / 2, tree, width=w, color=GREEN, label="delivered tree")
     ax.bar(xs + w / 2, mlp, width=w, color=ACCENT, label="MLP")
-    for x, v in zip(xs - w / 2, tree):
-        ax.text(x, v + 1.5, f"{v:.1f} %", ha="center",
-                fontsize=17 if SLIDE else 9, fontweight="bold", color=GREEN)
-    for x, v in zip(xs + w / 2, mlp):
-        ax.text(x, v + 1.5, f"{v:.1f} %", ha="center",
-                fontsize=17 if SLIDE else 9, fontweight="bold", color=ACCENT)
+    for x, v, m in zip(xs - w / 2, tree, tree_miss):
+        lab = f"{v:.1f} %" + (f"\n{m:.1f} % missed" if m is not None else "")
+        ax.text(x - 0.02, v + 1.2, lab, ha="right", va="bottom",
+                fontsize=11 if SLIDE else 8, fontweight="bold", color=GREEN,
+                linespacing=1.0)
+    for x, v, m in zip(xs + w / 2, mlp, mlp_miss):
+        lab = f"{v:.1f} %" + (f"\n{m:.1f} % missed" if m is not None else "")
+        ax.text(x + 0.02, v + 1.2, lab, ha="left", va="bottom",
+                fontsize=11 if SLIDE else 8, fontweight="bold", color=ACCENT,
+                linespacing=1.0)
     ax.set_xticks(xs)
     ax.set_xticklabels(groups, fontsize=16 if SLIDE else 10)
-    ax.set_ylim(0, 62 if SLIDE else 58)
+    ax.set_xlim(-0.9, 4.2)
+    ax.set_ylim(0, 72 if SLIDE else 66)
     ax.set_xlabel("traffic set", fontsize=14 if SLIDE else 9)
     ax.set_ylabel("false alarms (%)", fontsize=14 if SLIDE else 9)
     ax.legend(loc="upper left", fontsize=15 if SLIDE else 9, frameon=False)

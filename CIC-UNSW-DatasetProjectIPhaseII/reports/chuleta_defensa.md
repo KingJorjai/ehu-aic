@@ -39,9 +39,10 @@ Duración objetivo: 10 minutos. Entre portada y “Thank you” hay exactamente 
 - Q? "¿Por qué no MLP?" → "Más recall (0.856) pero colapsa en fondo real en 3/5 semillas."
 - Q? "¿Por qué no RF?" → "Más pesado (93 MB vs 0.21 MB) sin mejora."
 
-## 7. False alarms on real office traffic
-- SAY: "Our own data cannot test false alarms. On a real office capture the tree flags 0.2% and 2.7% of benign traffic; the MLP flags 51% and 50%. Across five initialisations the MLP ranges 0–57%, while the tree is deterministic. No threshold repairs the MLP."
-- DATOS: office-quiet 935 benignos · office-day 824 benignos + 2 573 ataques reales · árbol FAR 0.2/2.7 %, recall 45.2 % · MLP FAR 51/50 %, recall 95.1 % · spread 0, 0, 51, 55, 57.
+## 7. Real office traffic: false alarms and missed attacks
+- SAY: "Our own data cannot test false alarms. On a real office capture the tree flags 0.2% and 2.7% of benign traffic; the MLP flags 51% and 50%. On office-day the tree misses 54.8% of the attacks, the MLP 4.9%. Across five initialisations the MLP ranges 0–57%, while the tree is deterministic. No threshold repairs the MLP."
+- DATOS: office-quiet 935 benignos · office-day 824 benignos + 2 573 ataques reales · árbol FAR 0.2/2.7 %, miss 54.8 %, recall 45.2 % · MLP FAR 51/50 %, miss 4.9 %, recall 95.1 % · spread 0, 0, 51, 55, 57.
+- NOTA: en la figura, primera línea = falsas alarmas; segunda línea = ataques escapados. `office-quiet` no tiene ataques.
 - Q? "¿Por qué entregáis el árbol si el MLP tiene más recall?" → "El árbol es estable y tiene 0.2–2.7 % FAR; el MLP colapsa en 3/5 semillas y ningún umbral lo arregla."
 
 ## 8. Cross-group evaluation with frozen models
