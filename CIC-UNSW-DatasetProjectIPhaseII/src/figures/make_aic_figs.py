@@ -14,6 +14,7 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.colors import to_rgb
 import numpy as np
 import pandas as pd
 
@@ -292,42 +293,45 @@ def fig_threshold():
 
 
 def fig_office():
-    """Generated holdout versus real office traffic through the frozen binary models."""
+    """Confusion matrices on office-day: false alarms and missed attacks."""
     b = load("metrics_p2_benign_augment.json")["variants"]
-    h = load("metrics_p2_holdout_far.json")["models"]
-    fig, ax = plt.subplots(figsize=(10.2, 4.2) if SLIDE else (6.6, 3.4))
-    groups = ["generated\nholdout", "office\nquiet", "office\nday"]
-    tree = [100 * h["tree"]["far"],
-            100 * b["tree_baseline"]["quiet_far"],
-            100 * b["tree_baseline"]["day_benign_far"]]
-    mlp = [100 * h["mlp"]["far"],
-           100 * b["mlp_baseline"]["quiet_far"],
-           100 * b["mlp_baseline"]["day_benign_far"]]
-    tree_miss = [100 * h["tree"]["miss"], None,
-                 100 * (1 - b["tree_baseline"]["day_attack_recall"])]
-    mlp_miss = [100 * h["mlp"]["miss"], None,
-                100 * (1 - b["mlp_baseline"]["day_attack_recall"])]
-    xs = np.arange(len(groups)) * 1.6
-    w = 0.34
-    ax.bar(xs - w / 2, tree, width=w, color=GREEN, label="delivered tree")
-    ax.bar(xs + w / 2, mlp, width=w, color=ACCENT, label="MLP")
-    for x, v, m in zip(xs - w / 2, tree, tree_miss):
-        lab = f"{v:.1f} %" + (f"\n{m:.1f} % missed" if m is not None else "")
-        ax.text(x - 0.02, v + 1.2, lab, ha="right", va="bottom",
-                fontsize=11 if SLIDE else 8, fontweight="bold", color=GREEN,
-                linespacing=1.0)
-    for x, v, m in zip(xs + w / 2, mlp, mlp_miss):
-        lab = f"{v:.1f} %" + (f"\n{m:.1f} % missed" if m is not None else "")
-        ax.text(x + 0.02, v + 1.2, lab, ha="left", va="bottom",
-                fontsize=11 if SLIDE else 8, fontweight="bold", color=ACCENT,
-                linespacing=1.0)
-    ax.set_xticks(xs)
-    ax.set_xticklabels(groups, fontsize=16 if SLIDE else 10)
-    ax.set_xlim(-0.9, 4.2)
-    ax.set_ylim(0, 72 if SLIDE else 66)
-    ax.set_xlabel("traffic set", fontsize=14 if SLIDE else 9)
-    ax.set_ylabel("false alarms (%)", fontsize=14 if SLIDE else 9)
-    ax.legend(loc="upper left", fontsize=15 if SLIDE else 9, frameon=False)
+    n_benign, n_attack = 824, 2573
+    mats = {
+        "Tree": np.array([
+            [1 - b["tree_baseline"]["day_benign_far"], b["tree_baseline"]["day_benign_far"]],
+            [1 - b["tree_baseline"]["day_attack_recall"], b["tree_baseline"]["day_attack_recall"]],
+        ]),
+        "MLP": np.array([
+            [1 - b["mlp_baseline"]["day_benign_far"], b["mlp_baseline"]["day_benign_far"]],
+            [1 - b["mlp_baseline"]["day_attack_recall"], b["mlp_baseline"]["day_attack_recall"]],
+        ]),
+    }
+    fig, axes = plt.subplots(1, 2, figsize=(10.6, 4.6) if SLIDE else (7.2, 3.8))
+    for ax, (title, mat) in zip(axes, mats.items()):
+        colors = np.zeros((2, 2, 3))
+        for i in range(2):
+            for j in range(2):
+                base = np.array(to_rgb(GREEN if i == j else ACCENT))
+                alpha = 0.18 + 0.62 * mat[i, j]
+                colors[i, j] = 1 - (1 - base) * alpha
+        ax.imshow(colors, aspect="auto")
+        for i in range(2):
+            for j in range(2):
+                n = int(round(mat[i, j] * (n_benign if i == 0 else n_attack)))
+                ax.text(j, i, f"{100 * mat[i, j]:.1f} %\n({n})", ha="center", va="center",
+                        fontsize=15 if SLIDE else 9, fontweight="bold",
+                        color="white" if mat[i, j] > 0.55 else "#222222")
+        ax.set_xticks([0, 1])
+        ax.set_xticklabels(["pred benign", "pred attack"], fontsize=14 if SLIDE else 9)
+        ax.set_yticks([0, 1])
+        ax.set_yticklabels([f"benign\n({n_benign})", f"attack\n({n_attack})"],
+                           fontsize=14 if SLIDE else 9)
+        ax.set_title(title, fontsize=17 if SLIDE else 10)
+        ax.set_xlabel("prediction", fontsize=13 if SLIDE else 8)
+        ax.tick_params(length=0)
+        for spine in ax.spines.values():
+            spine.set_visible(False)
+    axes[0].set_ylabel("true label", fontsize=13 if SLIDE else 8)
 
     fig.tight_layout()
     save(fig, out("office"))
@@ -362,8 +366,8 @@ def fig_miss_far():
     ax.set_xlabel("missed attacks (%)", fontsize=14 if SLIDE else 9)
     ax.set_ylabel("false alarms (%)", fontsize=14 if SLIDE else 9)
     ax.grid(alpha=0.22)
-    handles = [plt.Line2D([], [], marker="o", ls="", color=GREEN, label="tree"),
-               plt.Line2D([], [], marker="o", ls="", color=ACCENT, label="MLP"),
+    handles = [plt.Line2D([], [], marker="o", ls="", color=GREEN, label="delivered tree"),
+               plt.Line2D([], [], marker="o", ls="", color=ACCENT, label="MLP contrast"),
                plt.Line2D([], [], marker="o", ls="", color=GREY, label="generated"),
                plt.Line2D([], [], marker="^", ls="", color=GREY, label="cross-group"),
                plt.Line2D([], [], marker="s", ls="", color=GREY, label="real office")]

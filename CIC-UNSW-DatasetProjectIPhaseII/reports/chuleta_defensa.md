@@ -42,7 +42,7 @@ Duración objetivo: 10 minutos. Entre portada y “Thank you” hay exactamente 
 ## 7. Real office traffic: false alarms and missed attacks
 - SAY: "Our own data cannot test false alarms. On a real office capture the tree flags 0.2% and 2.7% of benign traffic; the MLP flags 51% and 50%. On office-day the tree misses 54.8% of the attacks, the MLP 4.9%. Across five initialisations the MLP ranges 0–57%, while the tree is deterministic. No threshold repairs the MLP."
 - DATOS: office-quiet 935 benignos · office-day 824 benignos + 2 573 ataques reales · árbol FAR 0.2/2.7 %, miss 54.8 %, recall 45.2 % · MLP FAR 51/50 %, miss 4.9 %, recall 95.1 % · spread 0, 0, 51, 55, 57.
-- NOTA: en la figura, primera línea = falsas alarmas; segunda línea = ataques escapados. `office-quiet` no tiene ataques.
+- NOTA: la figura son dos matrices de confusión de `office-day` (verde = acierto, rojo = error). `office-quiet` no tiene ataques.
 - Q? "¿Por qué entregáis el árbol si el MLP tiene más recall?" → "El árbol es estable y tiene 0.2–2.7 % FAR; el MLP colapsa en 3/5 semillas y ningún umbral lo arregla."
 
 ## 8. Cross-group evaluation with frozen models
@@ -58,11 +58,11 @@ Duración objetivo: 10 minutos. Entre portada y “Thank you” hay exactamente 
 
 ## 10. Delivered models: task, evidence and operating condition
 - SAY: "Two trees trained on the generated dataset: the binary tree (11 features) gives grouped F1 0.776, cross-group 0.89 and 0.2–2.7% FAR on real office; the multi-class tree (15 features) gives row 0.497, signature 0.754 and six of nine types at F1 ≥ 0.92. The MLP is a contrast: 95.1% real recall but 0–57% real FAR; it is not one of the two deliverables."
-- DATOS: `p2_binary_tree.pkl` 11 f. · `p2_multi_tree_ext.pkl` 15 f. · árbol binario depth 20 balanced.
+- DATOS: `p2_binary_tree.pkl` 11 f. · `p2_multi_tree_ext.pkl` 15 f. · ambos son decision trees; el binario es depth 20 balanced.
 - Q? "¿Qué ejecuta el usuario?" → "`predict2.py` con `p2_binary_mlp.pkl` para el baseline (añade `iat_cv` para el robust)."
 
-## 11. Conclusions: missed attacks and false alarms
-- SAY: "The operating point is the deployment decision. The tree is a low-false-alarm filter but misses about half of the real attacks, so it needs human review. The MLP catches almost all real attacks but flags half of the benign traffic, so it needs real benign data in training. We deliver the tree and document the MLP condition."
+## 11. Conclusions: binary missed attacks and false alarms
+- SAY: "This is the binary task: the delivered tree against the MLP contrast. The tree is a low-false-alarm filter but misses about half of the real attacks, so it needs human review. The MLP catches almost all real attacks but flags half of the benign traffic, so it needs real benign data in training. We deliver the tree and document the MLP condition."
 - DATOS: árbol real → miss 54.8 %, FAR 0.2–2.7 % · MLP real → miss 4.9 %, FAR 50–51 % · cross-group → miss 0.0–0.1 %, FAR 14–20 %.
 - Q? "¿Es desplegable?" → "Como filtro de triaje con revisión humana; no como clasificador autónomo."
 

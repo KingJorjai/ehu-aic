@@ -112,9 +112,9 @@
 
 \begin{frame}{Real office traffic: false alarms and missed attacks}
   \centering
-  \includegraphics[width=0.88\linewidth,height=0.58\textheight,keepaspectratio]{figs/s_office.png}\par
+  \includegraphics[width=0.88\linewidth,height=0.56\textheight,keepaspectratio]{figs/s_office.png}\par
   \vspace{0.3em}
-  {\small First line: false alarms; second line: missed attacks. Office-quiet has no attacks. On office-day the tree flags 2.7 \% of benign flows but misses 54.8 \% of attacks; the MLP misses 4.9 \% but flags 49.9 \%.}
+  {\footnotesize Office-day: 824 benign flows and 2\,573 attacks; cells are row-normalised (green: correct, red: error). The tree flags 2.7 \% of benign flows and misses 54.8 \% of attacks; the MLP flags 49.9 \% and misses 4.9 \%. Office-quiet (935 benign, no attacks): tree 0.2 \%, MLP 51.3 \% FAR.}
 \end{frame}
 
 \begin{frame}{Cross-group evaluation with frozen models}
@@ -143,19 +143,23 @@
     real office FAR 0.2--2.7\,\%, recall 45.2\,\% &
     first filter with human review \\
     \addlinespace
-    Multi-class (15 f.) &
+    Multi-class tree (15 f.) &
     row F1 0.497; signature F1 0.754; 6/9 types F1 $\ge$ 0.92 &
     attack type for repeated traffic \\
     \bottomrule
   \end{tabular}
   \vfill
-  {\footnotesize \texttt{p2\_binary\_tree.pkl} and \texttt{p2\_multi\_tree\_ext.pkl}. MLP contrast: 95.1\,\% real recall, 0--57\,\% real FAR; not delivered.}
+  {\footnotesize \texttt{p2\_binary\_tree.pkl} and \texttt{p2\_multi\_tree\_ext.pkl}. Both are decision trees.}
+
+  \vspace{0.2em}
+  {\footnotesize MLP contrast: 95.1\,\% real recall, 0--57\,\% real FAR; not delivered.}
 \end{frame}
 
-\begin{frame}{Conclusions: missed attacks and false alarms}
+\begin{frame}{Conclusions: binary missed attacks and false alarms}
   \centering
-  \includegraphics[width=0.56\linewidth]{figs/s_miss_far.png}\par
-  \vspace{0.2em}
+  \includegraphics[width=0.49\linewidth]{figs/s_miss_far.png}\par
+  \vspace{0.1em}
+  {\scriptsize Binary task; the multi-class tree is not shown.}\par
   \scriptsize
   \begin{itemize}
     \item Tree: low false alarms, but misses about half of the real attacks $\to$ human review.
