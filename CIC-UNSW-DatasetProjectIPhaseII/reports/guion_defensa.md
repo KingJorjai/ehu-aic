@@ -92,27 +92,29 @@ cross-group attacks and flags 17.0% of benign traffic. If we force 5% FAR, the
 miss rate rises to 45.5%. A nested threshold gives 71.4% miss. Thresholding
 alone does not repair the background shift, so we keep 0.5 and report the FAR.
 
-## 10. Delivered models — Jon (8:30–9:30)
-
-We deliver two decision trees trained on the generated dataset. The binary tree
-uses 11 features: grouped F1 0.776, cross-group 0.89, real-office FAR 0.2–2.7%
-with 45.2% recall. The multi-class tree uses 15 features: row F1 0.497,
-signature F1 0.754, six of nine types at F1 ≥ 0.92.
-
-The MLP is the contrast model: 95.1% real recall but 0–57% real FAR; it is not
-one of the two deliverables.
-
-## 11. Conclusions — Jon (9:30–10:00)
+## 10. Conclusions — Jon (8:30–9:30)
 
 This is the binary task: the delivered tree against the MLP contrast. The tree is
 a low-false-alarm filter but misses about half of the real attacks, so it needs
 human review. The MLP catches almost all real attacks but flags half of the
 benign traffic, so it needs real benign data in training. The operating point is
-the deployment decision; we deliver the tree and document the MLP condition.
+the deployment decision.
 
 Two things remain open: the single-packet background, and the two classes that
 keep a single case. The next steps are real benign data in training, the
 labeller merge of the two floods, and graph models.
+
+## 11. What we deliver and why — Jon (9:30–10:00)
+
+So, what do we ship? Two decision trees. The binary tree uses 11 features because
+it is the best grouped binary detector and stays stable on real background; the
+MLP and the random forest lose the grouped protocol. The multi-class tree uses 15
+features because six of the nine types reach F1 ≥ 0.92 at signature level; the two
+that remain are structurally unreachable.
+
+The MLP is the contrast model: 95.1% real recall but 0–57% real FAR; it is not
+one of the two deliverables. The two files are `p2_binary_tree.pkl` and
+`p2_multi_tree_ext.pkl`.
 
 Thank you. Questions?
 

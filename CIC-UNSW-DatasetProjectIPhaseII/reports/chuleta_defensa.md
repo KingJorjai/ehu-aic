@@ -1,6 +1,6 @@
 # Chuleta defensa — Phase II (bilingüe) — deck Beamer (`slides_phase2.pdf`)
 
-Reparto propuesto: **Jorjai** portada, dataset, protocolo, features, multi-clase per-class y selección de modelo · **Jon** fondo real, cross-group, punto de operación, entregados y conclusiones.
+Reparto propuesto: **Jorjai** portada, dataset, protocolo, features, multi-clase per-class y selección de modelo · **Jon** fondo real, cross-group, punto de operación, conclusiones y entregados.
 Formato: **SAY** (inglés) / **ES** (qué decir, en corto) / **DATOS** / **Q?**.
 Guion completo de referencia: `reports/guion_defensa.md`.
 Duración objetivo: 10 minutos. Entre portada y “Thank you” hay exactamente 10 diapositivas de contenido.
@@ -58,15 +58,15 @@ Duración objetivo: 10 minutos. Entre portada y “Thank you” hay exactamente 
 - DATOS: umbral 0.5 → miss 0.0 %, FAR 17.0 % · 5 % FAR → miss 45.5 % · nested CV → miss 71.4 %.
 - Q? "¿No se puede bajar el FAR sin perder recall?" → "En este dataset no: el fondo sintético y el real no comparten distribución; el umbral solo mueve el problema."
 
-## 10. Delivered models: task, evidence and operating condition
-- SAY: "Two trees trained on the generated dataset: the binary tree (11 features) gives grouped F1 0.776, cross-group 0.89 and 0.2–2.7% FAR on real office; the multi-class tree (15 features) gives row 0.497, signature 0.754 and six of nine types at F1 ≥ 0.92. The MLP is a contrast: 95.1% real recall but 0–57% real FAR; it is not one of the two deliverables."
-- DATOS: `p2_binary_tree.pkl` 11 f. · `p2_multi_tree_ext.pkl` 15 f. · ambos son decision trees; el binario es depth 20 balanced.
-- Q? "¿Qué ejecuta el usuario?" → "`predict2.py` con `p2_binary_mlp.pkl` para el baseline (añade `iat_cv` para el robust)."
-
-## 11. Conclusions: binary missed attacks and false alarms
-- SAY: "This is the binary task: the delivered tree against the MLP contrast. The tree is a low-false-alarm filter but misses about half of the real attacks, so it needs human review. The MLP catches almost all real attacks but flags half of the benign traffic, so it needs real benign data in training. We deliver the tree and document the MLP condition."
+## 10. Conclusions: binary missed attacks and false alarms
+- SAY: "This is the binary task: the delivered tree against the MLP contrast. The tree is a low-false-alarm filter but misses about half of the real attacks, so it needs human review. The MLP catches almost all real attacks but flags half of the benign traffic, so it needs real benign data in training. The operating point is the deployment decision."
 - DATOS: árbol real → miss 54.8 %, FAR 0.2–2.7 % · MLP real → miss 4.9 %, FAR 50–51 % · cross-group → miss 0.0–0.1 %, FAR 14–20 %.
 - Q? "¿Es desplegable?" → "Como filtro de triaje con revisión humana; no como clasificador autónomo."
+
+## 11. What we deliver and why
+- SAY: "Two decision trees. The binary tree (11 features) because it is the best grouped binary detector and stays stable on real background; MLP and RF lose grouped. The multi-class tree (15 features) because six of nine types reach F1 ≥ 0.92 at signature level; two classes are structurally unreachable. The MLP is a contrast: 95.1% real recall but 0–57% real FAR; not delivered."
+- DATOS: `p2_binary_tree.pkl` 11 f. · `p2_multi_tree_ext.pkl` 15 f. · ambos son decision trees; el binario es depth 20 balanced.
+- Q? "¿Qué ejecuta el usuario?" → "`predict2.py` con `p2_binary_mlp.pkl` para el baseline (añade `iat_cv` para el robust)."
 
 ## Cierre
 - SAY: "Thank you — questions?"
@@ -99,5 +99,5 @@ Duración objetivo: 10 minutos. Entre portada y “Thank you” hay exactamente 
 
 ## Reparto sugerido
 - **Jorjai**: portada, dataset, protocolo, packet-shape features, multi-clase per-class y selección de modelo (~5 min).
-- **Jon**: fondo real, cross-group, punto de operación, modelos entregados y conclusiones (~5 min).
+- **Jon**: fondo real, cross-group, punto de operación, conclusiones y modelos entregados (~5 min).
 - Backups: quien corresponda según la pregunta.

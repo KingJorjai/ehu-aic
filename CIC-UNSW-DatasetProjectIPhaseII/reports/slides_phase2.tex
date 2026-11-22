@@ -66,73 +66,49 @@
   \centering
   \includegraphics[width=0.99\linewidth,height=0.58\textheight,keepaspectratio]{figs/s_metric.png}\par
   \vspace{0.2em}
-  {\footnotesize Binary tree (depth 20): 0.970 random vs 0.776 grouped by signature. Multi-class tree (15 features): 0.497 row-level, 0.754 per signature, 0.857 after merging the two floods; task ceiling 7/9.}
+  {\footnotesize Binary tree (depth 20) and multi-class tree (15 features), same data. The gap between random and grouped is duplicate leakage; 7/9 is the structural ceiling because two classes keep a single case.}
 \end{frame}
 
 \begin{frame}{Packet-shape features in the extractor}
   \centering
   \includegraphics[width=0.86\linewidth,height=0.58\textheight,keepaspectratio]{figs/s_feature_gain.png}\par
   \vspace{0.2em}
-  {\small Four Phase I signals missing from our extractor: min segment size, length std, PSH fraction, initial window bytes. They improve multi-class row-level 0.456$\to$0.497 (5/5 seeds) and signature 0.751$\to$0.754; binary unchanged.}
+  {\small Four Phase I signals missing from the extractor: min segment size, length std, PSH fraction, initial window bytes. The gain is multi-class only; the binary task is unchanged.}
 \end{frame}
 
 \begin{frame}{Multi-class: per-class F1 at signature level}
   \centering
   \includegraphics[width=0.84\linewidth,height=0.58\textheight,keepaspectratio]{figs/s_perclass.png}\par
   \vspace{0.2em}
-  {\small 6/9 types reach F1 $\ge$0.92 (benign 0.960, dnsrandsub 0.939, synflood 0.894). \texttt{udpflood} and \texttt{synflooddist}: one case each, unreachable. Merge $\to$ 0.857 (labeller, not model).}
+  {\small The two zero bars are classes with a single signature after majority relabelling; no grouped fold can learn them. Merging the two floods gives 0.857 (labeller, not model).}
 \end{frame}
 
 \begin{frame}{Binary model selection: tree, MLP or random forest}
   \centering
   \includegraphics[width=0.82\linewidth,height=0.56\textheight,keepaspectratio]{figs/s_model_selection.png}\par
   \vspace{0.2em}
-  {\footnotesize Grouped CV is the honest protocol: tree 0.776, MLP 0.491, RF 0.430. The MLP wins the holdout (0.979) and loses grouped: that gap is memorisation. Multi-class uses the same tree with the 15-feature extractor. Rejected: HGB 0.431, log1p MLP 0.489, voting 0.432, stacking 0.367.}
+  {\footnotesize Grouped CV is the honest protocol; the holdout gap is memorisation. Multi-class uses the same tree with the 15-feature extractor. Rejected: HGB 0.431, log1p MLP 0.489, voting 0.432, stacking 0.367.}
 \end{frame}
 
 \begin{frame}{Real office traffic: false alarms and missed attacks}
   \centering
   \includegraphics[width=0.88\linewidth,height=0.56\textheight,keepaspectratio]{figs/s_office.png}\par
   \vspace{0.3em}
-  {\footnotesize Office-day: 824 benign flows and 2\,573 attacks; cells are row-normalised (green: correct, red: error). The tree flags 2.7 \% of benign flows and misses 54.8 \% of attacks; the MLP flags 49.9 \% and misses 4.9 \%. Office-quiet (935 benign, no attacks): tree 0.2 \%, MLP 51.3 \% FAR.}
+  {\footnotesize Rows are true classes, columns predictions; green = correct, red = error. Office-quiet (935 benign flows, no attacks) is not shown: tree 0.2 \%, MLP 51.3 \% FAR. The tree is conservative; the MLP trades false alarms for recall.}
 \end{frame}
 
 \begin{frame}{Cross-group evaluation with frozen models}
   \centering
   \includegraphics[width=0.96\linewidth,height=0.56\textheight,keepaspectratio]{figs/s_crossgroup_dots.png}\par
   \vspace{0.2em}
-  {\footnotesize 34 captures, 4 groups, 140\,590 flows, no tuning: F1 0.89, FAR 14--20 \%, miss 0.0 \%.}
+  {\footnotesize 4 groups, 34 captures, 140\,590 flows; frozen model, no tuning, predicted before seeing their parameters. Pooled miss 0.0 \%. Small captures (beacon, some icmpflood) are where the per-capture F1 falls.}
 \end{frame}
 
 \begin{frame}{Operating point: the cost of cutting false alarms}
   \centering
   \includegraphics[width=0.80\linewidth,height=0.60\textheight,keepaspectratio]{figs/s_threshold.png}\par
   \vspace{0.3em}
-  {\small At 0.5 the model misses 0.0 \% of cross-group attacks and flags 17.0 \% of benign traffic. Forcing 5 \% FAR misses 45.5 \%; nested CV misses 71.4 \%. We keep 0.5.}
-\end{frame}
-
-\begin{frame}{Delivered models: task, evidence and operating condition}
-  \centering
-  \footnotesize
-  \begin{tabular}{p{0.22\linewidth}p{0.37\linewidth}p{0.29\linewidth}}
-    \toprule
-    Model & Evidence & Operating condition \\
-    \midrule
-    Binary tree (11 f.) &
-    grouped F1 0.776; holdout 0.970; cross-group 0.89;
-    real office FAR 0.2--2.7\,\%, recall 45.2\,\% &
-    first filter with human review \\
-    \addlinespace
-    Multi-class tree (15 f.) &
-    row F1 0.497; signature F1 0.754; 6/9 types F1 $\ge$ 0.92 &
-    attack type for repeated traffic \\
-    \bottomrule
-  \end{tabular}
-  \vfill
-  {\footnotesize \texttt{p2\_binary\_tree.pkl} and \texttt{p2\_multi\_tree\_ext.pkl}. Both are decision trees.}
-
-  \vspace{0.2em}
-  {\footnotesize MLP contrast: 95.1\,\% real recall, 0--57\,\% real FAR; not delivered.}
+  {\small At 0.5 the model is aggressive; forcing 5 \% FAR costs almost half of the attacks, and a nested threshold loses most of them. Thresholding does not repair the background shift, so we keep 0.5.}
 \end{frame}
 
 \begin{frame}{Conclusions: binary missed attacks and false alarms}
@@ -146,6 +122,26 @@
     \item MLP: catches almost all real attacks, but flags half of the benign traffic $\to$ needs real benign training data.
     \item The operating point is a deployment decision; we deliver the tree and document the MLP condition.
   \end{itemize}
+\end{frame}
+
+\begin{frame}{What we deliver and why}
+  \centering
+  \begin{tikzpicture}[node distance=6mm and 5mm, every node/.style={font=\scriptsize}]
+    \node[box, text width=2.2cm, fill=ehu!10] (btask) {Binary task\\gate};
+    \node[box, text width=2.8cm, fill=ehuaccent!20, right=of btask] (btree) {Binary tree\\11 features};
+    \node[text width=5.6cm, align=left, right=of btree] (bwhy) {\textbf{Why:} best grouped F1 and stable real FAR (0.2--2.7\,\%). MLP/RF lose grouped (0.491/0.430).};
+    \draw[-{Latex[length=2mm]}, ehuaccent, thick] (btask) -- (btree);
+
+    \node[box, text width=2.2cm, fill=ehu!10, below=of btask] (mtask) {Multi-class task\\attack type};
+    \node[box, text width=2.8cm, fill=ehuaccent!20, right=of mtask] (mtree) {Multi-class tree\\15 features};
+    \node[text width=5.6cm, align=left, right=of mtree] (mwhy) {\textbf{Why:} 6/9 types F1 $\ge$0.92 at signature level. Two classes are structurally unreachable.};
+    \draw[-{Latex[length=2mm]}, ehuaccent, thick] (mtask) -- (mtree);
+
+    \node[box, text width=2.2cm, fill=red!8, below=of mtask] (mlp) {MLP\\contrast};
+    \node[text width=10.2cm, align=left, right=of mlp] (mlpwhy) {95.1\,\% real recall, but 0--57\,\% real FAR across seeds. \textbf{Not delivered.}};
+  \end{tikzpicture}
+  \vfill
+  {\footnotesize Files: \texttt{p2\_binary\_tree.pkl} (11 f.) and \texttt{p2\_multi\_tree\_ext.pkl} (15 f.).}
 \end{frame}
 
 \begin{frame}[plain]
