@@ -1,0 +1,126 @@
+{
+ "protocol": "signature level, 15 features, 5-fold stratified CV, 5 seeds",
+ "labels": [
+  "beacon",
+  "benign",
+  "dnsrandsub",
+  "httpflood",
+  "icmpflood",
+  "reflection",
+  "synflood",
+  "synflooddist",
+  "udpflood"
+ ],
+ "per_class_f1": {
+  "beacon": 1.0,
+  "benign": 0.959,
+  "dnsrandsub": 0.931,
+  "httpflood": 0.99,
+  "icmpflood": 1.0,
+  "reflection": 0.985,
+  "synflood": 0.894,
+  "synflooddist": 0.0,
+  "udpflood": 0.0
+ },
+ "row_normalised_confusion": {
+  "beacon": {
+   "beacon": 1.0,
+   "benign": 0.0,
+   "dnsrandsub": 0.0,
+   "httpflood": 0.0,
+   "icmpflood": 0.0,
+   "reflection": 0.0,
+   "synflood": 0.0,
+   "synflooddist": 0.0,
+   "udpflood": 0.0
+  },
+  "benign": {
+   "beacon": 0.0,
+   "benign": 0.955,
+   "dnsrandsub": 0.0,
+   "httpflood": 0.043,
+   "icmpflood": 0.0,
+   "reflection": 0.0,
+   "synflood": 0.0,
+   "synflooddist": 0.002,
+   "udpflood": 0.0
+  },
+  "dnsrandsub": {
+   "beacon": 0.0,
+   "benign": 0.0,
+   "dnsrandsub": 0.938,
+   "httpflood": 0.0,
+   "icmpflood": 0.0,
+   "reflection": 0.0,
+   "synflood": 0.015,
+   "synflooddist": 0.0,
+   "udpflood": 0.046
+  },
+  "httpflood": {
+   "beacon": 0.0,
+   "benign": 0.009,
+   "dnsrandsub": 0.0,
+   "httpflood": 0.991,
+   "icmpflood": 0.0,
+   "reflection": 0.0,
+   "synflood": 0.0,
+   "synflooddist": 0.0,
+   "udpflood": 0.0
+  },
+  "icmpflood": {
+   "beacon": 0.0,
+   "benign": 0.0,
+   "dnsrandsub": 0.0,
+   "httpflood": 0.0,
+   "icmpflood": 1.0,
+   "reflection": 0.0,
+   "synflood": 0.0,
+   "synflooddist": 0.0,
+   "udpflood": 0.0
+  },
+  "reflection": {
+   "beacon": 0.0,
+   "benign": 0.0,
+   "dnsrandsub": 0.0,
+   "httpflood": 0.0,
+   "icmpflood": 0.0,
+   "reflection": 0.971,
+   "synflood": 0.0,
+   "synflooddist": 0.0,
+   "udpflood": 0.029
+  },
+  "synflood": {
+   "beacon": 0.0,
+   "benign": 0.0,
+   "dnsrandsub": 0.0,
+   "httpflood": 0.0,
+   "icmpflood": 0.0,
+   "reflection": 0.0,
+   "synflood": 0.95,
+   "synflooddist": 0.05,
+   "udpflood": 0.0
+  },
+  "synflooddist": {
+   "beacon": 0.0,
+   "benign": 0.0,
+   "dnsrandsub": 0.0,
+   "httpflood": 0.0,
+   "icmpflood": 0.0,
+   "reflection": 0.0,
+   "synflood": 1.0,
+   "synflooddist": 0.0,
+   "udpflood": 0.0
+  },
+  "udpflood": {
+   "beacon": 0.0,
+   "benign": 0.0,
+   "dnsrandsub": 1.0,
+   "httpflood": 0.0,
+   "icmpflood": 0.0,
+   "reflection": 0.0,
+   "synflood": 0.0,
+   "synflooddist": 0.0,
+   "udpflood": 0.0
+  }
+ }
+}

@@ -27,13 +27,13 @@ Duración objetivo: 10 minutos. Entre portada y “Thank you” hay exactamente 
 - Q? "¿De dónde salen?" → "De la importancia por permutación de Phase I: minimum segment size, length std, PSH fraction e initial window bytes."
 - Q? "¿Por qué no en binario?" → "Sin ganancia medible; mantiene comparable el test cross-group."
 
-## 5. Multi-class: per-class F1 at signature level
-- SAY: "With the 15-feature tree, six of nine types reach F1 at least 0.92; udpflood and synflooddist keep one case each and cannot be learned in the fold that tests them. Merging the two floods gives 0.857 at signature level — a one-line change to the labeller, not a model decision."
-- DATOS: benign 0.960 · dnsrandsub 0.939 · synflood 0.894 · udpflood 0.000 · synflooddist 0.000 · merge 0.857.
+## 5. Multi-class: per-class F1 and confusions
+- SAY: "With the 15-feature tree, six of nine types reach F1 at least 0.92. The matrix shows the two unreachable classes: synflooddist is predicted as synflood and udpflood as dnsrandsub. Merging the two floods gives 0.857 at signature level — a one-line change to the labeller, not a model decision."
+- DATOS: benign 0.960 · dnsrandsub 0.939 · synflood 0.894 · udpflood 0.000 · synflooddist 0.000 · merge 0.857 · synflooddist→synflood 100 % · udpflood→dnsrandsub 100 %.
 - Q? "¿Se arregla con más datos?" → "No: una sola firma significa que el fold que la testea no la ha visto. Más filas de la misma firma no ayudan."
 - Q? "¿Por qué reportáis dos niveles?" → "Row mide repetición; firma mide comportamiento. Las dos son necesarias."
 
-## 6. Model selection: tree, MLP or random forest
+## 6. Binary model selection: tree, MLP or random forest
 - SAY: "Under grouped CV the tree is 0.776, the MLP 0.491, the random forest 0.430. On a stratified holdout they are close (0.979, 0.970, 0.954); the grouped figure is the honest one. The MLP's advantage on random splits is the memorisation effect. Multi-class uses the same tree with the 15-feature extractor."
 - DATOS: árbol 0.776 ±0.001 · MLP 0.491 · RF 0.430 · holdout MLP 0.979 / árbol 0.970 / RF 0.954 · rechazados: HGB 0.431, log1p 0.489, voting 0.432, stacking 0.367.
 - Q? "¿Por qué no MLP?" → "Más recall (0.856) pero colapsa en fondo real en 3/5 semillas."

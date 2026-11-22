@@ -76,14 +76,25 @@
   {\small Four Phase I signals missing from our extractor: min segment size, length std, PSH fraction, initial window bytes. They improve multi-class row-level 0.456$\to$0.497 (5/5 seeds) and signature 0.751$\to$0.754; binary unchanged.}
 \end{frame}
 
-\begin{frame}{Multi-class: per-class F1 at signature level}
-  \centering
-  \includegraphics[width=0.84\linewidth,height=0.58\textheight,keepaspectratio]{figs/s_perclass.png}\par
-  \vspace{0.2em}
-  {\small 6/9 types reach F1 $\ge$0.92 (benign 0.960, dnsrandsub 0.939, synflood 0.894). \texttt{udpflood} and \texttt{synflooddist}: one case each, unreachable. Merge $\to$ 0.857 (labeller, not model).}
+\begin{frame}{Multi-class: per-class F1 and confusions}
+  \begin{columns}[c]
+    \begin{column}{0.62\textwidth}
+      \includegraphics[width=\linewidth]{figs/s_multiclass_cm.png}
+    \end{column}
+    \begin{column}{0.34\textwidth}
+      \scriptsize
+      \begin{itemize}
+        \item Rows: true class (F1 in brackets); cells row-normalised.
+        \item Green = correct; red = confusion.
+        \item 6/9 types reach F1 $\ge$0.92.
+        \item \texttt{synflooddist} $\to$ \texttt{synflood}; \texttt{udpflood} $\to$ \texttt{dnsrandsub}.
+        \item Merge $\to$ 0.857 (labeller, not model).
+      \end{itemize}
+    \end{column}
+  \end{columns}
 \end{frame}
 
-\begin{frame}{Model selection: tree, MLP or random forest}
+\begin{frame}{Binary model selection: tree, MLP or random forest}
   \centering
   \small
   \begin{tabular}{lr}
