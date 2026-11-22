@@ -51,11 +51,14 @@ def out(name):
     return FIGS / f"s_{name}.png"
 
 
-def save(fig, path):
+def save(fig, path, rect=None):
     """Slide versions are drawn on a smaller canvas so the type stays large on screen."""
     w, h = fig.get_size_inches()
     fig.set_size_inches(w * 0.72, h * 0.72)
-    fig.tight_layout()
+    if rect is None:
+        fig.tight_layout()
+    else:
+        fig.tight_layout(rect=rect)
     fig.savefig(path)
     plt.close(fig)
 
@@ -456,12 +459,10 @@ def fig_crossgroup():
     axes[0].set_ylim(-0.6, len(groups) - 0.4)
     handles = [plt.Line2D([], [], marker="o", ls="", color=BLUE, label="MLP"),
                plt.Line2D([], [], marker="o", ls="", color=GREEN, label="Tree")]
-    if SLIDE:
-        axes[0].legend(handles=handles, loc="upper right", fontsize=12, frameon=False)
-    else:
-        axes[0].legend(handles=handles, loc="lower left", fontsize=8, frameon=False)
-    fig.tight_layout()
-    save(fig, out("crossgroup_dots"))
+    fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, 1.0),
+               ncol=2, fontsize=14 if SLIDE else 9, frameon=False)
+    fig.tight_layout(rect=[0, 0, 1, 0.90])
+    save(fig, out("crossgroup_dots"), rect=[0, 0, 1, 0.90])
 
 
 def main():
