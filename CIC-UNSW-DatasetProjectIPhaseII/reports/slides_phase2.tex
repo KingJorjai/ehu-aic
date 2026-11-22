@@ -69,29 +69,11 @@
   {\small Random 0.970 $\to$ grouped 0.776. Multi-class ceiling $7/9$. Every number states its protocol.}
 \end{frame}
 
-\begin{frame}{Model selection: tree, MLP or random forest}
-  \centering
-  \small
-  \begin{tabular}{lrr}
-    \toprule
-    Model & Binary grouped F1 & Multi grouped F1 \\
-    \midrule
-    Decision tree (depth 20) & 0.776 & 0.443 \\
-    MLP (100 units) & 0.491 & --- \\
-    Random forest & 0.430 & --- \\
-    \addlinespace
-    HGB / log1p MLP / soft voting & 0.431 / 0.489 / 0.432 & 0.358 / 0.259 / 0.333 \\
-    \bottomrule
-  \end{tabular}
-  \vfill
-  {\small Holdout: MLP 0.979, tree 0.970, RF 0.954. The honest figure is the grouped one: tree 0.776. The MLP's advantage on random splits is memorisation.}
-\end{frame}
-
 \begin{frame}{Packet-shape features in the extractor}
   \centering
-  \includegraphics[width=0.86\linewidth,height=0.64\textheight,keepaspectratio]{figs/s_feature_gain.png}\par
-  \vspace{0.3em}
-  {\small We added four packet-shape features to the extractor. Multi-class row-level F1 rises from 0.456 to 0.497 in five of five seeds; signature level from 0.751 to 0.754. The binary task is unchanged.}
+  \includegraphics[width=0.86\linewidth,height=0.58\textheight,keepaspectratio]{figs/s_feature_gain.png}\par
+  \vspace{0.2em}
+  {\small Four Phase I signals missing from our extractor: min segment size, length std, PSH fraction, initial window bytes. Multi-class row-level 0.456$\to$0.497 (5/5 seeds); signature 0.751$\to$0.754. Binary unchanged.}
 \end{frame}
 
 \begin{frame}{Multi-class: two protocols, two answers}
@@ -108,6 +90,24 @@
   \end{tabular}
   \vfill
   {\small 6/9 types $\ge$0.92 (benign 0.960, dnsrandsub 0.939, synflood 0.894). \texttt{udpflood} and \texttt{synflooddist}: one case each, unreachable. Merge $\to$ 0.857 (labeller, not model).}
+\end{frame}
+
+\begin{frame}{Model selection: tree, MLP or random forest}
+  \centering
+  \small
+  \begin{tabular}{lr}
+    \toprule
+    Model & Binary grouped F1 \\
+    \midrule
+    Decision tree (depth 20) & 0.776 \\
+    MLP (100 units) & 0.491 \\
+    Random forest & 0.430 \\
+    \addlinespace
+    HGB / log1p MLP / soft voting & 0.431 / 0.489 / 0.432 \\
+    \bottomrule
+  \end{tabular}
+  \vfill
+  {\small Holdout: MLP 0.979, tree 0.970, RF 0.954. The honest figure is the grouped one: tree 0.776. The MLP's advantage on random splits is memorisation. Multi-class uses the same tree with the 15-feature extractor.}
 \end{frame}
 
 \begin{frame}{False alarms on real office traffic}

@@ -21,22 +21,23 @@ Duración objetivo: 10 minutos. Entre portada y “Thank you” hay exactamente 
 - Q? "¿Por qué agrupada?" → "87 % de filas repiten firma; un split aleatorio reutiliza el mismo flujo en ambos lados."
 - Q? "¿Qué es el techo?" → "Dos clases ocupan una sola firma; ningún fold que las testea puede haberlas visto."
 
-## 4. Model selection: tree, MLP or random forest
-- SAY: "Under grouped CV the tree is 0.776, the MLP 0.491, the random forest 0.430. On a stratified holdout they are close (0.979, 0.970, 0.954); the grouped figure is the honest one. The MLP's advantage on random splits is the memorisation effect."
-- DATOS: árbol 0.776 ±0.001 · MLP 0.491 · RF 0.430 · holdout MLP 0.979 / árbol 0.970 / RF 0.954 · rechazados: HGB 0.431/0.358, log1p 0.489/0.259, voting 0.432/0.333, stacking 0.367.
-- Q? "¿Por qué no MLP?" → "Más recall (0.856) pero colapsa en fondo real en 3/5 semillas."
-- Q? "¿Por qué no RF?" → "Más pesado (93 MB vs 0.21 MB) sin mejora."
-
-## 5. Packet-shape features in the extractor
-- SAY: "We added four features to the extractor: min segment size, length std, PSH fraction, initial window bytes. Multi-class row-level goes 0.456 to 0.497 in 5/5 seeds; signature 0.751 to 0.754. Binary unchanged. The 11-column datasets stay byte-identical."
+## 4. Packet-shape features in the extractor
+- SAY: "Selected from the Phase I permutation importance: the four strongest signals not already in the Phase II extractor. Multi-class row-level goes 0.456 to 0.497 in 5/5 seeds; signature 0.751 to 0.754. Binary unchanged."
 - DATOS: +4 features · 11→15 · row 0.456→0.497 · sig 0.751→0.754 · binario sin cambio · solo en `*_ext.csv`.
+- Q? "¿De dónde salen?" → "De la importancia por permutación de Phase I: minimum segment size, length std, PSH fraction e initial window bytes."
 - Q? "¿Por qué no en binario?" → "Sin ganancia medible; mantiene comparable el test cross-group."
 
-## 6. Multi-class: two protocols, two answers
+## 5. Multi-class: two protocols, two answers
 - SAY: "Row-level 0.497, signature-level 0.754. Six of nine types reach F1 at least 0.92; udpflood and synflooddist occupy one and two signatures and cannot be learned in the fold that tests them. Merging the two floods gives 0.857 at signature level — a one-line change to the labeller, not a model decision."
 - DATOS: row 0.497 ±0.044 · firma 0.754 ±0.005 · merge 0.857 · benign 0.960 · dnsrandsub 0.939 · synflood 0.894 · udpflood 0.000 · synflooddist 0.000.
 - Q? "¿Se arregla con más datos?" → "No: una sola firma significa que el fold que la testea no la ha visto. Más filas de la misma firma no ayudan."
 - Q? "¿Por qué reportáis dos niveles?" → "Row mide repetición; firma mide comportamiento. Las dos son necesarias."
+
+## 6. Model selection: tree, MLP or random forest
+- SAY: "Under grouped CV the tree is 0.776, the MLP 0.491, the random forest 0.430. On a stratified holdout they are close (0.979, 0.970, 0.954); the grouped figure is the honest one. The MLP's advantage on random splits is the memorisation effect. Multi-class uses the same tree with the 15-feature extractor."
+- DATOS: árbol 0.776 ±0.001 · MLP 0.491 · RF 0.430 · holdout MLP 0.979 / árbol 0.970 / RF 0.954 · rechazados: HGB 0.431, log1p 0.489, voting 0.432, stacking 0.367.
+- Q? "¿Por qué no MLP?" → "Más recall (0.856) pero colapsa en fondo real en 3/5 semillas."
+- Q? "¿Por qué no RF?" → "Más pesado (93 MB vs 0.21 MB) sin mejora."
 
 ## 7. False alarms on real office traffic
 - SAY: "Our own data cannot test false alarms. On a real office capture the tree flags 0.2% and 2.7% of benign traffic; the MLP flags 51% and 50%. Across five initialisations the MLP ranges 0–57%, while the tree is deterministic. No threshold repairs the MLP."
@@ -94,6 +95,6 @@ Duración objetivo: 10 minutos. Entre portada y “Thank you” hay exactamente 
 - AI reflection: LLMs para redacción/revisión; cifras verificadas contra artefactos.
 
 ## Reparto sugerido
-- **Jorjai**: 1–5 (portada, dataset, protocolo, selección de modelo, features).
-- **Jon**: 6–10 (multi-clase, fondo real, punto de operación, cross-group, entregados + conclusiones).
+- **Jorjai**: 1–5 (portada, dataset, protocolo, packet-shape features, multi-clase).
+- **Jon**: 6–10 (selección de modelo, fondo real, punto de operación, cross-group, entregados + conclusiones).
 - Backups: quien corresponda según la pregunta.
