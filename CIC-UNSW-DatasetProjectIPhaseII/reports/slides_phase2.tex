@@ -59,68 +59,67 @@
   \centering
   \includegraphics[width=0.98\linewidth,height=0.55\textheight,keepaspectratio]{figs/s_duplicates.png}\par
   \vspace{0.3em}
-  {\small 36 pcaps · 7 patterns + benign · labels 3\,397/3\,397. 87\,\% of rows repeat a signature: a random split measures memorisation, not generalisation.}
+  {\small 87\,\% duplicate: a random split measures memorisation.}
 \end{frame}
 
 \begin{frame}{Evaluation protocol: two tasks, two levels}
   \centering
   \includegraphics[width=0.99\linewidth,height=0.58\textheight,keepaspectratio]{figs/s_metric.png}\par
   \vspace{0.2em}
-  {\footnotesize Binary tree (depth 20) and multi-class tree (15 features), same data. The gap between random and grouped is duplicate leakage; 7/9 is the structural ceiling because two classes keep a single case.}
+  {\small Same tree, two splits: duplicate leakage; 7/9 task ceiling.}
 \end{frame}
 
 \begin{frame}{Packet-shape features in the extractor}
   \centering
   \includegraphics[width=0.86\linewidth,height=0.58\textheight,keepaspectratio]{figs/s_feature_gain.png}\par
   \vspace{0.2em}
-  {\small Four Phase I signals missing from the extractor: min segment size, length std, PSH fraction, initial window bytes. The gain is multi-class only; the binary task is unchanged.}
+  {\small Four Phase I signals; the gain is multi-class only.}
 \end{frame}
 
 \begin{frame}{Multi-class: per-class F1 at signature level}
   \centering
   \includegraphics[width=0.84\linewidth,height=0.58\textheight,keepaspectratio]{figs/s_perclass.png}\par
   \vspace{0.2em}
-  {\small The two zero bars are classes with a single signature after majority relabelling; no grouped fold can learn them. Merging the two floods gives 0.857 (labeller, not model).}
+  {\small Two single-case classes cannot be learned; merge $\to$ 0.857.}
 \end{frame}
 
 \begin{frame}{Binary model selection: tree, MLP or random forest}
   \centering
   \includegraphics[width=0.82\linewidth,height=0.56\textheight,keepaspectratio]{figs/s_model_selection.png}\par
   \vspace{0.2em}
-  {\footnotesize Grouped CV is the honest protocol; the holdout gap is memorisation. Multi-class uses the same tree with the 15-feature extractor. Rejected: HGB 0.431, log1p MLP 0.489, voting 0.432, stacking 0.367.}
+  {\small Grouped CV is honest; the holdout gap is memorisation.}
 \end{frame}
 
 \begin{frame}{Real office traffic: false alarms and missed attacks}
   \centering
   \includegraphics[width=0.88\linewidth,height=0.56\textheight,keepaspectratio]{figs/s_office.png}\par
   \vspace{0.3em}
-  {\footnotesize Rows are true classes, columns predictions; green = correct, red = error. Office-quiet (935 benign flows, no attacks) is not shown: tree 0.2 \%, MLP 51.3 \% FAR. The tree is conservative; the MLP trades false alarms for recall.}
+  {\small Tree: few false alarms. MLP: few misses, half the benign traffic.}
 \end{frame}
 
 \begin{frame}{Cross-group evaluation with frozen models}
   \centering
   \includegraphics[width=0.96\linewidth,height=0.56\textheight,keepaspectratio]{figs/s_crossgroup_dots.png}\par
   \vspace{0.2em}
-  {\footnotesize 4 groups, 34 captures, 140\,590 flows; frozen model, no tuning, predicted before seeing their parameters. Pooled miss 0.0 \%. Small captures (beacon, some icmpflood) are where the per-capture F1 falls.}
+  {\small Frozen model, no tuning: transfers; small captures are the weak point.}
 \end{frame}
 
 \begin{frame}{Operating point: the cost of cutting false alarms}
   \centering
   \includegraphics[width=0.80\linewidth,height=0.60\textheight,keepaspectratio]{figs/s_threshold.png}\par
   \vspace{0.3em}
-  {\small At 0.5 the model is aggressive; forcing 5 \% FAR costs almost half of the attacks, and a nested threshold loses most of them. Thresholding does not repair the background shift, so we keep 0.5.}
+  {\small Thresholding trades misses for false alarms; it does not fix the background shift.}
 \end{frame}
 
 \begin{frame}{Conclusions: binary missed attacks and false alarms}
   \centering
   \includegraphics[width=0.49\linewidth]{figs/s_miss_far.png}\par
   \vspace{0.1em}
-  {\scriptsize Binary task; the multi-class tree is not shown.}\par
   \scriptsize
   \begin{itemize}
-    \item Tree: low false alarms, but misses about half of the real attacks $\to$ human review.
-    \item MLP: catches almost all real attacks, but flags half of the benign traffic $\to$ needs real benign training data.
-    \item The operating point is a deployment decision; we deliver the tree and document the MLP condition.
+    \item Tree: low false alarms, misses half of the real attacks $\to$ human review.
+    \item MLP: low miss, flags half of the benign traffic $\to$ needs real benign data.
+    \item The operating point is a deployment decision.
   \end{itemize}
 \end{frame}
 
@@ -129,12 +128,12 @@
   \begin{tikzpicture}[node distance=6mm and 5mm, every node/.style={font=\scriptsize}]
     \node[box, text width=2.2cm, fill=ehu!10] (btask) {Binary task\\gate};
     \node[box, text width=2.8cm, fill=ehuaccent!20, right=of btask] (btree) {Binary tree\\11 features};
-    \node[text width=5.6cm, align=left, right=of btree] (bwhy) {\textbf{Why:} best grouped F1 and stable real FAR (0.2--2.7\,\%). MLP/RF lose grouped (0.491/0.430).};
+    \node[text width=5.6cm, align=left, right=of btree] (bwhy) {\textbf{Why:} best grouped F1; stable real FAR. MLP/RF lose grouped.};
     \draw[-{Latex[length=2mm]}, ehuaccent, thick] (btask) -- (btree);
 
     \node[box, text width=2.2cm, fill=ehu!10, below=of btask] (mtask) {Multi-class task\\attack type};
     \node[box, text width=2.8cm, fill=ehuaccent!20, right=of mtask] (mtree) {Multi-class tree\\15 features};
-    \node[text width=5.6cm, align=left, right=of mtree] (mwhy) {\textbf{Why:} 6/9 types F1 $\ge$0.92 at signature level. Two classes are structurally unreachable.};
+    \node[text width=5.6cm, align=left, right=of mtree] (mwhy) {\textbf{Why:} 6/9 types $\ge$0.92; two unreachable.};
     \draw[-{Latex[length=2mm]}, ehuaccent, thick] (mtask) -- (mtree);
 
     \node[box, text width=2.2cm, fill=red!8, below=of mtask] (mlp) {MLP\\contrast};
