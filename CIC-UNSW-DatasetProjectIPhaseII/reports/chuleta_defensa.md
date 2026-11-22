@@ -1,6 +1,6 @@
 # Chuleta defensa — Phase II (bilingüe) — deck Beamer (`slides_phase2.pdf`)
 
-Reparto propuesto: **Jorjai** slides 1–5 · **Jon** slides 6–10.
+Reparto propuesto: **Jorjai** portada, dataset, protocolo, multi-clase, features y selección de modelo · **Jon** fondo real, cross-group, punto de operación, entregados y conclusiones.
 Formato: **SAY** (inglés) / **ES** (qué decir, en corto) / **DATOS** / **Q?**.
 Duración objetivo: 10 minutos. Entre portada y “Thank you” hay exactamente 10 diapositivas de contenido.
 
@@ -44,16 +44,16 @@ Duración objetivo: 10 minutos. Entre portada y “Thank you” hay exactamente 
 - DATOS: office-quiet 935 benignos · office-day 824 benignos + 2 573 ataques reales · árbol FAR 0.2/2.7 %, recall 45.2 % · MLP FAR 51/50 %, recall 95.1 % · spread 0, 0, 51, 55, 57.
 - Q? "¿Por qué entregáis el árbol si el MLP tiene más recall?" → "El árbol es estable y tiene 0.2–2.7 % FAR; el MLP colapsa en 3/5 semillas y ningún umbral lo arregla."
 
-## 8. Operating point: the cost of cutting false alarms
-- SAY: "At 0.5 the model misses 0.0% of cross-group attacks and flags 17.0% of benign traffic. Forcing 5% FAR misses 45.5%; nested CV misses 71.4%. We keep 0.5 and report the FAR, because thresholding alone does not fix the background shift."
-- DATOS: umbral 0.5 → miss 0.0 %, FAR 17.0 % · 5 % FAR → miss 45.5 % · nested CV → miss 71.4 %.
-- Q? "¿No se puede bajar el FAR sin perder recall?" → "En este dataset no: el fondo sintético y el real no comparten distribución; el umbral solo mueve el problema."
-
-## 9. Cross-group evaluation with frozen models
+## 8. Cross-group evaluation with frozen models
 - SAY: "Four other groups gave 34 captures, 140,590 flows. Frozen model, no tuning: F1 0.89, FAR 14–20%, pooled miss 0.0%. We predicted before looking at their parameters."
 - DATOS: grupos A–D · 34 capturas · 140 590 flujos · F1 0.89 · FAR 14–20 % · miss 0.0 % · Grupo A tasas 100–200 · Grupo B captura 120 s con 350 eventos de fondo.
 - Q? "¿Ajustasteis con sus datos?" → "No. Los parámetros de los grupos se guardaron solo para explicar errores."
 - Q? "¿Qué falla?" → "Capturas pequeñas (beacon, icmpflood) y fondo distinto; el resto se mantiene."
+
+## 9. Operating point: the cost of cutting false alarms
+- SAY: "At 0.5 the model misses 0.0% of cross-group attacks and flags 17.0% of benign traffic. Forcing 5% FAR misses 45.5%; nested CV misses 71.4%. We keep 0.5 and report the FAR, because thresholding alone does not fix the background shift."
+- DATOS: umbral 0.5 → miss 0.0 %, FAR 17.0 % · 5 % FAR → miss 45.5 % · nested CV → miss 71.4 %.
+- Q? "¿No se puede bajar el FAR sin perder recall?" → "En este dataset no: el fondo sintético y el real no comparten distribución; el umbral solo mueve el problema."
 
 ## 10. Delivered models: task, evidence and operating condition
 - SAY: "Two trees trained on the generated dataset: the binary tree (11 features) gives grouped F1 0.776, cross-group 0.89 and 0.2–2.7% FAR on real office; the multi-class tree (15 features) gives row 0.497, signature 0.754 and six of nine types at F1 ≥ 0.92. The MLP is a contrast: 95.1% real recall but 0–57% real FAR; it is not one of the two deliverables."
@@ -95,6 +95,6 @@ Duración objetivo: 10 minutos. Entre portada y “Thank you” hay exactamente 
 - AI reflection: LLMs para redacción/revisión; cifras verificadas contra artefactos.
 
 ## Reparto sugerido
-- **Jorjai**: 1–5 (portada, dataset, protocolo, multi-clase, packet-shape features).
-- **Jon**: 6–10 (selección de modelo, fondo real, punto de operación, cross-group, entregados + conclusiones).
+- **Jorjai**: portada, dataset, protocolo, multi-clase, packet-shape features y selección de modelo (~5 min).
+- **Jon**: fondo real, cross-group, punto de operación, modelos entregados y conclusiones (~5 min).
 - Backups: quien corresponda según la pregunta.

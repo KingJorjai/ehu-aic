@@ -117,18 +117,18 @@
   {\small Generated holdout: tree 4.3 \%, MLP 6.5 \% FAR. Real office: tree 0.2/2.7 \%, MLP 51/50 \% (0--57 \% across seeds). The MLP only looks safe on generated data.}
 \end{frame}
 
-\begin{frame}{Operating point: the cost of cutting false alarms}
-  \centering
-  \includegraphics[width=0.80\linewidth,height=0.60\textheight,keepaspectratio]{figs/s_threshold.png}\par
-  \vspace{0.3em}
-  {\small At 0.5 the model misses 0.0 \% of cross-group attacks and flags 17.0 \% of benign traffic. Forcing 5 \% FAR misses 45.5 \%; nested CV misses 71.4 \%. We keep 0.5.}
-\end{frame}
-
 \begin{frame}{Cross-group evaluation with frozen models}
   \centering
   \includegraphics[width=0.96\linewidth,height=0.56\textheight,keepaspectratio]{figs/s_crossgroup_dots.png}\par
   \vspace{0.2em}
   {\footnotesize 34 captures, 4 groups, 140\,590 flows, no tuning: F1 0.89, FAR 14--20 \%, miss 0.0 \%.}
+\end{frame}
+
+\begin{frame}{Operating point: the cost of cutting false alarms}
+  \centering
+  \includegraphics[width=0.80\linewidth,height=0.60\textheight,keepaspectratio]{figs/s_threshold.png}\par
+  \vspace{0.3em}
+  {\small At 0.5 the model misses 0.0 \% of cross-group attacks and flags 17.0 \% of benign traffic. Forcing 5 \% FAR misses 45.5 \%; nested CV misses 71.4 \%. We keep 0.5.}
 \end{frame}
 
 \begin{frame}{Delivered models: task, evidence and operating condition}
