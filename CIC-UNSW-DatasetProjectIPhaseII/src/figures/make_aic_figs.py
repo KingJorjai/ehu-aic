@@ -390,9 +390,9 @@ def fig_miss_far():
     markers = {"generated": "o", "cross-group": "^", "real office": "s"}
     for pts, color in ((tree, GREEN), (mlp, ACCENT)):
         for x, y, setting in pts:
-            ax.scatter([x], [y], s=170 if SLIDE else 90, color=color,
+            ax.scatter([x], [y], s=70 if SLIDE else 45, color=color,
                        marker=markers[setting], zorder=3, edgecolor="white",
-                       linewidth=1.0)
+                       linewidth=0.7)
     ax.set_xlim(-4, 64)
     ax.set_ylim(-4, 64)
     ax.set_xlabel("missed attacks (%)", fontsize=14 if SLIDE else 9)
@@ -441,9 +441,9 @@ def fig_crossgroup():
         mo = scale * own["mlp"][key]
         to = scale * own["tree"][key]
         ax.plot([mo, to], [0, 0], color=GREY, lw=2.0, zorder=1)
-        ax.scatter([mo], [0], color=BLUE, s=170 if SLIDE else 95, marker="D",
+        ax.scatter([mo], [0], color=BLUE, s=140 if SLIDE else 80,
                    zorder=3, edgecolor="white")
-        ax.scatter([to], [0], color=GREEN, s=170 if SLIDE else 95, marker="D",
+        ax.scatter([to], [0], color=GREEN, s=140 if SLIDE else 80,
                    zorder=3, edgecolor="white")
         ax.set_title(title, fontsize=17 if SLIDE else 10)
         ax.set_xlim(*xlim)
@@ -455,8 +455,7 @@ def fig_crossgroup():
                             fontsize=15 if SLIDE else 10)
     axes[0].set_ylim(-0.6, len(groups) - 0.4)
     handles = [plt.Line2D([], [], marker="o", ls="", color=BLUE, label="MLP"),
-               plt.Line2D([], [], marker="o", ls="", color=GREEN, label="Tree"),
-               plt.Line2D([], [], marker="D", ls="", color=GREY, label="Own (holdout)")]
+               plt.Line2D([], [], marker="o", ls="", color=GREEN, label="Tree")]
     if SLIDE:
         axes[1].legend(handles=handles, loc="upper left", fontsize=12, frameon=False)
     else:
