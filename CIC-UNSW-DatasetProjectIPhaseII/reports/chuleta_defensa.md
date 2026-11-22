@@ -1,6 +1,6 @@
 # Chuleta defensa — Phase II (bilingüe) — deck Beamer (`slides_phase2.pdf`)
 
-Reparto propuesto: **Jorjai** portada, dataset, protocolo, multi-clase, features y selección de modelo · **Jon** fondo real, cross-group, punto de operación, entregados y conclusiones.
+Reparto propuesto: **Jorjai** portada, dataset, protocolo, features, multi-clase per-class y selección de modelo · **Jon** fondo real, cross-group, punto de operación, entregados y conclusiones.
 Formato: **SAY** (inglés) / **ES** (qué decir, en corto) / **DATOS** / **Q?**.
 Duración objetivo: 10 minutos. Entre portada y “Thank you” hay exactamente 10 diapositivas de contenido.
 
@@ -15,23 +15,23 @@ Duración objetivo: 10 minutos. Entre portada y “Thank you” hay exactamente 
 - Q? "¿Por qué generar tráfico?" → "Controlamos las etiquetas y podemos probar con capturas de otros grupos."
 - Q? "¿Es representativo?" → "No: KS 0.56 benigno, 0.72 beacon. Lo reportamos como limitación."
 
-## 3. Evaluation protocol: grouped cross-validation
-- SAY: "The split decides the score. Random gives 0.970; grouped by signature gives 0.776. The multi-class task tops out at 7/9 because two classes keep one case. We report grouped CV, holdout and cross-group, and every number states its protocol."
-- DATOS: random 0.970 · agrupado binario 0.776 · multi row 0.497 (15f) · multi firma 0.754 · merge 0.857 · techo estructural 7/9.
+## 3. Evaluation protocol: two tasks, two levels
+- SAY: "Binary tree (depth 20): 0.970 on a random split, 0.776 grouped by signature. Multi-class tree (15 features): 0.497 row-level, 0.754 per signature, 0.857 after merging the two floods; the task ceiling is 7/9. Every number states its protocol."
+- DATOS: binary tree 0.970 random / 0.776 grouped · multi 15f row 0.497 · firma 0.754 · merge 0.857 · techo 7/9.
 - Q? "¿Por qué agrupada?" → "87 % de filas repiten firma; un split aleatorio reutiliza el mismo flujo en ambos lados."
 - Q? "¿Qué es el techo?" → "Dos clases ocupan una sola firma; ningún fold que las testea puede haberlas visto."
 
-## 4. Multi-class: two protocols, two answers
-- SAY: "Row-level 0.456 with 11 features and 0.497 with 15; signature-level 0.751 and 0.754. Six of nine types reach F1 at least 0.92; udpflood and synflooddist occupy one and two signatures and cannot be learned in the fold that tests them. Merging the two floods gives 0.857 at signature level — a one-line change to the labeller, not a model decision."
-- DATOS: 11f row 0.456 ±0.027 / firma 0.751 ±0.009 · 15f row 0.497 ±0.044 / firma 0.754 ±0.005 · merge 0.857 · benign 0.960 · dnsrandsub 0.939 · synflood 0.894 · udpflood 0.000 · synflooddist 0.000.
-- Q? "¿Se arregla con más datos?" → "No: una sola firma significa que el fold que la testea no la ha visto. Más filas de la misma firma no ayudan."
-- Q? "¿Por qué reportáis dos niveles?" → "Row mide repetición; firma mide comportamiento. Las dos son necesarias."
-
-## 5. Packet-shape features in the extractor
+## 4. Packet-shape features in the extractor
 - SAY: "Selected from the Phase I permutation importance: the four strongest signals not already in the Phase II extractor. They improve multi-class row-level from 0.456 to 0.497 in 5/5 seeds; signature from 0.751 to 0.754. Binary unchanged."
 - DATOS: +4 features · 11→15 · row 0.456→0.497 · sig 0.751→0.754 · binario sin cambio · solo en `*_ext.csv`.
 - Q? "¿De dónde salen?" → "De la importancia por permutación de Phase I: minimum segment size, length std, PSH fraction e initial window bytes."
 - Q? "¿Por qué no en binario?" → "Sin ganancia medible; mantiene comparable el test cross-group."
+
+## 5. Multi-class: per-class F1 at signature level
+- SAY: "With the 15-feature tree, six of nine types reach F1 at least 0.92; udpflood and synflooddist keep one case each and cannot be learned in the fold that tests them. Merging the two floods gives 0.857 at signature level — a one-line change to the labeller, not a model decision."
+- DATOS: benign 0.960 · dnsrandsub 0.939 · synflood 0.894 · udpflood 0.000 · synflooddist 0.000 · merge 0.857.
+- Q? "¿Se arregla con más datos?" → "No: una sola firma significa que el fold que la testea no la ha visto. Más filas de la misma firma no ayudan."
+- Q? "¿Por qué reportáis dos niveles?" → "Row mide repetición; firma mide comportamiento. Las dos son necesarias."
 
 ## 6. Model selection: tree, MLP or random forest
 - SAY: "Under grouped CV the tree is 0.776, the MLP 0.491, the random forest 0.430. On a stratified holdout they are close (0.979, 0.970, 0.954); the grouped figure is the honest one. The MLP's advantage on random splits is the memorisation effect. Multi-class uses the same tree with the 15-feature extractor."
@@ -96,6 +96,6 @@ Duración objetivo: 10 minutos. Entre portada y “Thank you” hay exactamente 
 - AI reflection: LLMs para redacción/revisión; cifras verificadas contra artefactos.
 
 ## Reparto sugerido
-- **Jorjai**: portada, dataset, protocolo, multi-clase, packet-shape features y selección de modelo (~5 min).
+- **Jorjai**: portada, dataset, protocolo, packet-shape features, multi-clase per-class y selección de modelo (~5 min).
 - **Jon**: fondo real, cross-group, punto de operación, modelos entregados y conclusiones (~5 min).
 - Backups: quien corresponda según la pregunta.

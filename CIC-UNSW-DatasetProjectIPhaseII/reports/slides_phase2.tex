@@ -62,27 +62,11 @@
   {\small 36 pcaps · 7 patterns + benign · labels 3\,397/3\,397. 87\,\% of rows repeat a signature: a random split measures memorisation, not generalisation.}
 \end{frame}
 
-\begin{frame}{Evaluation protocol: grouped cross-validation}
+\begin{frame}{Evaluation protocol: two tasks, two levels}
   \centering
-  \includegraphics[width=0.99\linewidth,height=0.62\textheight,keepaspectratio]{figs/s_metric.png}\par
-  \vspace{0.25em}
-  {\small Random 0.970 $\to$ grouped 0.776. Multi-class ceiling $7/9$. Every number states its protocol.}
-\end{frame}
-
-\begin{frame}{Multi-class: two protocols, two answers}
-  \centering
-  \small
-  \begin{tabular}{lrr}
-    \toprule
-    Protocol & 11 features & 15 features \\
-    \midrule
-    Row-level, grouped 5-fold & 0.456 $\pm$ 0.027 & 0.497 $\pm$ 0.044 \\
-    Signature-level, grouped 5-fold & 0.751 $\pm$ 0.009 & 0.754 $\pm$ 0.005 \\
-    Merged floods, signature-level & --- & 0.857 \\
-    \bottomrule
-  \end{tabular}
-  \vfill
-  {\footnotesize Four packet-shape features (next slide) raise row-level from 0.456 to 0.497 and signature from 0.751 to 0.754. 6/9 types reach F1 $\ge$0.92; \texttt{udpflood} and \texttt{synflooddist} keep one case each and are unreachable. Merge $\to$ 0.857 (labeller, not model).}
+  \includegraphics[width=0.99\linewidth,height=0.58\textheight,keepaspectratio]{figs/s_metric.png}\par
+  \vspace{0.2em}
+  {\footnotesize Binary tree (depth 20): 0.970 random vs 0.776 grouped by signature. Multi-class tree (15 features): 0.497 row-level, 0.754 per signature, 0.857 after merging the two floods; task ceiling 7/9.}
 \end{frame}
 
 \begin{frame}{Packet-shape features in the extractor}
@@ -90,6 +74,13 @@
   \includegraphics[width=0.86\linewidth,height=0.58\textheight,keepaspectratio]{figs/s_feature_gain.png}\par
   \vspace{0.2em}
   {\small Four Phase I signals missing from our extractor: min segment size, length std, PSH fraction, initial window bytes. They improve multi-class row-level 0.456$\to$0.497 (5/5 seeds) and signature 0.751$\to$0.754; binary unchanged.}
+\end{frame}
+
+\begin{frame}{Multi-class: per-class F1 at signature level}
+  \centering
+  \includegraphics[width=0.84\linewidth,height=0.58\textheight,keepaspectratio]{figs/s_perclass.png}\par
+  \vspace{0.2em}
+  {\small 6/9 types reach F1 $\ge$0.92 (benign 0.960, dnsrandsub 0.939, synflood 0.894). \texttt{udpflood} and \texttt{synflooddist}: one case each, unreachable. Merge $\to$ 0.857 (labeller, not model).}
 \end{frame}
 
 \begin{frame}{Model selection: tree, MLP or random forest}

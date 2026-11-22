@@ -151,7 +151,7 @@ def fig_metric():
     axl.set_yticks([0, 0.5, 1.0])
     axl.tick_params(axis="both", labelsize=12)
     axl.set_ylabel("macro-F1", fontsize=12)
-    axl.set_title("Binary task (11 features)", fontsize=13)
+    axl.set_title("Binary tree (11 features)", fontsize=13)
     pc = load("metrics_p2_perclass.json")["15f"]
     vals = [pc["row"]["f1_macro"], pc["signature"]["f1_macro"],
             pc["signature_merged"]["f1_macro"]]
@@ -169,7 +169,7 @@ def fig_metric():
     axr.set_ylim(0, 1.04)
     axr.tick_params(axis="both", labelsize=12)
     axr.set_ylabel("macro-F1", fontsize=12)
-    axr.set_title("Multi-class task (15 features)", fontsize=13)
+    axr.set_title("Multi-class tree (15 features)", fontsize=13)
     fig.tight_layout()
     save(fig, out("metric"))
 
