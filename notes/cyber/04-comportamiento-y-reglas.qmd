@@ -97,9 +97,9 @@ Tomados los start times de las conexiones de un host a un servidor y puerto, en 
 los gaps. El coefficient of variation (CV) es la desviación estándar de los gaps dividida por su
 media:
 
-```latex
+$$
 CV = \frac{\sigma_{\text{gaps}}}{\mu_{\text{gaps}}}
-```
+$$
 
 Un beacon tiene CV cercano a 0; una persona navegando, cercano a 1. La autocorrelation de la
 actividad en el tiempo también funciona cuando el beacon salta algunos intervalos, y además

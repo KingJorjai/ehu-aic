@@ -37,15 +37,15 @@ KMeans pide el número de clusters `k` por adelantado y coloca `k` centros de mo
 
 - *Inertia*: distancia cuadrada total de cada punto a su centro. Añadir clusters **solo la reduce** (con suficientes centros, cada punto tiene el suyo y llega a cero), así que no se busca el mínimo sino el **codo** (*elbow*): el punto en que añadir más clusters deja de compensar.
 
-```latex
+$$
 inertia = \sum_{j=1}^{k} \sum_{x_i \in C_j} \left\| x_i - \mu_j \right\|^2
-```
+$$
 
 - *Silhouette*: para cada punto mide cuánto más cerca está de su propio cluster que del vecino más próximo; se promedia y da un número por `k`. Está en [−1, 1] y, a diferencia de la *inertia*, **tiene un máximo** que se puede buscar directamente.
 
-```latex
+$$
 s(i) = \frac{b(i) - a(i)}{\max\left(a(i),\ b(i)\right)}
-```
+$$
 
 donde `a(i)` es la distancia media al propio cluster y `b(i)` la distancia media al cluster vecino más cercano.
 

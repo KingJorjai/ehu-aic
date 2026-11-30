@@ -43,13 +43,13 @@ train_loader = DataLoader(TensorDataset(X_train_tensor, y_train_tensor),
                           batch_size=32, shuffle=True)
 ```
 
-```latex
+$$
 \begin{aligned}
 \hat{y} &= \sigma\big(W_3\,\mathrm{ReLU}(W_2\,\mathrm{ReLU}(W_1x+b_1)+b_2)+b_3\big) \\
 \mathcal{L}_{\mathrm{BCE}} &= -\big[y\log\hat{y}+(1-y)\log(1-\hat{y})\big] \\
 \theta &\leftarrow \theta - \eta\,\nabla_{\theta}\mathcal{L}
 \end{aligned}
-```
+$$
 
 > Cuadernos originales en [Colab](https://colab.research.google.com/) (Archivo → Subir cuaderno; Colab no abre GitLab directamente): [MLP_sklearn_to_torch.ipynb](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseI/docs/MLP_sklearn_to_torch.ipynb), [LSTM_and_Transformer_EN.ipynb](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseII/docs/sequential/LSTM_and_Transformer_EN.ipynb), [mlp_cnn_phase2.ipynb](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseII/edu/mlp_cnn_phase2.ipynb), [gru_secuencias_phase2.ipynb](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseII/edu/gru_secuencias_phase2.ipynb).
 
@@ -94,9 +94,9 @@ class MLPWithDropout(nn.Module):
 
 Una CNN desliza filtros pequeños; en imágenes hay vecindad real (píxeles contiguos forman trazos). `Conv2d(c_in, c_out, k, padding=p)` conserva forma espacial; `MaxPool2d(2)` reduce cada dimensión a la mitad; `Flatten` prepara el vector para `Linear`.
 
-```latex
+$$
 L_{\text{out}} = \left\lfloor \frac{L + 2p - k}{s} \right\rfloor + 1
-```
+$$
 
 Con `padding=1` y kernel 3 (stride 1) el tamaño se conserva (8×8 → 8×8); el pooling lo reduce. En `load_digits` (8×8, 10 clases): `Conv2d(1,16,3,padding=1)`, `MaxPool2d(2)`, `Conv2d(16,32,3,padding=1)`, `Flatten`, `Linear(32*4*4, 10)`, con `CrossEntropyLoss`. `Conv1d` desliza el filtro a lo largo de la longitud; `AdaptiveAvgPool1d(n)` colapsa cualquier longitud a `n` posiciones para que `Linear` tenga entrada fija.
 
@@ -154,22 +154,22 @@ Se conserva solo el último estado, que ha acumulado los 30 días. La predicció
 
 El LSTM va paso a paso: para que el día 1 influya en el 30, la información atraviesa 29 actualizaciones y se diluye; además no se paraleliza. El transformer permite que cada posición mire directamente a todas. Cada posición tiene tres papeles: **Query** (qué busca), **Key** (qué ofrece), **Value** (qué aporta).
 
-```latex
+$$
 \begin{aligned}
 \mathrm{Attention}(Q,K,V) &= \mathrm{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right)V \\
 \text{weights}_{ij} &= \frac{\exp(Q_i\cdot K_j/\sqrt{d_k})}{\sum_j \exp(Q_i\cdot K_j/\sqrt{d_k})} \\
 \text{output}_i &= \sum_j \text{weights}_{ij}\,V_j
 \end{aligned}
-```
+$$
 
 Un promedio ponderado no distingue el orden, así que se añade **posicional encoding** con senos y cosenos de frecuencias distintas (`frequency = exp(-log(10000)·i/d_model)`, pares con `sin`, impares con `cos`, guardado con `register_buffer`): cada columna es una firma distinta por posición.
 
-```latex
+$$
 \begin{aligned}
 PE_{(p,2i)} &= \sin\!\left(p / 10000^{2i/d_{\text{model}}}\right) \\
 PE_{(p,2i+1)} &= \cos\!\left(p / 10000^{2i/d_{\text{model}}}\right)
 \end{aligned}
-```
+$$
 
 ```python
 class TransformerModel(nn.Module):

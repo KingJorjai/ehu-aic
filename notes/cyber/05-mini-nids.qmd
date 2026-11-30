@@ -133,9 +133,9 @@ produce muchas falsas alarmas. En el ejemplo de las diapositivas, una red genera
 100 000 ventanas al día, 2 contienen un ataque, el detector encuentra ambas y
 marca erróneamente el 1 % de las normales (unas 1 000 alertas):
 
-```latex
+$$
 \text{precision} = \frac{TP}{TP+FP} = \frac{2}{2+1000} \approx 0{,}2\%
-```
+$$
 
 El analista lee **500 alertas por ataque**. La tasa que importa es **por ventana
 o por flow, no por ataque**: por eso los umbrales de la sesión 4 están muy por

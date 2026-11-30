@@ -54,9 +54,9 @@ La diapositiva de *Data preprocessing* enumera los defectos típicos y su tratam
 
 La regla IQR para detectar *outliers* es:
 
-```latex
+$$
 IQR = q_3 - q_1,\qquad \text{outlier si } x < q_1 - 1.5\,IQR \text{ o } x > q_3 + 1.5\,IQR
-```
+$$
 
 - **Outlier frente a ruido**: los *outliers* de `fare` son pasajeros de primera clase que realmente pagaron mucho; son datos **válidos** y borrarlos puede tirar señal real. El *ruido* son valores **erróneos**: el cuaderno corrompe 5 edades a 200 y 5 tarifas a −50 (5 de 891, ≈**0.6 %**) y eso ya desplaza la media de forma visible. La solución no es un *scaler* robusto, sino una comprobación de sentido con conocimiento del dominio: `clean_noise(df)` aplica `clip(lower=0, upper=100)` a `age` y `clip(lower=0)` a `fare`.
 - Con `StandardScaler`, casi todos los pasajeros quedan comprimidos cerca de 0 mientras los *outliers* estiran el eje por encima de 8 desviaciones; `RobustScaler` mantiene la mayor parte de los datos en un rango útil. El efecto en *accuracy* es pequeño con regresión logística, pero importa más en modelos sensibles a distancias o escalas (KNN, redes neuronales).

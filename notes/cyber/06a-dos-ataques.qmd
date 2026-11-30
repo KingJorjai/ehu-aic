@@ -45,9 +45,9 @@ El detector de SYNs por fuente de la sesión 4 falla: la cuenta por fuente queda
 
 ### Asimetría de coste
 
-```latex
+$$
 \text{asymmetry} = \frac{\text{work done by the victim}}{\text{work done by the attacker}}
-```
+$$
 
 - **Bytes:** reflexión DNS de 60 bytes a varios KB; Memcached de 15 bytes a hasta 750 KB.
 - **Estado:** un SYN de 60 bytes obliga a guardar una conexión *half-open* unos 1 minuto.
@@ -80,9 +80,9 @@ Dos ejes cruzan el árbol: **quién envía** (una o muchas fuentes, real o *spoo
 
 Ethernet: 64 B de trama + 8 de *preamble* + 12 de *gap* = 84 B = **672 bit** en el cable. Un dispositivo tiene presupuesto en *packets per second*, así que los paquetes pequeños son el ataque más barato:
 
-```latex
+$$
 \mathrm{pps}_{\max} = \frac{\text{link rate}}{672\ \text{bit}}
-```
+$$
 
 | Enlace | Máximo | Tiempo/paquete |
 |---|---|---|
@@ -140,9 +140,9 @@ attacker / bots → small request, source = victim → reflectors → large repl
 
 La víctima ve servidores legítimos con direcciones válidas y nunca al atacante: bloquear esas fuentes bloquearía servidores que quizá necesita. Hace falta UDP (o protocolo que responda antes de verificar) y poder falsificar la fuente. La **reflexión** esconde; la **amplificación** agranda.
 
-```latex
+$$
 \mathrm{BAF} = \frac{\text{UDP payload bytes sent by reflector}}{\text{UDP payload bytes of request}}, \qquad \mathrm{PAF} = \frac{\#\text{ reply packets}}{\#\text{ request packets}}
-```
+$$
 
 BAF importa si el límite es bandwidth, PAF si es pps. Con `b` bit/s de peticiones, la víctima recibe ~`b × BAF`: **10 Mbit/s × 50 = 500 Mbit/s**; 10 Gbit/s a Memcached superaría cualquier enlace (en la práctica limitan los reflectores y sus uplinks). Se informa del factor de la mejor petición conocida. Factores de Rossow (2014), US-CERT TA14-017A y TA18-057A:
 

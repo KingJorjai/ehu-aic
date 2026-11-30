@@ -75,9 +75,9 @@ El cuaderno `Supervised_Learning.ipynb` dibuja la *decision boundary* con `Decis
 - Un *decision tree* dibuja fronteras en forma de rectángulos (divisiones por umbral); `tree.plot_tree` muestra esas divisiones.
 - El modelo lineal (`LogisticRegression`) imprime una ecuación de la forma:
 
-```latex
+$$
 y = w_0 x_0 + w_1 x_1 + b
-```
+$$
 
 Su frontera es una recta, así que no puede separar datos que no son linealmente separables.
 

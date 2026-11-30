@@ -154,11 +154,11 @@ Cada decisión cae en uno de cuatro resultados:
 | attack | true positive (TP) | false negative (FN) |
 | benign | false positive (FP) | true negative (TN) |
 
-```latex
+$$
 recall = \frac{TP}{TP + FN}
 precision = \frac{TP}{TP + FP}
 FPR = \frac{FP}{FP + TN}
-```
+$$
 
 Recall es la fracción de ataques detectada; precision, la fracción de alertas genuine; y el false-positive rate, la fracción de tráfico benigno marcado. Accuracy combina los cuatro resultados, pero cuando casi todo el tráfico es benigno queda dominada por los true negatives y no informa.
 
@@ -171,9 +171,9 @@ Un segmento con 1 000 000 flows/día de los cuales 100 son maliciosos tiene un b
 | attack (100) | 99 | 1 |
 | benign (999 900) | ≈ 9 999 | ≈ 989 901 |
 
-```latex
+$$
 precision = \frac{99}{99 + 9\,999} \approx 1\%
-```
+$$
 
 El detector acierta el 99 % de cada clase y aun así produce unas cien falsas alertas por cada verdadera. Su accuracy global es 98,99 %, un número inútil aquí.
 

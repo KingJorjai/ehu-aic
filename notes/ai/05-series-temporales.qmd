@@ -41,17 +41,17 @@ data = data.asfreq('MS')   # datos mensuales
 
 La idea es comparar cada observación con la media de las últimas `window` observaciones. El helper `mostrar_media_movil` de `auxiliary.py` calcula `series.rolling(window=window).mean()` y, si se piden intervalos, construye unas bandas a partir del error absoluto medio y de la desviación de los residuos:
 
-```latex
+$$
 \text{rolling}_t(w) = \frac{1}{w}\sum_{i=0}^{w-1} y_{t-i}
-```
+$$
 
-```latex
+$$
 \begin{aligned}
 \mathrm{MAE}_{\text{bandas}} &= \mathrm{mean}\left|y_t - \mathrm{rolling}_t(w)\right| \\
 \mathrm{dev} &= \mathrm{std}\left(y_t - \mathrm{rolling}_t(w)\right) \\
 \text{banda}_{\pm} &= \mathrm{rolling}_t(w) \pm \left(\mathrm{MAE}_{\text{bandas}} + 1.96\,\mathrm{dev}\right)
 \end{aligned}
-```
+$$
 
 Un punto se marca como anomalía si cae fuera de esas bandas. El cuaderno prueba ventanas de 2, 6, 12 y 24 meses: con ventanas cortas la media sigue demasiado de cerca a la serie; con ventanas largas se pierden detalles. La versión "a mano" reconstruye la componente suave desplazando la media (`media[w_size//2:-w_size//2] = media[w_size:]`, con `bfill`/`ffill`) y vuelve a aplicar el mismo test sobre `data[["y"]] - media`.
 
@@ -59,9 +59,9 @@ Un punto se marca como anomalía si cae fuera de esas bandas. El cuaderno prueba
 
 `STL` (Seasonal-Trend decomposition using Loess) automatiza lo que antes se hacía a mano: separa la serie en tendencia, estacionalidad y residuo.
 
-```latex
+$$
 y_t = T_t + S_t + R_t
-```
+$$
 
 ```python
 stl = STL(data["y"], period=12, robust=True)
@@ -76,9 +76,9 @@ El panel inferior (`resid`) es exactamente la señal que se reconstruía restand
 
 La función `cv(fold, model, window, exog_cols=None, variable="y")` construye cada fila como una ventana de `window` valores pasados más el valor objetivo:
 
-```latex
+$$
 \text{fila}_i = \big[\,y_i,\,y_{i+1},\,\ldots,\,y_{i+w-1},\,y_{i+w}\,\big]
-```
+$$
 
 Entrena con `new_data[:, :-1]` contra `new_data[:, -1]` y pronostica de forma recursiva: la predicción de un paso se concatena al final de la ventana (`np.append(pred_data[1:], pred)`) y se convierte en entrada del siguiente. Con `exog_cols=["exog_1", "exog_2"]` la ventana se acorta a 3 y las columnas exógenas se alinean en `i+1:i+window+1`.
 
@@ -94,13 +94,13 @@ La validación usa `cvs = 4`: el índice se parte en `cvs+1 = 5` bloques y cada 
 
 ### Métricas
 
-```latex
+$$
 \mathrm{MAE} = \frac{1}{n}\sum_{i=1}^{n}\left|y_i - \hat{y}_i\right|
-```
+$$
 
-```latex
+$$
 \mathrm{RMSE} = \sqrt{\frac{1}{n}\sum_{i=1}^{n}\left(y_i - \hat{y}_i\right)^2}
-```
+$$
 
 El cuaderno guarda el MAE medio de cada enfoque en `model_results` y ordena el `Series` resultante al final. Aviso del propio material: los números vienen de tamaños de fold y ventanas distintos (los modelos con exógenas usan lags de 3, no de 10), así que sirven como guía aproximada, no como benchmark riguroso.
 

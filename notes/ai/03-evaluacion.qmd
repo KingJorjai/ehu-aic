@@ -40,9 +40,9 @@ Cada decisión de un detector cae en una de cuatro celdas. La sesión 1 las defi
 
 F1 es una expresión anidada, así que se escribe como:
 
-```latex
+$$
 F_1 = \frac{2 \cdot precision \cdot recall}{precision + recall}
-```
+$$
 
 Las diapositivas de supervisado presentan exactamente estas cuatro razones — *sensitivity/recall*, *specificity*, *precision* y F1 — sobre la misma matriz real/modelo.
 
@@ -50,17 +50,17 @@ Las diapositivas de supervisado presentan exactamente estas cuatro razones — *
 
 Para un valor a predecir numérico, las diapositivas nombran tres errores:
 
-```latex
+$$
 MSE = \frac{1}{n} \sum_{i=1}^{n} (y_i - \hat{y}_i)^2
-```
+$$
 
-```latex
+$$
 MAE = \frac{1}{n} \sum_{i=1}^{n} \left| y_i - \hat{y}_i \right|
-```
+$$
 
-```latex
+$$
 MSE_{log} = \frac{1}{n} \sum_{i=1}^{n} \left( \log(1 + y_i) - \log(1 + \hat{y}_i) \right)^2
-```
+$$
 
 MSE castiga más los errores grandes por elevarlos al cuadrado; MAE mide la desviación media en la escala original; la versión logarítmica compara en escala log.
 
@@ -86,9 +86,9 @@ Cuando la clase positiva es rara, *accuracy* vuelve a ser engañosa: un clasific
 | attack (100) | 99 | 1 |
 | benign (999 900) | ≈ 9 999 | ≈ 989 901 |
 
-```latex
+$$
 precision = \frac{99}{99 + 9\,999} \approx 1\%
-```
+$$
 
 El detector acierta en el 99 % de los casos de cada clase y aun así produce aproximadamente **cien alertas falsas por cada una verdadera**. Su *accuracy* global es **98,99 %**, y aun así no sirve para decidir.
 
@@ -96,9 +96,9 @@ El detector acierta en el 99 % de los casos de cada clase y aun así produce apr
 
 > Una red produce **100 000 ventanas al día**, y **2** de ellas contienen un ataque. El detector encuentra ambos ataques y marca erróneamente el **1 %** de las ventanas normales, lo que son unas **1 000 alertas**.
 
-```latex
+$$
 precision = \frac{2}{1\,002} \approx 0.2\%
-```
+$$
 
 Un analista lee **500 alertas para encontrar un ataque**. La lección de la sesión 5 es que la tasa que importa es **por ventana o por flow, no por ataque**, y por eso los umbrales de la sesión 4 están muy por encima del percentil 99 del tráfico normal.
 

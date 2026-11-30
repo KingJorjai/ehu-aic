@@ -192,9 +192,9 @@ La regla de synflood de la sesión 4 exige un source con 100 unanswered SYNs. Co
 
 La entropía mide cuán repartido está un campo en una ventana. Para un valor i con share pᵢ:
 
-```latex
+$$
 H = -\sum_i p_i \log_2 p_i, \qquad 0 \le H \le \log_2 N
-```
+$$
 
 donde N es el número de valores distintos. En una ventana de 1024 paquetes hacia un servidor:
 
@@ -211,15 +211,15 @@ Un flood a un servicio baja la entropía del destino y sube la de las fuentes cu
 
 - EWMA: media móvil exponencial, alarma si xₜ está muy por encima de mₜ.
 
-```latex
+$$
 m_t = \alpha x_t + (1-\alpha) m_{t-1}
-```
+$$
 
 - CUSUM: acumula el exceso sobre la expectativa; un aumento pequeño y sostenido hace crecer Sₜ hasta cruzar h.
 
-```latex
+$$
 S_t = \max\left(0, S_{t-1} + x_t - (\mu + k)\right), \qquad \text{alarma si } S_t > h
-```
+$$
 
 k fija el cambio mínimo a detectar y h la tasa de falsas alarmas. Wang et al. (2002) aplicaron CUSUM a la diferencia SYN−FIN, que no depende del volumen normal. Holt-Winters mantiene un patrón diario y semanal y alarma sobre el residuo. El compromiso es el de la sesión 4: umbrales bajos encuentran ataques lentos pero suben los falsos positivos; el detection delay es el tiempo hasta que Sₜ cruza h.
 
@@ -239,9 +239,9 @@ Estas reglas no son fiables: los bots imitan a personas y algunas multitudes son
 
 Cuando el atacante forja direcciones de origen aleatorias, la víctima envía sus respuestas (SYN+ACK, RST, ICMP) a esas direcciones. Un network telescope es un bloque de direcciones sin uso que registra todo lo que recibe: con 2ᵏ direcciones, una respuesta cae en él con probabilidad 2ᵏ/2³². Moore, Voelker y Savage (2001) estimaron la tasa total:
 
-```latex
+$$
 R \approx r \cdot \frac{2^{32}}{2^k}
-```
+$$
 
 Para un telescope /8 (2²⁴ direcciones), R ≈ 256r. Un telescope que ve 100 respuestas/s implica que la víctima recibe unos 25 600 paquetes spoofed/s. El método solo ve ataques con spoofing que generan respuestas: no ve reflection, donde las respuestas son el ataque. Los honeypots miden los reflectores.
 
@@ -294,9 +294,9 @@ Pitfalls: Engelen et al. (2021) encontraron errores en CICIDS2017 en la construc
 
 Detección no supervisada y online: las etiquetas de ataques son raras y los ataques nuevos no tienen ninguna, así que se aprende el tráfico normal y se marca lo que no encaja. Un autoencoder reconstruye su entrada a partir de un código interno pequeño; con datos normales reconstruye bien y con un ataque el error de reconstrucción es grande, con umbral tomado de los errores normales (máximo o percentil alto, como en la sesión 3):
 
-```latex
+$$
 \mathrm{RMSE}(x) = \sqrt{\frac{1}{n}\sum_i (x_i - \hat{x}_i)^2}
-```
+$$
 
 Kitsune (Mirsky et al., 2018) lee estadísticas incrementales por host con un ensemble de autoencoders pequeños, online, y se evaluó con Mirai, SYN DoS y SSDP flood. N-BaIoT (Meidan et al., 2018) entrena un autoencoder por dispositivo IoT con su tráfico normal y detecta Mirai y BASHLITE. El orden también importa: un SYN count que sube paso a paso o un beacon que se convierte en flood es una secuencia que una RNN o un transformer puede leer directamente. El precio de las tres aproximaciones es el mismo: no dan nombres de ataque y marcan cualquier rareza, incluida una flash crowd o una actualización de software. A 100 Gbit/s llega un paquete cada 6,7 ns, demasiado rápido para que un modelo los mire uno a uno: se calcula sobre resúmenes. Un Count-Min sketch estima la frecuencia de una fuente o destino y un HyperLogLog estima el número de fuentes distintas, ambos con una tabla pequeña y fija, a line rate. Un decision tree pequeño se puede compilar en un switch programable (P4) o un programa XDP, de modo que la primera decisión se toma antes de que el paquete llegue a la CPU. La arquitectura de dos etapas pone contadores y umbrales baratos en todo el tráfico y un modelo más pesado solo en las windows marcadas.
 

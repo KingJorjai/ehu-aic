@@ -53,9 +53,9 @@ El *Fast Gradient Sign Method* hace tres cosas:
 2. Calcular el gradiente de esa pérdida respecto a **cada píxel**.
 3. Empujar cada píxel `eps` en la dirección que aumenta la pérdida: el **signo** del gradiente.
 
-```latex
+$$
 x_{\mathrm{adv}} = \mathrm{clip}\Big(x + \varepsilon\,\mathrm{sign}\big(\nabla_x\,\mathcal{L}(f(x), y)\big),\ 0,\ 1\Big)
-```
+$$
 
 ```python
 def fgsm(model, x, y, eps):
@@ -71,12 +71,12 @@ Con el mismo `eps = 0.1` el efecto es radicalmente distinto: la precisión cae m
 
 FGSM da un paso grande. Un atacante paciente da **muchos pasos pequeños**, recalculando el gradiente cada vez y sin salirse nunca de la caja `±eps` alrededor de la imagen original. Eso es PGD (*Projected Gradient Descent*, aunque aquí se asciende la pérdida) y es el ataque estándar para medir robustez.
 
-```latex
+$$
 \begin{aligned}
 x^{(0)} &\sim U[x-\varepsilon,\,x+\varepsilon] \\
 x^{(t+1)} &= \Pi_{[x-\varepsilon,\,x+\varepsilon]}\Big(x^{(t)} + \alpha\,\mathrm{sign}\big(\nabla_x\,\mathcal{L}(f(x^{(t)}), y)\big)\Big)
 \end{aligned}
-```
+$$
 
 ```python
 def pgd(model, x, y, eps, steps=10, alpha=None, targeted=False):
@@ -118,9 +118,9 @@ for xb, yb in batches(X_train, y_train):
 
 Es un juego de dos jugadores como el GAN: un atacante que maximiza la pérdida y un modelo que la minimiza; aquí el oponente no es otra red, sino unos pasos de gradiente.
 
-```latex
+$$
 \min_{\theta}\ \mathbb{E}_{(x,y)}\Big[\max_{\|\delta\|_{\infty}\le \varepsilon}\ \mathcal{L}\big(f_{\theta}(x+\delta),\,y\big)\Big]
-```
+$$
 
 El entrenamiento tarda más (cada paso incluye 5 pasos de ataque) y la evaluación debe hacerse con un ataque **más fuerte** que el practicado: PGD-20 frente a PGD-5 en entrenamiento. Así se ve la mejora bajo ataque, pero también el peaje en la columna limpia (`eps = 0`): la robustez cuesta exactitud ordinaria. Las perturbaciones contra el modelo robusto se parecen menos a grano aleatorio y más a trazos y bordes de la prenda: para engañarlo hay que cambiar lo que la imagen parece ser. Es una pista sugestiva, no una ley.
 
