@@ -3,6 +3,12 @@
 Team repository for the *Artificial Intelligence in Cybersecurity* course
 (Faculty of Computer Science, UPV/EHU).
 
+## Course material
+
+- `docs/sessions/` - official Cyber-track slides, sessions 1–7 (theory and
+  practical), indexed in `docs/sessions/README.md`.
+- `docs/notebooks/` - AI-track notebook on adversarial examples.
+
 ## Project I - Phase I: network-attack detection on CIC-UNSW-NB15
 
 Two models trained on a 403,124-flow subset of CIC UNSW-NB15 (76 numeric
