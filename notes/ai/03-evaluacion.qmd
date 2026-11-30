@@ -1,0 +1,217 @@
+---
+title: "03 · Evaluación honesta"
+---
+
+## Objetivos
+
+- Construir la matriz TP/FP/FN/TN y derivar *classification error*, *accuracy*, *sensitivity/recall*, *specificity*, *precision* y F1.
+- Escribir MSE, MAE y *logarithmic MSE* para un problema de *regression*.
+- Explicar por qué la partición *train/test* es «honesta, pero pesimista y potencialmente sesgada» y cómo mejora el *k-fold*.
+- Diferenciar `StratifiedKFold` de `StratifiedGroupKFold` y justificar *macro-F1* cuando la clase positiva es rara.
+- Reproducir los dos ejemplos de *base-rate* de las sesiones 1 y 5 sin mezclarlos.
+- Describir *score*, *umbral*, *operating point* y la curva *precision-recall*, y justificar los costes asimétricos de FN y FP.
+
+## Contenido
+
+### La matriz de confusión
+
+Cada decisión de un detector cae en una de cuatro celdas. La sesión 1 las define sobre una tabla de **real** frente a **modelo**:
+
+| | *flagged* (alerta) | *not flagged* (sin alerta) |
+|---|---|---|
+| **attack** | *true positive* (TP) | *false negative* (FN) |
+| **benign** | *false positive* (FP) | *true negative* (TN) |
+
+- *Recall* = TP / (TP + FN): la fracción de ataques detectados.
+- *Precision* = TP / (TP + FP): la fracción de alertas que eran genuine.
+- *False-positive rate* (FPR) = FP / (FP + TN): la fracción de tráfico benigno marcado.
+- *Accuracy* combina las cuatro celdas, pero cuando casi todo el tráfico es benigno queda dominada por los TN y deja de ser informativa.
+
+### Métricas de clasificación
+
+| Métrica | Definición | Qué responde |
+|---|---|---|
+| *Classification error* | (FP + FN) / N = 1 − *accuracy* | Fracción de decisiones equivocadas |
+| *Accuracy* | (TP + TN) / N | Fracción de aciertos |
+| *Sensitivity / recall* | TP / (TP + FN) | De los ataques, cuántos encuentro |
+| *Specificity* | TN / (TN + FP) | De los benignos, cuántos dejo pasar |
+| *Precision* | TP / (TP + FP) | De las alertas, cuántas son reales |
+| F1 | media armónica de *precision* y *recall* | Un único número que castiga ambos extremos |
+
+F1 es una expresión anidada, así que se escribe como:
+
+```latex
+F_1 = \frac{2 \cdot precision \cdot recall}{precision + recall}
+```
+
+Las diapositivas de supervisado presentan exactamente estas cuatro razones — *sensitivity/recall*, *specificity*, *precision* y F1 — sobre la misma matriz real/modelo.
+
+### Métricas de regresión
+
+Para un valor a predecir numérico, las diapositivas nombran tres errores:
+
+```latex
+MSE = \frac{1}{n} \sum_{i=1}^{n} (y_i - \hat{y}_i)^2
+```
+
+```latex
+MAE = \frac{1}{n} \sum_{i=1}^{n} \left| y_i - \hat{y}_i \right|
+```
+
+```latex
+MSE_{log} = \frac{1}{n} \sum_{i=1}^{n} \left( \log(1 + y_i) - \log(1 + \hat{y}_i) \right)^2
+```
+
+MSE castiga más los errores grandes por elevarlos al cuadrado; MAE mide la desviación media en la escala original; la versión logarítmica compara en escala log.
+
+### Evaluación honesta: de train/test a k-fold
+
+La diapositiva de *Model evaluation* etiqueta la partición simple como **«Honest, but pessimistic and potentially biased»**: se entrena con una parte y se evalúa con otra nunca vista, lo que es honesto, pero usa menos datos de los disponibles (pesimista) y depende de cómo caigan los ejemplos en cada lado (sesgada).
+
+La versión mejorada repite el esquema cinco veces — varios bloques de *training* y *test* — y calcula un **Average Evaluation** de las evaluaciones `Evaluation1 … Evaluation5`. Es la idea del *k-fold cross-validation*: cada instancia se usa para entrenar y para testear, y se promedian las *k* evaluaciones.
+
+Dos variantes que hay que saber nombrar:
+
+- `StratifiedKFold`: conserva la proporción de clases en cada fold, imprescindible cuando una clase es muy minoritaria.
+- `StratifiedGroupKFold`: agrupa por un identificador de fila antes de repartir. **Cada fila repetida debe caer en el mismo fold**: si un conjunto tiene filas duplicadas y se separan, el modelo ve en entrenamiento exactamente el ejemplo que luego debe predecir, y la métrica se infla. Esa es la fuga por duplicados.
+
+Cuando la clase positiva es rara, *accuracy* vuelve a ser engañosa: un clasificador que nunca alerta acierta casi todo. Se prefiere **macro-F1**, la media sin ponderar del F1 de cada clase, porque da el mismo peso a la clase minoritaria que a la mayoritaria.
+
+### Ejemplo de base-rate 1: un millón de flows al día (sesión 1)
+
+> Un segmento de red lleva **1 000 000 flows al día**, de los cuales **100 son maliciosos**: una *base rate* del **0,01 %**. Se supone un detector con **99 % de detección** y **1 % de false-positive rate**.
+
+| | *flagged* | *not flagged* |
+|---|---|---|
+| attack (100) | 99 | 1 |
+| benign (999 900) | ≈ 9 999 | ≈ 989 901 |
+
+```latex
+precision = \frac{99}{99 + 9\,999} \approx 1\%
+```
+
+El detector acierta en el 99 % de los casos de cada clase y aun así produce aproximadamente **cien alertas falsas por cada una verdadera**. Su *accuracy* global es **98,99 %**, y aun así no sirve para decidir.
+
+### Ejemplo de base-rate 2: cien mil ventanas al día (sesión 5)
+
+> Una red produce **100 000 ventanas al día**, y **2** de ellas contienen un ataque. El detector encuentra ambos ataques y marca erróneamente el **1 %** de las ventanas normales, lo que son unas **1 000 alertas**.
+
+```latex
+precision = \frac{2}{1\,002} \approx 0.2\%
+```
+
+Un analista lee **500 alertas para encontrar un ataque**. La lección de la sesión 5 es que la tasa que importa es **por ventana o por flow, no por ataque**, y por eso los umbrales de la sesión 4 están muy por encima del percentil 99 del tráfico normal.
+
+::: {.callout-warning}
+## No mezclar los dos ejemplos
+
+El de la sesión 1 usa **1 000 000 flows**, **100 ataques**, **0,01 %** de *base rate* y da **≈1 %** de *precision* con **98,99 %** de *accuracy*. El de la sesión 5 usa **100 000 ventanas**, **2 ataques** y da **≈0,2 %** de *precision* con **500 alertas por ataque**. Son dos escenarios distintos: no se pueden intercambiar sus cifras ni sus unidades.
+:::
+
+### Score, umbral y punto de operación
+
+Un detector no devuelve directamente una decisión binaria, sino un **score**; un **umbral** lo convierte en «marcar» o «ignorar»:
+
+- Bajar el umbral aumenta las detecciones **y** las alertas falsas.
+- Subirlo reduce las alertas falsas **y** aumenta los ataques perdidos.
+
+Ambos objetivos no se pueden mejorar a la vez. El ajuste elegido se llama **operating point**, y la curva **precision-recall** muestra todo el compromiso.
+
+Los costes son asimétricos:
+
+- **False negative**: una intrusión no detectada puede acabar en brecha, pérdida de datos o parada; es raro pero caro.
+- **False positive**: un analista dedica unos minutos a investigar un no-evento; el coste individual es pequeño, pero se vuelve significativo a razón de miles al día.
+
+El modelo de costes fija el punto de operación: el umbral se elige según el número de alertas que los analistas pueden revisar. El rendimiento se informa entonces en ese punto, por ejemplo **recall a un FPR fijo** o **precision entre las k alertas principales** (*precision@top-k*). Marcar todos los casos no es realista.
+
+::: {.callout-note}
+## Cifras que hay que saber
+
+- Sesión 1: **1 000 000** flows/día, **100** maliciosos (**0,01 %**), detector **99 % / 1 %** → **99 TP**, **1 FN**, **≈9 999 FP**, **≈989 901 TN**; *precision* ≈**1 %**, *accuracy* **98,99 %**.
+- Sesión 5: **100 000** ventanas/día, **2** ataques, **1 % FPR** → **≈1 000** alertas; *precision* **2/1 002 ≈ 0,2 %**; **500** alertas por ataque.
+- *k-fold* mejorado de las diapositivas: **5** evaluaciones y **Average Evaluation**.
+- La partición honesta es **«honest, but pessimistic and potentially biased»**.
+- Tres errores de *regression*: **MSE**, **MAE** y **logarithmic MSE**.
+- Métricas del detector: *recall* = TP/(TP+FN), *precision* = TP/(TP+FP), FPR = FP/(FP+TN).
+:::
+
+::: {.callout-warning}
+## Trampas de examen
+
+- Mezclar el ejemplo de **1 000 000 flows** con el de **100 000 ventanas**: son dos cálculos distintos.
+- Creer que un **98,99 % de accuracy** implica un buen detector: con 100 ataques entre un millón de flows, esa cifra es pura TN.
+- Confundir *recall* con *precision*: una mide ataques encontrados, la otra mide alertas genuine.
+- Repetir filas duplicadas en folds distintos: hay que usar `StratifiedGroupKFold` o agrupar por hash de fila.
+- Usar *accuracy* con clase positiva rara en lugar de *macro-F1*.
+- Pensar que bajar el umbral mejora todo: suben las detecciones y también las falsas alarmas.
+- Olvidar que el FPR se mide **por flow o por ventana**, no por ataque.
+- Informar resultados fuera del *operating point*: *recall* a FPR fijo y *precision@top-k* son las formas honestas de reportar.
+:::
+
+## Ejercicios
+
+```{pyodide}
+import numpy as np
+
+TN, FP, FN, TP = 50, 10, 5, 35
+N = TN + FP + FN + TP
+accuracy = (TP + TN) / N
+precision = TP / (TP + FP)
+recall = TP / (TP + FN)
+specificity = TN / (TN + FP)
+f1 = 2 * precision * recall / (precision + recall)
+print(f"N={N}  accuracy={accuracy:.3f}  error={1-accuracy:.3f}")
+print(f"precision={precision:.3f}  recall={recall:.3f}  specificity={specificity:.3f}  F1={f1:.3f}")
+```
+
+```{pyodide}
+import numpy as np
+
+rng = np.random.RandomState(0)
+N, n_attack = 1_000_000, 100
+is_attack = np.zeros(N, dtype=bool)
+is_attack[rng.choice(N, n_attack, replace=False)] = True
+benign = ~is_attack
+
+detected = np.zeros(N, dtype=bool)
+detected[is_attack] = rng.rand(n_attack) < 0.99
+detected[benign] = rng.rand(benign.sum()) < 0.01
+
+TP = int((detected & is_attack).sum())
+FP = int((detected & benign).sum())
+FN = int((~detected & is_attack).sum())
+TN = int((~detected & benign).sum())
+print(f"TP={TP} FN={FN} FP={FP} TN={TN}")
+print(f"precision={TP/(TP+FP):.4f}  recall={TP/(TP+FN):.4f}")
+print(f"accuracy={(TP+TN)/N:.4f}")
+```
+
+```{pyodide}
+#| exercise: ev_f1
+TP, FP, FN = 99, 9_999, 1
+precision = TP / (TP + ______)
+recall = TP / (______ + FN)
+f1 = ______ * precision * recall / (precision + recall)
+print(f"precision={precision:.4f} recall={recall:.4f} F1={f1:.4f}")
+```
+
+::: {.hint exercise="ev_f1"}
+::: {.callout-note}
+El denominador de *precision* es TP + **FP**; el de *recall* es **TP** + FN; F1 lleva un factor **2** en el numerador.
+:::
+:::
+
+::: {.solution exercise="ev_f1"}
+::: {.callout-tip}
+Los huecos son `FP`, `TP` y `2`:
+
+```python
+TP, FP, FN = 99, 9_999, 1
+precision = TP / (TP + FP)
+recall = TP / (TP + FN)
+f1 = 2 * precision * recall / (precision + recall)
+```
+:::
+:::
+
+**Fuente:** [Supervised Learning.pptx](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseI/docs/Supervised%20Learning.pptx) · [session-01-theory.pdf](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/docs/sessions/session-01/session-01-theory.pdf) · [session-05-theory.pdf](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/docs/sessions/session-05/session-05-theory.pdf)

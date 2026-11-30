@@ -1,0 +1,316 @@
+---
+title: "05 · El mini-NIDS"
+---
+
+Las cuatro primeras sesiones construyeron cada una una etapa de una herramienta
+que encuentra ataques en el tráfico. Esta sesión junta las etapas y pregunta qué
+hace falta para ejecutar el resultado como un **network intrusion detection
+system (NIDS)** real: cómo encajan, dónde se coloca, qué cambia con tráfico
+*live*, cómo se agrupan y juzgan las alertas, cómo las evita un atacante y cómo
+los mismos datos se convierten en una tabla etiquetada para *machine learning*.
+
+## Objetivos
+
+Al terminar esta sesión debes ser capaz de:
+
+- nombrar las etapas de un **network intrusion detection system (NIDS)**;
+- decir qué pasa cada etapa a la siguiente;
+- distinguir la detección **signature-based** de la **anomaly-based**;
+- distinguir un monitor **passive** de uno **inline**;
+- explicar qué cambia al leer una interfaz *live* en lugar de un fichero;
+- explicar por qué se pierden paquetes;
+- explicar por qué un detector con una tasa baja de falsos positivos puede
+  levantar demasiadas falsas alarmas;
+- listar las formas en que un atacante puede quedarse por debajo de un detector
+  de umbrales;
+- construir un *dataset* etiquetado a partir de *flows* y *windows*, y nombrar
+  sus problemas principales.
+
+## Contenido
+
+### De detectores a un sistema: el pipeline
+
+```text
+packets  →  flows  →  features  →  detectors  →  alerts
+session 1   session 2  session 3    session 4
+                          ↘  labelled tables
+```
+
+| Etapa | Sesión | Entrada → salida |
+|---|---|---|
+| `packets` | 1 | captura → paquetes parseados |
+| `flows` | 2 | paquetes → tabla de *flows* |
+| `features` | 3 | *flows* → columnas numéricas y *windows* |
+| `detectors` | 4 | *features* → alertas (y ramificación a tablas etiquetadas) |
+| `alerts` | 5 | alertas → incidentes legibles |
+
+Cada etapa lee la salida de la anterior y **no sabe nada más**. Un error de
+parseo aparece como *flows* raros, después como *features* raros y por último
+como falsas alarmas. Por eso los errores se encuentran **probando cada etapa por
+separado**, no mirando solo la salida final.
+
+### Dos formas de detectar
+
+| | Signature-based | Anomaly-based |
+|---|---|---|
+| **Idea** | buscar un patrón conocido de un ataque | marcar lo que se aparta de una *baseline* de tráfico normal |
+| **Fuerza** | precisión; cada alerta dice qué se ha encontrado | detecta ataques que nadie ha descrito antes |
+| **Debilidad** | se pierde lo nuevo y necesita actualizaciones constantes | muchas falsas alarmas y una *baseline* que mantener al día |
+| **Ejemplo** | una cadena de bytes en el *payload*; una regla sobre cuentas de SYN | un host envía diez veces su tráfico habitual |
+
+Los detectores de la sesión 4 son **reglas escritas a mano**, como las
+*signatures*. Sus umbrales salen de una *baseline*, como la detección
+*anomaly-based*. Los sistemas reales mezclan ambas.
+
+### Dónde se coloca el sensor
+
+- Un sistema **passive** recibe una copia del tráfico, desde un *mirror port* del
+  switch o un *network tap*. Lo ve todo, no puede ralentizar la red y solo puede
+  levantar alertas.
+- Un sistema **inline** está en la trayectoria y puede descartar paquetes: es un
+  **intrusion prevention system (IPS)**. Si el detector se equivoca, corta
+  tráfico legítimo; si el sistema falla, corta la red.
+- Un sistema de **red** ve todos los hosts, pero solo lo que viaja por el cable
+  (y casi todo está cifrado). Un sistema de **host** ve una máquina desde dentro.
+
+Nuestra herramienta es de red y **passive**. Trabaja sobre cabeceras, *timing* y
+tamaños: el cifrado no oculta ninguna de esas tres cosas.
+
+### Captura *live* y *offline*
+
+- La misma llamada de **libpcap** abre un fichero o una interfaz, y todos los
+  paquetes llegan a la misma función: solo cambia la fuente.
+- Un fichero **termina**. Una interfaz *live* no termina: la herramienta corre
+  hasta que la paran y entonces debe hacer *flush* de su estado.
+- El tiempo viene de los propios paquetes. Una *window* se cierra cuando llega
+  un paquete de una ventana posterior, así que en un enlace tranquilo las últimas
+  alertas esperan.
+- Algunas reglas necesitan toda la historia: la regla *beacon* de la sesión 4
+  corre al final. En *live* solo dispara al parar, salvo que se revisen los
+  *flows* vistos hasta entonces a intervalos regulares.
+
+Primero se ejecuta la herramienta sobre un fichero: así cualquier diferencia en
+*live* viene del tráfico y no del código.
+
+### Pérdida de paquetes y estado en memoria
+
+```text
+network interface  →  kernel buffer  →  your program
+                        dropped when full
+```
+
+- Los paquetes esperan en el *buffer* del kernel. Si el programa es lento, el
+  *buffer* se llena y los paquetes nuevos se descartan.
+- Un paquete perdido falta en todas las etapas posteriores: un *flow* sin SYN,
+  un conteo demasiado bajo. Un atacante puede provocar pérdidas a propósito.
+- **pcap_stats** informa de los descartes, para que la herramienta sepa cuánto se
+  ha perdido. Para reducir la carga se capturan menos bytes por paquete (*snap
+  length*) y se filtra pronto con una expresión **BPF** como `tcp port 443`, que
+  corre en el kernel.
+- La tabla de *flows* y los contadores por host viven en memoria finita. Un
+  *flow* se elimina por *timeout* o cuando termina con FIN o RST.
+- Un *scan* crea un *flow* por sonda; un *flood* con fuentes falsificadas crea
+  uno por paquete. Ambos pueden llenar la tabla: la propia herramienta se
+  convierte en objetivo.
+- Ayudan un tamaño fijo de tabla con política clara cuando está llena, *timeouts*
+  cortos para *flows* sin respuesta y un contador de *flows* descartados. Una
+  herramienta que deja de informar por quedarse sin memoria es peor que una que
+  dice que está sobrecargada.
+
+### Alertas: agrupación y base-rate
+
+- Un *slow scan* de tres minutos y medio levanta una alerta por ventana de 30 s:
+  **siete** en total. El analista quiere leer una línea: un *scan* de este host,
+  desde esta hora hasta esta otra.
+- Alertas con la misma **regla, fuente y destino** cercanas en el tiempo forman
+  un **incidente**. El número de alertas y la primera y última hora dicen su
+  tamaño. El siguiente paso es agrupar por **host** entre reglas: un *sweep*, un
+  *scan* y un *beacon* de la misma máquina forman una cadena (sesión 4).
+- Una lista de alertas es para personas: si es demasiado larga, no se lee.
+
+Base-rate: el tráfico es casi todo normal, así que incluso un FPR pequeño
+produce muchas falsas alarmas. En el ejemplo de las diapositivas, una red genera
+100 000 ventanas al día, 2 contienen un ataque, el detector encuentra ambas y
+marca erróneamente el 1 % de las normales (unas 1 000 alertas):
+
+```latex
+\text{precision} = \frac{TP}{TP+FP} = \frac{2}{2+1000} \approx 0{,}2\%
+```
+
+El analista lee **500 alertas por ataque**. La tasa que importa es **por ventana
+o por flow, no por ataque**: por eso los umbrales de la sesión 4 están muy por
+encima del percentil 99 del tráfico normal.
+
+- A nivel de **alerta** se cuenta cada alerta: el *slow scan* vale siete y los
+  números dependen del tamaño de ventana.
+- A nivel de **incidente** se cuenta cada incidente una vez: está más cerca de
+  lo que vive un analista.
+- Una etiqueta que da un host y un rango temporal dice que algo ocurrió allí,
+  **no qué paquetes** lo hicieron.
+- Se afina en una captura y se prueba en **otra**. Si no, los umbrales se ajustan
+  a las rarezas de esa captura, como una impresora que parece exactamente un
+  *beacon*. Hay que dar ambos números y decir de qué captura sale cada uno.
+
+### Evasión: quedarse por debajo del umbral
+
+| Detector | Cómo evitarlo | Posible respuesta |
+|---|---|---|
+| conteo de puertos por ventana | escanear despacio, unos pocos puertos por ventana | contar durante horas, no 30 s |
+| conteo por fuente | repartir las sondas entre muchas direcciones | contar por destino y por servicio destino |
+| intervalo regular | añadir *jitter* aleatorio al *beacon* | combinar el CV con otras señales, como un destino raro |
+| cuentas de SYN | usar conexiones completas, o UDP, o ICMP | añadir reglas para otros protocolos |
+| registros de *flow* | esconderse en protocolos normales como HTTPS o DNS | mirar el contenido, donde sea visible |
+
+Un atacante que conoce los umbrales puede quedarse justo por debajo. La detección
+es una carrera: **cada regla publicada le enseña la otra parte**.
+
+### Exportar para aprendizaje
+
+- `features.csv` tiene una fila por *flow*; `windows.csv`, una fila por host y
+  ventana de 30 s. Cada columna es un número calculado a partir de paquetes.
+- Es el formato que espera *machine learning*: filas son ejemplos, columnas son
+  *features* y la última columna guarda la respuesta.
+- Una regla de la sesión 4 es un **modelo pequeño escrito por una persona**: dos
+  o tres *features* comparadas con umbrales elegidos a mano. Un modelo aprendido
+  elige las *features*, los umbrales y las combinaciones a partir de filas
+  etiquetadas.
+- La herramienta produce las filas; las **etiquetas vienen de una lista de
+  ataques separada**, con un host y un rango temporal.
+
+Tres problemas de esas etiquetas:
+
+1. **Coarse labels.** Un host que corre un *beacon* también navega. Todas sus
+   filas en el rango llevan la etiqueta *beacon*, incluso las normales.
+2. **Class imbalance.** En la captura de la práctica un *scan* es una ventana
+   etiquetada, pero también más de mil *flows* etiquetados (cada sonda es un
+   *flow*): la unidad de la tabla cambia lo raro que parece un ataque.
+3. **Leakage.** Algunas columnas regalan la respuesta, como la dirección IP del
+   atacante. Un modelo que las aprende funciona en esa captura y en ninguna otra.
+
+| | Threshold rules | Learned models |
+|---|---|---|
+| **Fuerza** | baratas, rápidas, cada alerta tiene una razón clara | combinan muchas *features* y encuentran límites solas |
+| **Debilidad** | umbrales a mano; un *scan* lento o un *beacon* con *jitter* pasan | necesitan datos etiquetados y sus decisiones cuesta más explicar |
+| **Necesitan** | una persona que conozca el ataque | ejemplos de ataques y de tráfico normal |
+
+Las reglas dan una **baseline** que un modelo debe batir y una forma de
+comprobarlo; el modelo puede cubrir lo que las reglas pierden.
+
+### Lecturas
+
+Axelsson (2000), *The Base-Rate Fallacy*; Sommer y Paxson (2010), *Outside the
+Closed World*; McCanne y Jacobson (1993), *The BSD Packet Filter*; Paxson
+(1999), *Bro*.
+
+::: {.callout-note}
+## Cifras que hay que saber
+
+- Pipeline de **4 etapas** (sesiones 1–4) más la capa de alertas (sesión 5);
+  rama a `labelled tables` desde `features`.
+- Ventana de **30 s**; un *slow scan* de **3,5 min** produce **7 alertas** →
+  **1 incidente**.
+- Base-rate: **100 000 ventanas/día**, **2** con ataque, **FPR 1 %** →
+  ~**1 000** alertas, precision **2/1002 ≈ 0,2 %**, **500 alertas por ataque**.
+- Umbrales por encima del percentil **99** del tráfico normal.
+- **Un** *scan* = **1 ventana** etiquetada = **más de 1 000 flows** etiquetados.
+- Filtro BPF de ejemplo: `tcp port 443`; el filtro corre en el kernel.
+- Tablas: `features.csv` (fila por *flow*) y `windows.csv` (fila por host y
+  ventana de 30 s).
+:::
+
+::: {.callout-warning}
+## Trampas de examen
+
+- No confundas **alert level** con **incident level**: 7 alertas no son 7
+  incidentes, y cambiar el tamaño de ventana cambia el primer número.
+- Un **FPR del 1 % no es suficiente** para un evento raro: la precisión cae al
+  0,2 %. La tasa se mide por ventana o por *flow*, nunca por ataque.
+- El cifrado **no oculta** cabeceras, *timing* ni tamaños: el sensor no lee el
+  contenido y aun así funciona.
+- Fichero e interfaz usan **la misma llamada libpcap**; lo que cambia es que el
+  vivo no termina y hay que hacer *flush* al detenerlo.
+- La ventana no se cierra por un reloj, sino por la llegada de un paquete
+  posterior; en un enlace tranquilo las alertas se retrasan.
+- La regla **beacon** corre al final: en *live* no dispara hasta que se paran o
+  se revisen los *flows* periódicamente.
+- Si el programa es lento se pierden paquetes: mira `pcap_stats`, baja la *snap
+  length* y filtra con BPF en el kernel. Un paquete perdido deja un *flow* sin
+  SYN.
+- La memoria no es infinita: un *scan* o un *flood* de fuentes falsas puede
+  agotar la tabla. Es mejor informar de sobrecarga que callar.
+- Las etiquetas son **coarse**, están desbalanceadas según la unidad de fila y
+  pueden filtrar la IP del atacante (*leakage*).
+- No afines y probéis en la misma captura: el umbral puede haber aprendido una
+  impresora que parece un *beacon*.
+- Una regla no es un modelo aprendido: es la *baseline* que el modelo debe
+  batir. Y una regla publicada enseña al atacante a quedarse justo por debajo.
+:::
+
+## Ejercicios
+
+Base-rate de la sesión 5. Calcula falsas alarmas, precisión y cuántas alertas
+hay que leer por ataque:
+
+```{pyodide}
+ventanas = 100_000
+ataques = 2
+fpr = 0.01
+
+fp = (ventanas - ataques) * fpr
+tp = ataques
+precision = tp / (tp + fp)
+
+print(f"TP = {tp}, FP ≈ {fp:.0f}")
+print(f"precision = {precision:.4%}")
+print(f"alertas por ataque ≈ {fp / tp:.0f}")
+```
+
+Agrupa las siete alertas de un *slow scan* en ventanas de 30 s con pandas. Cada
+grupo es un posible incidente:
+
+```{pyodide}
+import pandas as pd
+
+alertas = pd.DataFrame({
+    "regla": ["scan"] * 7,
+    "fuente": ["10.0.0.9"] * 7,
+    "tiempo_s": [5, 38, 71, 104, 137, 170, 203],
+})
+
+alertas["ventana"] = (alertas["tiempo_s"] // 30).astype(int)
+resumen = alertas.groupby("ventana").size()
+print(resumen)
+print("ventanas de 30 s distintas:", len(resumen))
+print("esos 7 alertas se agrupan en 1 incidente (misma regla+fuente+destino)")
+```
+
+Completa la precisión del mismo ejemplo:
+
+```{pyodide}
+#| exercise: precision_base_rate
+ventanas = 100_000
+ataques = 2
+fpr = 0.01
+
+fp = (ventanas - ataques) * fpr
+tp = ataques
+precision = ______ / (______ + fp)
+
+print(f"precision = {precision:.4%}")
+```
+
+::: {.hint exercise="precision_base_rate"}
+::: {.callout-note}
+El numerador son los ataques detectados y el denominador son todos los
+ataques detectados **más** las falsas alarmas. Las dos celdas valen lo mismo.
+:::
+:::
+
+::: {.solution exercise="precision_base_rate"}
+::: {.callout-tip}
+Es `precision = tp / (tp + fp)`, es decir `2 / (2 + 1000) ≈ 0,2 %`. Por eso
+hacen falta 500 alertas para encontrar un ataque.
+:::
+:::
+
+**Fuente:** [session-05-theory.pdf](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/docs/sessions/session-05/session-05-theory.pdf)

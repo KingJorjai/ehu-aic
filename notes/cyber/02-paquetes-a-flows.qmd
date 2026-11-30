@@ -1,0 +1,200 @@
+---
+title: "De paquetes a flows"
+---
+
+## Objetivos
+
+Al terminar este módulo debes ser capaz de:
+
+- Explicar por qué la detección basada en red suele operar sobre flows y no sobre paquetes individuales.
+- Definir un flow y explicar cómo se asigna su dirección (forward frente a backward).
+- Describir cómo un flow empieza, se actualiza y se cierra, por timeout o por TCP FIN o RST.
+- Nombrar al menos un formato real de flow export y relacionar sus campos con los que tú calculas.
+- Explicar qué puede y qué no puede decirle a un detector un flow record.
+
+## Contenido
+
+### Why flows
+
+- Un segmento ocupado lleva demasiados paquetes para almacenarlos o inspeccionarlos uno a uno. Una flow table comprime el flujo en varios órdenes de magnitud conservando la estructura que importa para la detección.
+- Casi todas las preguntas de detección son sobre una conversación completa, no sobre un paquete: cuánto duró, cuánto dato se movió, en qué dirección, a cuántos destinos. Un paquete solo rara vez responde a alguna.
+- Por eso la network intrusion detection, tanto en investigación como en herramientas comerciales, se construye sobre flow records mucho más a menudo que sobre paquetes crudos.
+
+### El flow, revisado
+
+La sesión 1 definió un flow como los paquetes que comparten un 5-tuple en una ventana. Dos detalles completan la definición:
+
+- **Direction.** Un flow es bidireccional: los paquetes de A a B y de B a A pertenecen al mismo flow. El endpoint que envió el primer paquete fija la dirección **forward**; el otro lado es **backward**.
+- **Una clave, dos direcciones.** Para buscar un flow con una sola clave sea cual sea el lado que envió el paquete, los dos endpoints se ordenan numéricamente en un **canonical pair**. Así ambas direcciones de una conversación mapean a la misma clave.
+
+La dirección y la clave son cosas distintas: la clave es canonical y no depende de quién empezó; la dirección forward sí depende del primer paquete.
+
+### Un flow no es una session
+
+| Session | Flow |
+|---|---|
+| El intercambio completo de una conexión, desde el establecimiento hasta el cierre. | Un summary record. |
+| Una sola en el cable. | Si una sesión TCP está idle más tiempo que el timeout, se parte en dos flow records aunque siga siendo una sesión. |
+| — | Varios intercambios UDP cortos al mismo servidor separados por más del timeout son varios flows, aunque una persona los llame la misma actividad. |
+
+La flow table es una aproximación del tráfico, elegida por ser barata de mantener. Las sesiones 3 y 4 se construyen sobre esta aproximación, no sobre las sessions subyacentes.
+
+### Construcción y cierre de un flow
+
+#### Actualización por paquete
+
+Cada paquete que coincide con un flow abierto lo actualiza:
+
+- un contador de packets y bytes, separado para forward y backward;
+- un contador de paquetes que llevan cada TCP flag (SYN, ACK, FIN, RST), con sentido solo para TCP;
+- el timestamp del último paquete, que da la duration del flow y la media móvil del tiempo entre paquetes.
+
+Nada de esto exige mirar el payload: todo lo que contiene un flow record sale solo de las cabeceras.
+
+#### Cierre
+
+- **Idle timeout.** Si no llega un paquete del mismo 5-tuple en el timeout (**60 segundos en el practical**), el flow se escribe y se cierra. El siguiente paquete que coincida inicia un flow nuevo.
+- **TCP FIN o RST.** Cualquiera de los dos extremos que termine la conexión cierra el flow en el acto. Es una simplificación: un cierre real necesita FIN de ambos lados, pero cerrar con el primero basta para capturar la señal útil.
+
+```{pyodide}
+# Esquema de los campos que se actualizan, separados por dirección.
+import pandas as pd
+
+flow = pd.Series({
+    "fwd_pkts": 3, "fwd_bytes": 180,
+    "bwd_pkts": 2, "bwd_bytes": 2400,
+    "SYN": 1, "ACK": 1, "FIN": 0, "RST": 0,
+    "last_ts": 12.5,
+})
+print("totales:", flow.fwd_pkts + flow.bwd_pkts, flow.fwd_bytes + flow.bwd_bytes)
+print("fwd_byte_share:", round(flow.fwd_bytes / (flow.fwd_bytes + flow.bwd_bytes), 3))
+```
+
+### Timeouts en la práctica
+
+Una herramienta offline de una sola pasada solo detecta un idle timeout cuando llega un paquete posterior para la misma clave. Si nunca vuelve nada, el flow permanece abierto hasta que termina la captura, momento en que se vuelca de todos modos.
+
+El valor del timeout es un compromiso:
+
+- **Timeout corto:** más flow records más cortos; más detalle, pero una conversación charlatana puede quedar troceada en muchas piezas.
+- **Timeout largo:** menos registros más largos; más barato de almacenar, pero actividad distinta sobre el mismo 5-tuple puede quedar mezclada.
+
+Los valores por defecto clásicos de NetFlow muestran la separación: idle timeout de unos **15 segundos** y un **active timeout** aparte (unos **30 minutos**) que fuerza el cierre de un flow que simplemente ha durado mucho.
+
+> **NetFlow** (Cisco, años 1990) es un protocolo de medición de tráfico integrado en la mayoría de routers y switches empresariales. Un router exporta un registro resumen por flow a un colector sin almacenar los paquetes.
+
+### Flow records en la práctica
+
+La flow table que construyes es una versión pequeña de herramientas que ya corren en producción:
+
+| Formato | Qué exporta |
+|---|---|
+| NetFlow / IPFIX | Un registro por flow desde routers y switches: 5-tuple, byte y packet counts y timestamps. **IPFIX es la estandarización IETF de NetFlow**. |
+| Zeek `conn.log` | Una línea por conexión desde una herramienta de captura en host: duration, bytes en cada dirección, packet counts y cómo terminó la conexión. |
+| `flows.csv` | La misma idea, deliberadamente reducida a lo que necesita el curso. |
+
+### Lo que revela un flow record
+
+Los mismos campos, interpretados de otra forma, describen actividades distintas:
+
+| Patrón en el flow record | Lectura posible |
+|---|---|
+| Muchos flows cortos de una fuente a muchos destination ports. | Port scan. |
+| Un flow con un byte count grande y de un solo lado. | Posible data transfer out. |
+| Muchos flows cortos al mismo destino a intervalos regulares. | Beacon. |
+
+La sesión 4 convierte exactamente estos patrones en threshold detectors sobre la flow table de esta sesión.
+
+### Lo que los flows no ven
+
+- Un flow record **no tiene payload**: no puede decirte qué pidió un web request, qué contenía un fichero ni qué decía un email.
+- El tráfico cifrado se ve igual a nivel de flow tanto si lleva algo corriente como algo malicioso. Es un límite de los datos, no del detector construido sobre ellos.
+- La tabla de detection problems de la sesión 1 sigue aplicando: malware detection necesita datos de fichero y proceso; phishing necesita datos de email y URL. Los flows son la unidad correcta para **network intrusion** y **denial of service**, no para todos los problemas.
+
+::: {.callout-note}
+## Cifras que hay que saber
+
+- **5** campos del 5-tuple: source IP, destination IP, source port, destination port y protocol.
+- **60 segundos**: idle timeout del practical; un gap mayor cierra el flow y el siguiente paquete abre otro.
+- **15 segundos** de idle timeout y **≈ 30 minutos** de active timeout en los valores clásicos de NetFlow.
+- **4** TCP flags contados por paquete: SYN, ACK, FIN y RST (solo para TCP).
+- **3** formatos reales citados: NetFlow / IPFIX, Zeek `conn.log` y `flows.csv`.
+- **3** patrones legibles en un flow record: port scan, data transfer out y beacon.
+- **IPFIX** es la estandarización IETF de NetFlow (RFC 7011 en la lectura recomendada).
+:::
+
+::: {.callout-warning}
+## Trampas de examen
+
+- **Flow ≠ session.** Un timeout parte una sesión TCP en dos flows; varios UDP cortos separados por el timeout son varios flows. La flow table es una aproximación barata, no la verdad del cable.
+- La dirección forward la decide **el primer paquete**, no el rol de cliente o servidor; para la clave hay que ordenar los endpoints en canonical pair, no usar el orden de llegada.
+- En una herramienta offline de una pasada el timeout **no se detecta hasta que llega el paquete siguiente**; si no llega, el flow se cierra al final de la captura.
+- Cerrar en el **primer FIN** es una simplificación deliberada: un shutdown real requiere FIN de ambos extremos.
+- Timeout corto y largo no son “mejor” y “peor”: trocear o mezclar es el coste respectivo.
+- Un flow no tiene payload: la ceguera ante el cifrado es una limitación de los datos, no una bug del detector.
+- No pierdas la dirección: contar solo paquetes sin separar forward y backward elimina justo la señal de upload y de scan.
+:::
+
+## Ejercicios
+
+Construye una clave canónica para que un paquete de vuelta mapee al mismo flow que el de ida.
+
+```{pyodide}
+import ipaddress
+
+def canonical_key(src_ip, dst_ip, src_port, dst_port, proto):
+    a = (int(ipaddress.ip_address(src_ip)), src_port)
+    b = (int(ipaddress.ip_address(dst_ip)), dst_port)
+    if a <= b:
+        return (a[0], a[1], b[0], b[1], proto)
+    return (b[0], b[1], a[0], a[1], proto)
+
+ida = canonical_key("10.0.0.1", "10.0.0.2", 50000, 443, 6)
+vuelta = canonical_key("10.0.0.2", "10.0.0.1", 443, 50000, 6)
+print(ida, vuelta, "misma clave:", ida == vuelta)
+```
+
+Simula el cierre por idle timeout con una sola pasada: un gap mayor que el timeout abre un flow nuevo.
+
+```{pyodide}
+import pandas as pd
+
+pkts = pd.DataFrame({"t": [0, 5, 12, 75, 80, 200], "key": ["A"] * 6})
+pkts["flow_id"] = 0
+timeout = 60
+flow_id, starts = 0, [0]
+for i in range(1, len(pkts)):
+    if pkts.loc[i, "t"] - pkts.loc[i - 1, "t"] > timeout:
+        flow_id += 1
+        starts.append(i)
+    pkts.loc[i, "flow_id"] = flow_id
+print(pkts[["t", "flow_id"]])
+print("flows =", flow_id + 1, "| gaps que cierran:", [pkts.loc[i, "t"] for i in starts[1:]])
+```
+
+Completa el timeout del practical en el simulador de cierre.
+
+```{pyodide}
+#| exercise: s2_timeout_blanks
+times = [0, 10, 80, 95]
+timeout = ______  # segundos, valor del practical
+flows = 1
+for anterior, actual in zip(times, times[1:]):
+    if actual - anterior > timeout:
+        flows += 1
+print("flows =", flows)
+```
+
+::: {.hint exercise="s2_timeout_blanks"}
+::: {.callout-note}
+El practical usa un idle timeout de 60 segundos. El salto de 10 a 80 lo supera; el de 80 a 95 no.
+:::
+:::
+
+::: {.solution exercise="s2_timeout_blanks"}
+::: {.callout-tip}
+Escribe `timeout = 60`. Los gaps son 10, 70 y 15: solo el segundo cierra el flow, así que el resultado es `flows = 2`.
+:::
+:::
+
+**Fuente:** [session-02-theory.pdf](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/docs/sessions/session-02/session-02-theory.pdf)

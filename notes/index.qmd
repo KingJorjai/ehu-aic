@@ -1,0 +1,60 @@
+---
+title: "AI in Cybersecurity · Apuntes de examen"
+subtitle: "Teoría completa de las dos pistas del curso (UPV/EHU)"
+---
+
+Estos apuntes cubren **toda la teoría vista en el curso**, sin ejemplos de los
+proyectos: definiciones, tablas, fórmulas, cifras concretas y los errores que las
+diapositivas señalan explícitamente. Están derivados de las diapositivas
+oficiales de las sesiones 1–7, del material de aprendizaje supervisado y del
+cuaderno de ejemplos adversarios.
+
+## Cómo usarlos
+
+- Cada módulo tiene **objetivos**, **definiciones**, una caja de **cifras que hay
+  que saber**, una caja de **trampas de examen** y ejercicios.
+- Los bloques de código se pueden **editar y ejecutar en el navegador**
+  (pulsa *Run Code*): corren Python con numpy, pandas, matplotlib y scikit-learn
+  mediante Pyodide, sin servidor.
+- Los ejercicios llevan **pistas y solución**. La solución está oculta; usa el
+  botón *Show Solution* solo después de intentarlo.
+- Las celdas de PyTorch se muestran como código resaltado, sin salida ni
+  ejecución en el navegador: PyTorch no corre en Pyodide. Enlazan al cuaderno
+  original para ejecutarlas en Colab.
+
+::: {.callout-tip}
+## Lo que más suele caer
+
+Las dos fichas de referencia —[Fórmulas](recursos/formulas.qmd) y
+[Cifras y nombres](recursos/cifras.qmd)— reúnen lo que no merece quedarse a medias
+el día del examen. En particular, los **dos ejemplos distintos de base-rate**
+(sesión 1 y sesión 5) y las **tres escalas de ataque** (·2, ·50 y ·51.200).
+:::
+
+## Índice
+
+### Pista de IA
+
+1. [Aprendizaje supervisado](ai/01-aprendizaje-supervisado.qmd) — instancias, atributos, clasificación y regresión, familias de modelos, sesgo-varianza.
+2. [Preprocesado](ai/02-preprocesado.qmd) — ruido, outliers, missing values, escalado, codificación, `Pipeline`, PCA.
+3. [Evaluación honesta](ai/03-evaluacion.qmd) — matriz de confusión, precision/recall/F1, k-fold y validación agrupada, fugas.
+4. [Aprendizaje no supervisado](ai/04-no-supervisado.qmd) — PCA, KMeans, jerárquico, DBSCAN, silhouette.
+5. [Series temporales](ai/05-series-temporales.qmd) — suavizado, STL, forecasting, ventanas.
+6. [Redes neuronales](ai/06-redes-neuronales.qmd) — MLP en PyTorch, CNN, LSTM/GRU, attention y Transformer.
+7. [Aprendizaje adversario](ai/07-adversarial.qmd) — FGSM, PGD, transferibilidad, adversarial training, taxonomía de ataques.
+
+### Pista Cyber
+
+8. [Panorama de amenazas](cyber/01-panorama-amenazas.qmd) — CIA, actores, kill chain, MITRE ATT&CK, base-rate y costes de error.
+9. [De paquetes a flows](cyber/02-paquetes-a-flows.qmd) — 5-tuple, dirección, cierre por timeout o FIN/RST, NetFlow.
+10. [De flows a features](cyber/03-flows-a-features.qmd) — features por flow, ventanas por host, baseline percentil, artefactos del sensor.
+11. [De features a comportamiento](cyber/04-comportamiento-y-reglas.qmd) — estados TCP, scans, floods, beacons, DGA, reglas de umbral.
+12. [El mini-NIDS](cyber/05-mini-nids.qmd) — pipeline, vivo vs. fichero, incidentes, evasión, tablas etiquetadas.
+13. [DoS: ataques](cyber/06a-dos-ataques.qmd) — recursos, floods, agotamiento de estado, reflexión y amplificación, DNS, capa 7.
+14. [DoS: botnets y defensa](cyber/06b-dos-botnets-defensa.qmd) — ciclo del botnet, Mirai, detección, mitigación e IA.
+15. [Malware como datos](cyber/07-malware-como-datos.qmd) — análisis estático/dinámico, PE, histograma e imagen de bytes, datasets y fallos de evaluación.
+
+### Referencia rápida
+
+- [Todas las fórmulas](recursos/formulas.qmd)
+- [Todos los nombres y cifras](recursos/cifras.qmd)

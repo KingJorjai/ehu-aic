@@ -1,0 +1,293 @@
+---
+title: "Panorama de amenazas y el problema de detección"
+---
+
+## Objetivos
+
+Al terminar este módulo debes ser capaz de:
+
+- Explicar la tríada CIA e identificar las principales categorías de threat actor.
+- Distinguir un attack surface de un attack vector.
+- Situar un incidente en la cyber kill chain y en MITRE ATT&CK.
+- Nombrar los detection problems recurrentes y describir un labelled example para cada uno.
+- Explicar cómo se agrega el tráfico de red en flows.
+- Definir precision, recall y el false-positive rate, y explicar el base-rate problem.
+
+## Contenido
+
+### Security goals: la tríada CIA
+
+- **Confidentiality.** Solo las partes autorizadas pueden leer los datos. Se viola con theft, network sniffing o weak access control.
+- **Integrity.** Los datos y los sistemas solo se modifican mediante acciones autorizadas. Se viola con tampering, fraudulent transactions y malware.
+- **Availability.** El servicio responde cuando se necesita. Se viola con denial-of-service attacks, ransomware y wiper malware.
+
+El modelo se amplía a veces con **authenticity**, **non-repudiation** y **accountability**.
+
+### Threat actors
+
+La categoría del actor determina la evidencia disponible: un opportunistic attacker genera grandes volúmenes de actividad visible, mientras que un advanced persistent threat actúa despacio y deja pocas huellas.
+
+| Actor | What drives them | Resources | Typical activity |
+|---|---|---|---|
+| Opportunists | curiosity, status | low, reused tools | scanning, off-the-shelf malware |
+| Cybercriminals | money | medium to high | ransomware, banking trojans, fraud |
+| Hacktivists | a cause, publicity | low to medium | DDoS, leaks |
+| Insiders | grievance, money, coercion, carelessness | legitimate access | data theft, sabotage, misuse |
+| Nation-state / APT | espionage, strategic effect | high, patient | quiet long-term intrusions, supply-chain |
+
+**Regla actor → evidencia:** antes de elegir features, piensa en quién ataca. La misma detección que funciona contra un scan masivo no sirve contra una intrusión silenciosa de largo plazo.
+
+### Attack surface frente a attack vector
+
+| Attack surface | Attack vector |
+|---|---|
+| Cada punto que un atacante podría alcanzar: exposed services, ports, APIs, input fields, accounts, third parties y physical access. | La ruta concreta del ataque: un phishing email, un VPN sin parchear, una weak password o un malicious USB device. |
+| Se reduce desactivando lo que no se usa, aplicando patches, con least privilege y con network segmentation. | Es una decisión del atacante dentro de una superficie dada. |
+
+**Un surface, muchos vectores.** Un servidor web público forma parte de la superficie; la SQL injection a través de su login form es un vector concreto. Reducir la superficie no elimina por sí solo todos los vectores.
+
+### Cómo se desarrolla un ataque: la cyber kill chain
+
+Modelo simple de Lockheed Martin que divide el ataque en etapas. Detenerlo en una etapa temprana limita el daño:
+
+`Recon → Weaponise → Deliver → Exploit → Install → C2 → Actions`
+
+- Las etapas anteriores a **Deliver** son en gran medida invisibles para el defensor.
+- Desde **Deliver** hasta **Command and Control** es donde los sensores de red y de endpoint aportan más información.
+- **Actions on Objectives** es la etapa en que ocurre el daño: data exfiltration, file encryption o financial theft.
+
+#### Command and control (C2)
+
+Una vez instalado, el malware contacta con un servidor controlado por el atacante para recibir instrucciones.
+
+- El contacto suele producirse a intervalos regulares: **beaconing**.
+- Normalmente se oculta en canales ordinarios: HTTPS, DNS o una cloud service API.
+- Interrumpir el canal de C2 normalmente detiene la intrusión.
+
+Una conexión regular a un destino inexplicable es uno de los comportamientos más detectables. El beaconing se estudia en el módulo 04.
+
+### MITRE ATT&CK
+
+Catálogo estructurado de comportamiento observado del adversario. Una **tactic** es el objetivo del atacante; una **technique** es el método para conseguirlo. Cada technique documenta procedures, data sources relevantes y detection guidance.
+
+Las 14 tácticas literales son:
+
+1. Reconnaissance
+2. Resource Development
+3. Initial Access
+4. Execution
+5. Persistence
+6. Privilege Escalation
+7. Defense Evasion
+8. Credential Access
+9. Discovery
+10. Lateral Movement
+11. Collection
+12. Command and Control
+13. Exfiltration
+14. Impact
+
+**Kill chain frente a ATT&CK.** La kill chain tiene siete etapas de alto nivel e indica cuánto ha progresado la intrusión. ATT&CK tiene catorce tácticas y cientos de techniques, y describe con precisión qué se hizo y cómo pudo observarse. En la práctica, la etapa da la **narrativa** y la technique da la base para una **detection rule** y para una **label**.
+
+#### Una intrusión mapeada a ATT&CK
+
+| What was observed | Tactic | Kill-chain |
+|---|---|---|
+| Phishing email with a macro attachment | Initial Access | Deliver |
+| Macro starts PowerShell | Execution | Exploit |
+| Registry Run key added | Persistence | Install |
+| Credentials read from LSASS | Credential Access | Actions |
+| Hosts and shares enumerated | Discovery | Actions |
+| Remote execution onto the file server | Lateral Movement | Actions |
+| Sensitive documents archived | Collection | Actions |
+| Upload over HTTPS to an outside host | Exfiltration / C2 | C2 / Actions |
+
+Cada fila es un punto donde la detección es posible y un candidato a label para un modelo supervisado.
+
+### Detection problems y sus datos
+
+Casi todo pasa hoy por la red: cloud services, remote work, mobile devices y las conexiones entre ellos. El tráfico del atacante cruza la red para entrar, comunicarse, moverse entre sistemas o sacar datos; y puede observarse sin instalar nada en cada dispositivo.
+
+| Problem | Unit scored | What you observe | Label |
+|---|---|---|---|
+| Malware detection | file or process | Windows executable fields, byte n-grams, imports, strings; API calls | benign or family |
+| Network intrusion | flow, session or packet window | 5-tuple, duration, byte and packet counts, flags, timing | benign or attack class |
+| Phishing and spam | email or URL | headers, text, links, sender and domain reputation | legitimate or phishing |
+| Denial of service | time window or target | packet and request rates, source entropy, SYN/ACK ratio | normal or under attack |
+
+Todos tienen la misma estructura: una **unit of analysis**, un conjunto de **features** y una **label**.
+
+#### Agrupación del tráfico de red
+
+- **Packet.** Un único mensaje; detalle completo, pero volumen enorme.
+- **5-tuple.** Source IP, destination IP, source port, destination port y protocol: identifica una conversación.
+- **Flow.** Los paquetes que comparten 5-tuple en una ventana, resumidos por duration, packet y byte counts, TCP flag counts y timing statistics.
+- **Session.** El intercambio completo de una conexión.
+
+La mayor parte de la detección basada en red opera sobre flows: son compactos y conservan la estructura del tráfico.
+
+#### Fuentes de datos y etiquetas
+
+- **Files:** binaries, documents y scripts, analizados estáticamente o ejecutados en un sandbox.
+- **Network:** packets, flows y Zeek logs.
+- **Host:** process creation, authentication events, file y registry changes y EDR telemetry.
+- **Application:** web y proxy logs, el mail gateway y el identity provider.
+
+Las labels son **scarce**, **costly to produce**, **unreliable** y pierden validez cuando las técnicas del atacante cambian (**obsolescencia**).
+
+### Paradigmas de detección
+
+| Paradigm | Idea | Trade-off |
+|---|---|---|
+| Signature | matches known malicious patterns | precise, few false positives; cannot detect novel attacks |
+| Specification | defines permitted behaviour y marca todo lo demás | effective on constrained systems; struggles on dynamic ones |
+| Anomaly | models normal behaviour y marca desviaciones | detects novel attacks; noisy; requires a clean baseline |
+
+Supervised learning puede verse como una signature que generaliza a entradas nunca vistas. Anomaly detection corresponde al paradigma unsupervised.
+
+### Por qué la decisión es difícil
+
+Cada decisión cae en uno de cuatro resultados:
+
+|  | flagged | not flagged |
+|---|---|---|
+| attack | true positive (TP) | false negative (FN) |
+| benign | false positive (FP) | true negative (TN) |
+
+```latex
+recall = \frac{TP}{TP + FN}
+precision = \frac{TP}{TP + FP}
+FPR = \frac{FP}{FP + TN}
+```
+
+Recall es la fracción de ataques detectada; precision, la fracción de alertas genuine; y el false-positive rate, la fracción de tráfico benigno marcado. Accuracy combina los cuatro resultados, pero cuando casi todo el tráfico es benigno queda dominada por los true negatives y no informa.
+
+#### El base-rate problem
+
+Un segmento con 1 000 000 flows/día de los cuales 100 son maliciosos tiene un base rate del 0,01 %. Con un detector al 99 % de detection rate y 1 % de false-positive rate:
+
+|  | flagged | not flagged |
+|---|---|---|
+| attack (100) | 99 | 1 |
+| benign (999 900) | ≈ 9 999 | ≈ 989 901 |
+
+```latex
+precision = \frac{99}{99 + 9\,999} \approx 1\%
+```
+
+El detector acierta el 99 % de cada clase y aun así produce unas cien falsas alertas por cada verdadera. Su accuracy global es 98,99 %, un número inútil aquí.
+
+#### Score, threshold y operating point
+
+Un detector produce un **score**, no una decisión binaria. Un **threshold** convierte el score en una decisión de marcar o ignorar:
+
+- Bajar el threshold aumenta las detecciones y también las falsas alertas.
+- Subirlo reduce las falsas alertas y aumenta los ataques perdidos.
+
+Ambos objetivos no pueden mejorar a la vez. La elección se llama **operating point**; la curva precision-recall muestra el compromiso completo.
+
+#### Costes asimétricos de error
+
+- **False negative:** una intrusión perdida; puede causar breach, data loss o downtime. Es raro pero caro.
+- **False positive:** un analista dedica unos minutos a investigar un no-evento. El coste individual es pequeño, pero se vuelve importante a razón de miles por día.
+
+El cost model fija el operating point: el threshold se elige según las alertas que los analistas pueden revisar cada día. Después se informa la performance en ese punto, por ejemplo **recall at a fixed false-positive rate** o **precision among the top k alerts**. Marcar todos los casos no es realista.
+
+La consecuencia para el curso: el class imbalance es la condición normal; la evaluación debe reflejar las condiciones de operación (FPR a volumen completo, cost curves y separación de los datos por tiempo); los modelos se degradan cuando cambia el tráfico y requieren monitorización; y los atacantes se adaptan y evaden los detectores.
+
+::: {.callout-note}
+## Cifras que hay que saber
+
+- **3** objetivos de seguridad (confidentiality, integrity, availability) y **3** extensiones (authenticity, non-repudiation, accountability).
+- **5** threat actors: Opportunists, Cybercriminals, Hacktivists, Insiders, Nation-state / APT.
+- **4** formas de reducir el attack surface: disable unused, patching, least privilege y network segmentation.
+- **7** etapas de la cyber kill chain: Recon, Weaponise, Deliver, Exploit, Install, C2, Actions.
+- **14** tácticas MITRE ATT&CK y **8** observaciones del ejemplo mapeadas en la tabla.
+- **4** detection problems (malware, network intrusion, phishing/spam, DoS) y **4** fuentes de datos (files, network, host, application).
+- Base rate del ejemplo: **1 000 000** flows/día, **100** maliciosos (**0,01 %**), **99 %** de detección y **1 %** de FPR → **99** TP, **≈ 9 999** FP, precision **≈ 1 %**, accuracy **98,99 %**.
+:::
+
+::: {.callout-warning}
+## Trampas de examen
+
+- **Accuracy engaña.** Con 99 TP y ≈ 9 999 FP el acierto global es 98,99 %; hay que dar recall, precision y FPR.
+- No confundir **attack surface** (todos los puntos alcanzables) con **attack vector** (la ruta concreta). Un servidor web es surface; una SQLi en su login form es vector.
+- Las etapas **anteriores a Deliver** quedan fuera de la visibilidad del defensor: no se puede “detectar” la fase de Weaponise con sensores de red.
+- **Kill chain = narrativa**, **ATT&CK = reglas y etiquetas**. Decir que ATT&CK tiene 7 etapas (o que la kill chain tiene 14) es un error.
+- Supervised learning no es sinónimo de anomaly detection: el primero generaliza una signature; el segundo es unsupervised y necesita un baseline limpio.
+- Los flows son la unidad correcta para **network intrusion** y **DoS**, no para malware detection ni phishing: esos necesitan datos de fichero/proceso o de email/URL.
+- Las labels son scarce, costly, unreliable y quedan obsoletas: no las trates como verdad permanente.
+- Los costes de FN y FP no son simétricos: bajar el threshold no “mejora” el detector, solo mueve el operating point.
+:::
+
+## Ejercicios
+
+Calcula el resultado del ejemplo de base-rate: cuántos TP, FP y cuánta precision produce un detector con 99 % de recall y 1 % de FPR sobre 1 000 000 flows con 100 ataques.
+
+```{pyodide}
+import numpy as np
+
+flows_per_day = 1_000_000
+attacks = 100
+benign = flows_per_day - attacks
+recall, fpr = 0.99, 0.01
+
+tp = attacks * recall
+fn = attacks - tp
+fp = benign * fpr
+tn = benign - fp
+precision = tp / (tp + fp)
+accuracy = (tp + tn) / flows_per_day
+
+print("base rate =", attacks / flows_per_day)
+print(f"TP={tp:.0f} FN={fn:.0f} FP={fp:.1f} TN={tn:.0f}")
+print(f"precision={precision:.4f} accuracy={accuracy:.4f}")
+```
+
+Construye la matriz de confusión con pandas y comprueba las tres métricas de la diapositiva.
+
+```{pyodide}
+import pandas as pd
+
+cm = pd.DataFrame(
+    [[99, 1], [9_999, 989_901]],
+    index=["attack", "benign"],
+    columns=["flagged", "not flagged"],
+)
+print(cm)
+
+tp = cm.loc["attack", "flagged"]
+fn = cm.loc["attack", "not flagged"]
+fp = cm.loc["benign", "flagged"]
+tn = cm.loc["benign", "not flagged"]
+print("recall   =", tp / (tp + fn))
+print("precision=", tp / (tp + fp))
+print("FPR      =", fp / (fp + tn))
+```
+
+Completa la definición de F1 a partir de precision y recall.
+
+```{pyodide}
+#| exercise: s1_f1_blanks
+import numpy as np
+
+tp, fp, fn = 90, 9_000, 10
+precision = tp / (tp + fp)
+recall = tp / (tp + fn)
+f1 = 2 * precision * recall / (______)
+print("F1 =", f1)
+```
+
+::: {.hint exercise="s1_f1_blanks"}
+::: {.callout-note}
+F1 es la media armónica de precision y recall: el denominador es la suma de ambas.
+:::
+:::
+
+::: {.solution exercise="s1_f1_blanks"}
+::: {.callout-tip}
+La línea que falta es `f1 = 2 * precision * recall / (precision + recall)`. Con estos números, precision ≈ 0,0099 y recall ≈ 0,900, así que F1 ≈ 0,0195: baja porque casi todas las alertas son falsas.
+:::
+:::
+
+**Fuente:** [session-01-theory.pdf](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/docs/sessions/session-01/session-01-theory.pdf)

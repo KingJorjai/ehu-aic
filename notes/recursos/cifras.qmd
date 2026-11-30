@@ -1,0 +1,135 @@
+---
+title: "Ficha 2 · Nombres y cifras"
+subtitle: "Lo que conviene tener memorizado, ordenado por sesión"
+---
+
+::: {.callout-tip}
+Los números se han tomado literalmente de las diapositivas. Si un ejercicio
+pide una cifra, busca aquí primero y contrasta después con el módulo
+correspondiente.
+:::
+
+## Sesión 1 · Panorama de amenazas
+
+| Concepto | Cifra / lista |
+|---|---|
+| CIA triad | Confidentiality, Integrity, Availability (+ authenticity, non-repudiation, accountability) |
+| Threat actors | 5: Opportunists, Cybercriminals, Hacktivists, Insiders, Nation-state/APT |
+| Cyber kill chain | 7 etapas: Reconnaissance → Weaponise → Deliver → Exploit → Install → Command & Control → Actions on Objectives |
+| Visibilidad | Pre-Delivery mayormente invisible; Delivery a C2 es donde más se ve |
+| MITRE ATT&CK | 14 tácticas: Reconnaissance, Resource Development, Initial Access, Execution, Persistence, Privilege Escalation, Defense Evasion, Credential Access, Discovery, Lateral Movement, Collection, Command and Control, Exfiltration, Impact |
+| 5-tuple | source IP, destination IP, source port, destination port, protocol |
+| Detection problems | 4: malware detection, network intrusion, phishing/spam, denial of service |
+| Paradigmas | 3: signature, specification, anomaly |
+| Base-rate | 1.000.000 flows/día; 100 maliciosos (0,01 %); detección 99 %; FPR 1 %; 99 TP; ~9.999 FP; precision ≈ 1 %; accuracy 98,99 % |
+
+## Sesión 2 · De paquetes a flows
+
+| Concepto | Cifra / lista |
+|---|---|
+| Flow | Paquetes con el mismo 5-tuple en una ventana; bidireccional; par canónico ordenado |
+| Dirección | El primer paquete fija *forward* |
+| Idle timeout del practical | 60 segundos |
+| NetFlow clásico | idle ~15 s, active ~30 min |
+| Formatos reales | NetFlow, IPFIX (estándar IETF), `conn.log` de Zeek, `flows.csv` |
+| Patrones visibles | port scan, data transfer out, beacon |
+
+## Sesión 3 · De flows a features
+
+| Concepto | Cifra / lista |
+|---|---|
+| Features por flow | 6: bytes_per_s, pkts_per_s, fwd_byte_share, mean_pkt_size, mean_iat/std_iat, syn_only_frac |
+| Window features | 5: pkts_sent, dst_hosts, dst_ports, syn_sent, unanswered_syn |
+| Ventana fija | 30 segundos |
+| Perfil | media y percentiles 95 y 99 |
+| Ejemplo skewed | duration mean 41,6 s; p95 12,8 s; p99 1774,1 s por 20 conexiones de correo |
+| Umbral p99 | 1 % de falsas alarmas por definición → 9 de 935 flows en la captura tranquila |
+| CICFlowMeter | ~80 features por flow; generó CIC-IDS2017; sus errores quedaron como features |
+| Snap length | 64 bytes en las capturas del practical; el campo IPv4 length da el tamaño real |
+| 5 artefactos del sensor | sampling, rutado asimétrico, pérdida de paquetes, diferencias de reloj, snap length |
+
+## Sesión 4 · De features a comportamiento
+
+| Concepto | Cifra / lista |
+|---|---|
+| Notación Zeek | `ShADadFf` = conexión completa; `S` = SYN sin respuesta; `Sr` = SYN respondido con RST |
+| Scan SMB | puerto 445 |
+| SYN flood | ~100 SYNs sin respuesta en la regla del practical |
+| Beacon | CV = std/media; ≈0 beacon, ≈1 humano; jitter 20–50 % |
+| Regla | feature + umbral + condición extra |
+| Umbral del perfil | p99 de SYNs por host y ventana = 2 → umbral 50 |
+| Attack chain | reconnaissance → access → action (sweep/portscan → login SMB/SSH → beacon/upload) |
+| DNS | DGA → NXDOMAIN; tunnelling → etiquetas largas únicas; requiere `dns.log` |
+
+## Sesión 5 · El mini-NIDS
+
+| Concepto | Cifra / lista |
+|---|---|
+| Pipeline | packets → flows → features → detectors → alerts (+ labelled tables) |
+| Base-rate | 100.000 ventanas/día; 2 ataques; FPR 1 %; ~1.000 alertas; precision 0,2 %; 500 alertas por ataque |
+| Incidente | misma regla, fuente y destino; cada alerta a ≤30 s de la anterior |
+| Ejemplo slow scan | 7 alertas en 3,5 minutos |
+| Evasiones | 5: contar despacio, repartir fuentes, añadir jitter, usar otros protocolos, esconderse en HTTPS/DNS |
+| Etiquetas | 3 problemas: gruesas, desbalanceo (1 ventana vs >1.000 flows), leakage por IP |
+
+## Sesión 6a · DoS: ataques
+
+| Concepto | Cifra / lista |
+|---|---|
+| Trama Ethernet mínima en el wire | 64 B + 8 preamble + 12 gap = 84 B = 672 bit |
+| pps máximo | 1 Gbit/s → 1,49 M; 10 Gbit/s → 14,9 M; 100 Gbit/s → 149 M (6,7 ns/paquete) |
+| Cola SYN | 1024 entradas; vida ~63 s (retries 1/2/4/8/16/32 s) → ~16 SYN/s ≈ 10 kbit/s |
+| SYN cookies | Bernstein 1996; `tcp_syncookies=1` solo al desbordar la cola |
+| BAF y factores | Memcached 11211: 10.000–51.200; NTP 123: 557; CharGen 19: 359; QOTD 17: 140; Quake 3 27960: 64; CLDAP 389: 56–70; DNS 53: 28–54; SSDP 1900: 31; Kad 4672: 16; Portmap 111: 7–28; SNMPv2 161: 6; NetBIOS/BitTorrent: 4 |
+| Ejemplo amplificación | 10 Mbit/s × 50 = 500 Mbit/s en la víctima |
+| NTP monlist | petición de 8 bytes; últimos 600 clientes; eliminado en 4.2.7p26 |
+| Memcached | versiones <1.5.6 escuchaban UDP; valor de hasta 1 MB |
+| KeyTrap | CVE-2023-50387 (2024): 1 paquete → 2.000.000× CPU; resolvers parados 16 h |
+| Rapid Reset | CVE-2023-44487: 398 M rps contra Google |
+| CONTINUATION flood | 2024; MadeYouReset CVE-2025-8671 (2025) |
+| ReDoS | `(a+)+$`; outages de Stack Overflow 2016 y Cloudflare 2019 |
+| Compression bomb | 42.zip: 42 KB → 4,5 PB |
+| Otras capas | 802.11w; RFC 2644 (directed broadcast); RPKI; BrickerBot 2017 |
+
+## Sesión 6b · DoS: botnets y defensa
+
+| Concepto | Cifra / lista |
+|---|---|
+| Ciclo del botnet | 7 pasos: Infection, Installation, Rally, Propagation, Command, Attack, Maintenance |
+| Tipos de C2 | 6: centralizado IRC/HTTP, custom TCP, DGA, fast flux, P2P DHT, servicios legítimos |
+| Mirai | duplicación cada 76 min; Krebs 620 Gbit/s (20 sep 2016); OVH >1 Tbit/s desde 150.000 cámaras; Dyn 21 oct; ~600.000 dispositivos; 900.000 routers de Deutsche Telekom (puerto 7547/TR-064); 62 credenciales; puertos 23 y 2323; 10 métodos de ataque |
+| Webstresser.org | ~136.000 usuarios registrados; cerrado en 2018 |
+| FBI 2022 | 48 dominios booter incautados |
+| Récords | Spamhaus 2013 ~300 Gbit/s; NTP 2014 ~400; Krebs 2016 620; Google 2017 2,54 Tbit/s; GitHub 2018 1,35 Tbit/s; AWS 2020 2,3; ISP Asia 2024 5,6; Aisuru 2025 29,7; Aisuru+Kimwolf 2025 31,4 Tbit/s; Azure 2025 ~3,64 mil millones de pps |
+| L7 | Yandex 2021 21,8 M rps; Google Cloud 2022 46 M rps; Rapid Reset 2023 398 M rps; >800 ataques >1 Tbit/s en Q2 2026 |
+| Entropía con 1024 paquetes | 16 clientes → 4,0 bits en source address; una fuente → 0; fuentes forjadas → 10; reflection → 10 en fuente y 0 en source port |
+| Network telescope | R ≈ r · 2^32 / 2^k; un /8 → factor 256; 100 respuestas/s → 25.600 pps |
+| Line rate | 100 Gbit/s → 6,7 ns por paquete |
+| Datasets | CICIDS2017, CIC-DDoS2019, Bot-IoT, Kitsune, N-BaIoT, operator data |
+| Otros | Engelen et al. 2021 (errores en CICIDS2017); Arp et al. 2022 (10 errores comunes de ML en seguridad); IDSGAN 2018; sponge examples 2021; OWASP LLM10 |
+
+## Sesión 7 · Malware como datos
+
+| Concepto | Cifra / lista |
+|---|---|
+| Partes del PE | 5: Headers, Sections, Imports, Strings, Overlay |
+| Histograma | vector de 256 byte values |
+| Entropía máxima de un byte | 8 bits |
+| EMBER | ~1,1 M de archivos PE, 2017–2018; features precomputadas, no binarios |
+| SOREL-20M | ~20 M de muestras PE con features y etiquetas |
+| Quiz | `/bin/bash` sin comprimir = código ordinario; el mismo archivo con gzip = ruido plano |
+| Evaluación | 3 fallos: base rate, temporal leakage, packer leakage |
+| Pipeline estático | segundos por muestra; dinámico, minutos y detectable |
+
+## Módulo 7 · Adversarial
+
+| Concepto | Cifra / lista |
+|---|---|
+| Fashion-MNIST | 28×28 greyscale, 10 clases, píxeles en [0, 1] |
+| Presupuesto del ejemplo | eps = 0,1 (10 % del rango) ; barrido 0, 0,02, 0,05, 0,1, 0,15, 0,2 |
+| FGSM | un paso, `x + eps * sign(grad)` |
+| PGD | 10 pasos en el experimento; `alpha = 2.5 * eps / steps`; proyección a la caja ±eps |
+| Targeted | clase 7 = Sneaker; eps = 0,15; 20 pasos |
+| Por qué funciona | 784 píxeles ajustados en la misma dirección se suman; el ruido aleatorio se cancela |
+| Entrenamiento robusto | PGD-5 por batch; evaluación con PGD-20 |
+| Taxonomía | evasion, poisoning, model extraction, privacy attacks, prompt injection |

@@ -1,0 +1,34 @@
+image: python:3.12-slim
+
+stages:
+  - build
+  - deploy
+
+variables:
+  QUARTO_VERSION: "1.11.9"
+
+build-notes:
+  stage: build
+  script:
+    - apt-get update -qq && apt-get install -y -qq curl ca-certificates git > /dev/null
+    - curl -fsSL -o /tmp/quarto.tar.gz "https://github.com/quarto-dev/quarto-cli/releases/download/v${QUARTO_VERSION}/quarto-${QUARTO_VERSION}-linux-amd64.tar.gz"
+    - tar -xzf /tmp/quarto.tar.gz -C /tmp
+    - export PATH="/tmp/quarto-${QUARTO_VERSION}/bin:$PATH"
+    - pip install --quiet jupyter pyyaml
+    - quarto render notes --output-dir public
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_PIPELINE_SOURCE == "merge_request_event"'
+
+pages:
+  stage: deploy
+  script:
+    - echo "Publishing notes to ${CI_PAGES_URL:-the project Pages site}"
+  pages: true
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'

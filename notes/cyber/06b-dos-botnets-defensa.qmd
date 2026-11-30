@@ -1,0 +1,380 @@
+---
+title: "DoS: botnets y defensa"
+---
+
+## Objetivos
+
+Al terminar este módulo hay que saber:
+
+- describir cómo se construye y se controla un botnet;
+- describir cómo Mirai infecta dispositivos y qué ataques lanza;
+- elegir medidas que detecten un ataque dado;
+- elegir mitigaciones para un ataque dado;
+- decir qué puede y qué no puede hacer el machine learning contra estos ataques;
+- decir cómo puede ser atacado el propio machine learning.
+
+## Contenido
+
+La primera tanda de la sesión 6 explicaba cómo funciona cada ataque. Esta explica quién envía el tráfico, cómo verlo, cómo pararlo y dónde encaja la inteligencia artificial: botnets y DDoS por alquiler, Mirai en detalle, detección a partir de flows, mitigación y los límites del aprendizaje automático.
+
+### Ciclo de vida del botnet
+
+| Paso | Qué ocurre | Traza típica |
+|---|---|---|
+| 1. Infection | Remote exploit, credenciales por defecto o robadas, descarga maliciosa o acceso de otro botnet | intentos de login, descarga |
+| 2. Installation | Se descarga y arranca el código, a menudo solo en memoria, y se oculta | transferencia HTTP/TFTP |
+| 3. Rally | El bot contacta con el command and control (C2) y registra dirección, arquitectura y versión | beacon al C2 |
+| 4. Propagation | El bot escanea e infecta más dispositivos, o espera | scanning |
+| 5. Command | El operador envía una orden: atacar un objetivo durante un tiempo con un método, actualizar o parar | mensaje corto del C2 |
+| 6. Attack | El bot genera el tráfico | flood contra el objetivo |
+| 7. Maintenance | Actualizaciones, eliminación de malware competidor y cambio de la dirección del C2 | descargas, nuevos dominios |
+
+Cada paso deja huellas en datos de red: scanning, descargas, beacons al C2 y el ataque. La beacon rule de la sesión 4 apunta al paso 3 (Rally).
+
+### Por qué los bots son dispositivos IoT
+
+Los bots de los botnets grandes son IP cameras, DVRs, home routers, set-top boxes, Android TV boxes y NAS devices, no servidores ni PCs. Están siempre encendidos y tienen dirección pública o puerto reenviado; ejecutan un Linux antiguo con BusyBox y llegan con passwords por defecto o fallos conocidos. Nadie los parchea.
+
+No tienen antivirus ni logs, y el dueño no nota nada porque el ataque usa el ancho de banda ocioso. Los uplinks domésticos son buenos: la fibra hace que cada dispositivo valga 10 a 100 Mbit/s o más. Resultado: una población enorme de dispositivos mal defendidos de los que nadie se responsabiliza. La regulación ataca esta causa raíz: California SB-327 (2020) y el UK Product Security and Telecommunications Infrastructure Act (2024) prohíben las contraseñas por defecto compartidas. ETSI EN 303 645 da la línea base para dispositivos de consumo.
+
+### Arquitecturas de command and control
+
+| Diseño | Cómo funciona | Debilidad |
+|---|---|---|
+| centralizada, IRC o HTTP | los bots se conectan a un servidor y esperan órdenes | bloquear el servidor o el dominio deja el botnet mudo |
+| custom TCP (Mirai) | protocolo binario a unas pocas direcciones C2, encontradas por DNS | lo mismo, y las direcciones están en el binario |
+| DGA | los bots calculan muchos dominios al día y prueban hasta que uno resuelve | el algoritmo se puede revertir y los dominios registrar por adelantado |
+| fast flux | un dominio con las direcciones de los C2 cambiando cada pocos minutos | el dominio y el registrar |
+| peer to peer (Mozi, Hajime) | los bots se encuentran por un DHT y las órdenes se propagan de nodo a nodo | no hay punto único, pero un crawler puede mapear y envenenar la red |
+| servicios legítimos | órdenes en una red social, un paste site o almacenamiento en la nube | la cuenta se puede cerrar, y el tráfico parece normal |
+
+Cuanto más resistente es el C2, más difícil es desmantelar el botnet... y más se parece al tráfico normal.
+
+### Familias de botnets IoT
+
+| Familia | Año | Notas |
+|---|---|---|
+| Bashlite, Gafgyt | 2014 | infectan por Shellshock y contraseñas Telnet; el código filtrado dio origen a muchos botnets |
+| Mirai | 2016 | contraseñas por defecto de Telnet, kit de ataques completo, código publicado en septiembre de 2016 |
+| Hajime | 2016 | infecta los mismos dispositivos, pero cierra los puertos por los que entró y no lleva código de ataque; habla por el DHT de BitTorrent |
+| Reaper | 2017 | explota fallos conocidos de routers y cámaras en lugar de contraseñas |
+| Satori | 2017 | variante de Mirai que explotó CVE-2017-17215 en routers Huawei y se propagó sin contraseñas |
+| Mēris | 2021 | routers MikroTik, decenas o centenares de miles de dispositivos según estimaciones, con un fallo parcheado en 2018; HTTP floods de hasta 21,8 millones de peticiones/s en Yandex |
+| Mozi | 2019 | código de Gafgyt y Mirai, P2P sobre DHT; desarticulado en 2023 |
+| Aisuru, Kimwolf | 2024 | botnets de clase Mirai sobre routers, cámaras y Android TV boxes |
+
+**DDoS for hire.** Los booters o stressers venden ataques como servicio: registro en una página web, de unos pocos dólares a unos cientos al mes, elección de objetivo, duración y método (reflection de capa 4, flood directo o capa 7). Los planes cambian en duración, ataques concurrentes y ancho de banda anunciado; muchos sitios se presentan como herramientas de "stress testing" para cubrirse legalmente. El operador usa servidores alquilados que pueden spoofear, listas de reflectores y a veces un botnet: el cliente no necesita conocimientos.
+
+En 2018 Europol y la UK National Crime Agency cerraron Webstresser.org, con unos 136 000 usuarios registrados y millones de ataques. En diciembre de 2022 el FBI incautó 48 dominios de booters y hubo más rondas (PowerOFF). Collier et al. (2019) encontraron que los ataques bajan unas semanas y luego se recuperan. Voluntarios: LOIC (2010) y DDoSia (desde 2022) convierten a simpatizantes en bots; DDoSia paga a los más activos con cripto.
+
+**Mirai: cronología.**
+
+| Fecha (2016) | Hecho |
+|---|---|
+| agosto | primeras muestras; las infecciones se duplican cada 76 minutos en las primeras horas |
+| 20 de septiembre | unos 620 Gbit/s contra la web del periodista Brian Krebs, que había informado sobre operadores de booters |
+| septiembre | ataque muy grande al host francés OVH, superior a 1 Tbit/s, desde unas 150 000 cámaras |
+| 30 de septiembre | el código fuente se publica en un foro hacker bajo el nombre Anna-senpai |
+| 21 de octubre | Dyn, proveedor DNS, recibe tres oleadas; Twitter, Netflix, Reddit, Spotify, GitHub y PayPal quedan inaccesibles durante horas |
+| noviembre | ataque que deja sin Internet a Liberia; una variante detiene unos 900 000 routers de Deutsche Telekom el 27 de noviembre |
+
+Antonakakis et al. (2017) midieron un pico de unas 600 000 dispositivos infectados. Los autores fueron identificados y se declararon culpables en EE. UU. en diciembre de 2017.
+
+**Arquitectura e infección.** El bot está escrito en C, con versiones para ARM, MIPS, x86, SuperH, PowerPC y otras; el C2 está en Go, con base de datos de usuarios y ataques y una línea de órdenes para los clientes, limitada en tiempo y número de bots. Scanning, reporting y loading son piezas separadas: un bot solo escanea y unos pocos servidores hacen el trabajo pesado de la infección. Cada bot envía SYNs TCP crudos a direcciones IPv4 aleatorias en el puerto 23, y en el 2323 una de cada diez probes. No guarda estado: el sequence number del probe es la dirección de destino, así que un SYN+ACK que vuelve identifica su objetivo. Evita rangos privados y los de General Electric, Hewlett-Packard, US Postal Service y US Department of Defense. Prueba 62 pares usuario/contraseña elegidos con pesos, por ejemplo root/xc3511, root/vizxv, admin/admin y root/default; la lista está codificada en XOR en el binario, y un par válido se envía al report server como IP, puerto, usuario y contraseña.
+
+En el cable, un bot de scanning envía cientos de SYNs por segundo al puerto 23 de destinos aleatorios, casi todos sin respuesta: el patrón de la sweep rule de la sesión 4.
+
+Los cinco pasos de la infección:
+
+1. El loader entra de nuevo con las credenciales reportadas.
+2. Comprueba si hay un shell BusyBox, busca un directorio escribible y lee la cabecera ELF de un binario del sistema para averiguar la arquitectura.
+3. Envía un binario diminuto (menos de 1 KB), escrito en hexadecimal con `echo`; funciona aunque el dispositivo no tenga `wget` ni `curl`.
+4. Ese dropper descarga el bot completo para la arquitectura correcta desde el servidor de malware, por HTTP o TFTP.
+5. El bot arranca, borra su propio fichero y se une al C2.
+
+Todo se apoya en la misma debilidad: un servicio Telnet expuesto a Internet con una contraseña conocida. No hizo falta exploit ni zero-day.
+
+Comportamiento del bot: solo en memoria (el fichero se borra, y una reinstalación tarda minutos si la contraseña no cambia), desactiva el hardware watchdog, sobrescribe su nombre de proceso, mata procesos en los puertos 22, 23 y 80 y otros malware reconocidos, codifica nombres y dominios con XOR de una clave byte, resuelve el C2 con un resolutor público como 8.8.8.8 y se conecta al puerto 23; el protocolo binario lleva keep-alive y una orden con método, duración, objetivos y opciones. El objetivo puede ser una dirección o una subred completa.
+
+**Diez métodos de ataque.**
+
+| Nombre | Capa | Qué envía |
+|---|---|---|
+| udp | 4, raw | datagramas UDP con payload aleatorio, tamaño y puertos ajustables |
+| udpplain | 4, sockets | UDP por sockets normales: más barato y menor tasa |
+| vse | 7, juegos | consulta TSource Engine Query al puerto 27015 de servidores de juegos |
+| dns | 7, DNS | consultas de subdominios aleatorios por el resolutor del bot (water torture) |
+| syn | 4, TCP | SYNs con un bloque fijo de opciones TCP y puertos aleatorios |
+| ack | 4, TCP | paquetes ACK con payload aleatorio |
+| stomp | 4, TCP | handshake real y luego floods ACK y PSH con los sequence numbers correctos, para pasar filtros con estado |
+| greip | 3, GRE | paquetes GRE que contienen un paquete IP y UDP |
+| greeth | 3, GRE | paquetes GRE que contienen una trama Ethernet completa |
+| http | 7, HTTP | floods GET y POST, con cookies y refresh headers que se siguen, y una lista de user agents |
+
+Salvo que una opción indique otra cosa, los paquetes llevan la dirección real del bot. Los campos fijos (bloque de opciones SYN, cadena VSE) facilitan la huella digital del tráfico.
+
+**Mirai en datos de flows.**
+
+| Etapa | Patrón | Feature o regla |
+|---|---|---|
+| scanning | cientos de SYNs/s a los puertos 23 o 2323, destinos aleatorios, casi sin respuestas | dst_hosts, syn_sent, sweep rule |
+| intentos de login | muchos flows Telnet cortos a un dispositivo, unos pocos paquetes cada uno | flows por source, pkts |
+| contacto C2 | una conexión larga al puerto 23 de un servidor fijo, con un paquete diminuto aproximadamente cada minuto | duration, mean_pkt_size, std_iat |
+| lookup del C2 | consultas DNS a un mismo nombre enviadas a un resolutor público | queries por dominio |
+| ataque | flood contra el objetivo con campos fijos | counts por target, entropy |
+
+Las dos primeras etapas son las más fáciles de ver: un dispositivo de casa normalmente habla con unos pocos servidores y nunca escanea.
+
+**Dyn y el después.** Dyn alojaba el DNS autoritativo de muchos sitios grandes. El 21 de octubre de 2016 sus servidores recibieron un flood de consultas DNS y tráfico TCP de bots Mirai en tres oleadas; los resolutores legítimos que reintentaban consultas fallidas agravaron la carga. Dyn informó de decenas de millones de direcciones distintas y unos 100 000 endpoints maliciosos. Casi todos los bots eran DVRs y cámaras de un único fabricante chino, con contraseñas hard-coded que los dueños no podían cambiar.
+
+Los sitios estaban sanos, pero los usuarios no podían resolver sus nombres. Los que dependían de un solo proveedor DNS cayeron; los que tenían dos sobrevivieron. Los reintentos de los resolutores son un efecto de realimentación presente en muchas caídas.
+
+Lección: una dependencia puede ser el punto más débil; usa más de un proveedor DNS y TTL largos cuando sea posible. Después de la publicación del código aparecieron decenas de variantes (Satori, Okiru, Masuta...); algunas minan cripto, sirven de proxy o escanean. La variante de Deutsche Telekom escaneaba el puerto 7547 y explotaba un fallo del servicio de gestión TR-064: el malware no estaba escrito para esos routers y los colgó, dejando a unos 900 000 clientes sin servicio sin que esa fuera la intención. Lo que funcionó: bloquear Telnet y el puerto 7547 desde fuera, dejar de enviar contraseñas compartidas y avisar a los clientes infectados.
+
+### Ataques notables
+
+| Fecha | Objetivo | Método y escala | Lección |
+|---|---|---|---|
+| ago 1999 | Universidad de Minnesota | trinoo, 227 hosts comprometidos; dos días caído | primer gran DDoS con handlers y agents |
+| feb 2000 | Yahoo, eBay, Amazon, CNN | floods desde hosts comprometidos por un adolescente; Yahoo unos tres horas | el DDoS se convierte en riesgo de negocio |
+| abr 2007 | Estonia | unas tres semanas de floods a gobierno, bancos y medios tras una disputa política | se puede atacar a un país; los CERTs cooperaron |
+| dic 2010 | PayPal, Visa, MasterCard | LOIC de voluntarios (Operation Payback) | LOIC muestra la dirección real y hubo arrestos |
+| 2012–13 | bancos de EE. UU. | Operation Ababil: floods desde servidores web comprometidos en data centers, decenas de Gbit/s | un servidor con gran uplink es mejor bot que un PC de casa |
+| mar 2013 | Spamhaus | reflection DNS por unos 30 000 resolvers abiertos; decenas de bytes dan respuestas de miles; unos 300 Gbit/s | los resolvers abiertos y la falta de ingress filtering son un problema global |
+| feb 2014 | cliente de Cloudflare | reflection NTP monlist, unos 400 Gbit/s | parchea o desactiva monlist |
+| mar 2015 | GitHub, GreatFire | Great Cannon: un dispositivo en la ruta inyecta JavaScript en visitantes de webs chinas | los navegadores pueden ser bots y un operador de red puede ser el atacante |
+| sep 2017 (y 2020 en Google) | Google | reflection CLDAP, DNS y SMTP desde unos 180 000 servidores, 2,54 Tbit/s en una campaña de seis meses | los grandes operadores lo ven de forma rutinaria |
+| feb 2018 | GitHub | reflection memcached, 1,35 Tbit/s y 127 millones de paquetes/s, mitigado en minutos | una configuración por defecto dio un factor de 51 200 |
+| feb 2020 | cliente de AWS | reflection CLDAP a 2,3 Tbit/s | la misma clase de ataque cuatro años después |
+| sep 2021 | Yandex | botnet Mēris de routers MikroTik, HTTP floods de hasta 21,8 M peticiones/s | un fallo parcheado en 2018 todavía dio un récord |
+| jun 2022 | cliente de Google Cloud | flood HTTPS de 46 M peticiones/s, construido en minutos desde botnets tipo Meris | el volumen en capa 7 crece de 10 000 a 46 millones en diez minutos |
+| ago–oct 2023 | Google, Cloudflare, AWS | HTTP/2 Rapid Reset: 398, unos 200 y 155 M peticiones/s con un botnet pequeño | una única función del protocolo obligó a parchear a todos los vendedores |
+| oct 2024 | ISP de Este de Asia | variante Mirai de unos 13 000 dispositivos, 5,6 Tbit/s; Cloudflare lo mitigó en 80 s sin intervención humana | se necesita una respuesta automática |
+| sep 2025 | Cloudflare | Aisuru, 29,7 Tbit/s | los récords suben a grandes saltos |
+| oct 2025 | endpoint de Azure en Australia | Aisuru, 15,72 Tbit/s y unos 3,64 mil millones de paquetes/s desde más de 500 000 direcciones | las redes pequeñas no pueden filtrar esto |
+| dic 2025 | Cloudflare | Aisuru y Kimwolf, 31,4 Tbit/s durante 35 s y HTTP floods de más de 200 M peticiones/s; muchas fuentes eran Android TV boxes de 113 países | el mayor ataque divulgado hasta los informes de 2026 |
+
+Los récords de Rapid Reset salieron de botnets de unas 20 000 máquinas: cada petición costaba casi nada al atacante. Cloudflare contó más de 800 ataques de capa de red por encima de 1 Tbit/s solo en el segundo trimestre de 2026: lo que era récord en 2016 es rutina.
+
+### Detección: contar por objetivo
+
+Las features de las sesiones 3 y 4 cuentan por source host en una ventana; un ataque distribuido necesita lo mismo por destination.
+
+| Per source (sesiones 3 y 4) | Per target (esta sesión) | Detecta |
+|---|---|---|
+| pkts_sent | packets y bytes recibidos | floods |
+| dst_hosts, dst_ports | src_hosts, src_ports | distribución |
+| syn_sent | SYNs recibidos | SYN floods |
+| synack_recv | SYN+ACK devueltos | handshakes completados |
+| unanswered_syn | SYNs recibidos menos SYN+ACK enviados | flood de conexiones a medio abrir |
+| (ninguna) | share de UDP, de fragmentos, de un source port | reflection |
+| (ninguna) | entropy de las fuentes | spoofing |
+
+La regla de synflood de la sesión 4 exige un source con 100 unanswered SYNs. Con fuentes forjadas al azar, o con mil fuentes reales, cada una envía unos pocos y la regla nunca salta; las mismas ventanas calculadas por target muestran el flood de inmediato.
+
+### Once firmas de tráfico
+
+| Ataque | Qué se ve en los datos de flows |
+|---|---|
+| SYN flood | flows de un paquete a un puerto, SYN muy por encima de SYN+ACK, fuentes aleatorias si hay spoofing |
+| UDP flood | muchos flows UDP a uno o varios puertos de un host; las respuestas son ICMP port unreachable |
+| reflection | muchas fuentes con unos pocos paquetes UDP grandes desde el mismo puerto (123, 53, 11211, 1900, 389) a puertos de destino aleatorios, sin petición de la víctima |
+| carpet bombing | el mismo tráfico repartido por un prefijo completo, cada dirección por debajo de su alarma |
+| scan o sweep | unas pocas fuentes, muchos destinos, sobre todo SYNs |
+| slow attack | muchas conexiones largas con tasa de bytes muy baja, peticiones parciales |
+| HTTP flood | alta tasa de peticiones desde muchas fuentes a unas pocas URLs, cabeceras uniformes, baja tasa de recursos (imágenes, scripts) |
+| random subdomain | consultas con etiquetas largas y únicas a un dominio, mayormente NXDOMAIN |
+| fragment flood | alta proporción de fragmentos, sin puertos en los posteriores |
+| TLS handshake flood | muchos handshakes por segundo a un objetivo, pocas peticiones completadas |
+| pulse wave | tráfico que salta de casi cero a una tasa alta durante segundos, con periodo fijo |
+
+### Entropía
+
+La entropía mide cuán repartido está un campo en una ventana. Para un valor i con share pᵢ:
+
+```latex
+H = -\sum_i p_i \log_2 p_i, \qquad 0 \le H \le \log_2 N
+```
+
+donde N es el número de valores distintos. En una ventana de 1024 paquetes hacia un servidor:
+
+| Tráfico | source address | source port | dest. port |
+|---|---|---|---|
+| normal, 16 clientes iguales | 4,0 bits | alto | unos 0 |
+| flood de una fuente | 0 | unos 0 | unos 0 |
+| fuentes forjadas al azar | 10 bits (el máximo) | 10 bits | unos 0 |
+| reflection, 1024 reflectores | 10 bits | 0 (siempre 123) | varía |
+
+Un flood a un servicio baja la entropía del destino y sube la de las fuentes cuando están forjadas o el botnet es grande. Feinstein et al. (2003) lo combinaron con una línea base de valores normales.
+
+**Detección de cambios.** Un umbral fijo falla cuando el tráfico normal varía durante el día y la semana: hay que comparar cada valor con una expectativa que se actualiza.
+
+- EWMA: media móvil exponencial, alarma si xₜ está muy por encima de mₜ.
+
+```latex
+m_t = \alpha x_t + (1-\alpha) m_{t-1}
+```
+
+- CUSUM: acumula el exceso sobre la expectativa; un aumento pequeño y sostenido hace crecer Sₜ hasta cruzar h.
+
+```latex
+S_t = \max\left(0, S_{t-1} + x_t - (\mu + k)\right), \qquad \text{alarma si } S_t > h
+```
+
+k fija el cambio mínimo a detectar y h la tasa de falsas alarmas. Wang et al. (2002) aplicaron CUSUM a la diferencia SYN−FIN, que no depende del volumen normal. Holt-Winters mantiene un patrón diario y semanal y alarma sobre el residuo. El compromiso es el de la sesión 4: umbrales bajos encuentran ataques lentos pero suben los falsos positivos; el detection delay es el tiempo hasta que Sₜ cruza h.
+
+**Flash crowd contra DDoS.** Jung et al. (2002) compararon cinco diferencias:
+
+| Dimensión | Flash crowd | DDoS |
+|---|---|---|
+| crecimiento | sube en minutos y baja despacio | salta en segundos y para de golpe |
+| fuentes | muchas, sobre todo direcciones que ya visitaron la web | muchas, sobre todo nuevas |
+| peticiones | variedad de URLs, con imágenes y scripts | unas pocas URLs, siempre la misma secuencia |
+| sesiones | completas, con el think time habitual | incompletas o sin pausa |
+| clientes | mezcla normal de navegadores | uno o pocos user agents, o una mezcla falsa |
+
+Estas reglas no son fiables: los bots imitan a personas y algunas multitudes son tan abruptas como un ataque. Un sistema que descarta una flash crowd está haciendo un DoS por su cuenta.
+
+### Backscatter y network telescope
+
+Cuando el atacante forja direcciones de origen aleatorias, la víctima envía sus respuestas (SYN+ACK, RST, ICMP) a esas direcciones. Un network telescope es un bloque de direcciones sin uso que registra todo lo que recibe: con 2ᵏ direcciones, una respuesta cae en él con probabilidad 2ᵏ/2³². Moore, Voelker y Savage (2001) estimaron la tasa total:
+
+```latex
+R \approx r \cdot \frac{2^{32}}{2^k}
+```
+
+Para un telescope /8 (2²⁴ direcciones), R ≈ 256r. Un telescope que ve 100 respuestas/s implica que la víctima recibe unos 25 600 paquetes spoofed/s. El método solo ve ataques con spoofing que generan respuestas: no ve reflection, donde las respuestas son el ataque. Los honeypots miden los reflectores.
+
+**Cinco problemas de visibilidad.** Sampling: los routers exportan uno de cada 1000 paquetes o menos; un flood se ve, un probe corto no, y las features por flow como duration o packet size salen mal. Dónde medir: en el edge de la víctima, un ataque que llena el enlace ya es demasiado tarde, porque los datos se descartan antes del sensor; los proveedores miden aguas arriba y los grandes defensores en varios puntos. Una sola dirección: con routing asimétrico el sensor ve solo peticiones o solo respuestas, y el conteo de unanswered SYNs depende de la ruta. Spoofing: el TTL de los paquetes forjados no encaja con la ruta desde la fuente declarada; el hop-count filtering lo compara con una tabla de fuentes conocidas. Cifrado: los floods de capa 7 sobre TLS solo se miden donde se descifra el tráfico o a partir de tasas, tamaños y tiempos.
+
+### Dónde defender
+
+| Lugar | Acción | Límite |
+|---|---|---|
+| red de origen | ingress filtering, detección de hosts infectados, cerrar Telnet | beneficia a otros, el incentivo es débil |
+| proveedor de tránsito | filtrado, blackholing y Flowspec a petición | hace falta contrato y contacto |
+| edge de la víctima | ACLs, rate limits, SYN cookies, filtros stateless | el enlace ya está lleno si el ataque es grande |
+| scrubbing o CDN | absorbe y filtra antes de la víctima con capacidad de muchos Tbit/s | coste y retardo del desvío |
+| aplicación | rate limits, caching, challenges, límites de trabajo | solo para lo que llega a la aplicación |
+
+Principio: para cada ataque, actuar lo más lejos posible del objetivo y en la capa donde sea más barato reconocerlo. Un ataque volumétrico solo se puede parar aguas arriba del enlace saturado.
+
+**Filtrado y mitigación de red.** ACLs: descartar por protocolo, puerto u origen; casi gratis en hardware y precisas contra reflection (UDP desde el puerto 123 a hosts que no usan NTP). Rate limits: limitar un protocolo (ICMP, fragmentos, UDP al puerto DNS) o una fuente; protege el servicio pero también descarta tráfico legítimo. Filtros a line rate en software: XDP y eBPF corren en el driver de red y descartan millones de paquetes/s por core antes de que el kernel asigne un buffer. Deep packet inspection: reglas que coinciden con el payload de herramientas conocidas, como la cadena VSE de Mirai, hasta que el atacante la cambia. Collateral damage: un filtro demasiado ancho para a usuarios reales; hay que medir tanto el tráfico de ataque parado como el legítimo descartado. RTBH (remotely triggered blackhole, RFC 5635): la víctima pide al proveedor que descarte todo el tráfico a una dirección mediante una BGP community especial; el ataque para y la víctima sigue fuera de línea, pero el resto de la red sigue. BGP Flowspec (RFC 8955): distribuye reglas de filtro con BGP; coincide en source, destination, protocolo, puerto, longitud y flags, y descarta o limita la tasa; es más preciso que un blackhole. Anycast: la misma dirección se anuncia desde muchos lugares, así que los paquetes de cada atacante van al sitio más cercano y el ataque se reparte (roots DNS, CDNs). Scrubbing: BGP desvía el tráfico a un centro que elimina el ataque y devuelve el tráfico limpio por túnel o enlace privado, siempre activo o bajo demanda (minutos). Origin hiding: detrás de una CDN, el servidor real solo acepta tráfico de la CDN, así que quien descubre su dirección no puede saltársela.
+
+**Transporte y aplicación.** Transport: SYN cookies y proxies, tablas de conexiones acotadas, timeouts cortos y límite de conexiones por fuente. Caching y offload: la CDN responde la mayoría de las peticiones en el edge y termina TLS donde hay capacidad. Rate limits por identidad: por cuenta, sesión o API key además de por dirección, porque muchos bots comparten direcciones con usuarios reales detrás de NAT. Challenges: un test JavaScript, un CAPTCHA o una prueba de trabajo encarecen cada petición; reducen la asimetría pero añaden fricción. Protocol hardening: límites a los stream resets de HTTP/2, tamaño de cabecera y streams concurrentes, timeouts para peticiones lentas y límite de trabajo por petición. Load shedding: al sobrecargarse, atender lo importante (usuarios con sesión, páginas de solo lectura, una versión estática) y encolar el resto. Budgets: límites de gasto y escalado para que el atacante no convierta capacidad en factura.
+
+**Cerrar los reflectores.** Cerrar lo que no hace falta: no a resolvers recursivos abiertos (BCP 140, RFC 5358), memcached en localhost con UDP desactivado, monlist, ni CharGen, QOTD, SSDP o WS-Discovery en interfaces públicas. Limitar las respuestas: DNS response rate limiting envía la misma respuesta a una dirección solo unas pocas veces por segundo y "slips" una respuesta truncada que obliga a usar TCP. Validar al cliente: no enviar respuestas grandes a una dirección no verificada. QUIC rellena el primer paquete del cliente hasta al menos 1200 bytes y limita al servidor a tres veces lo recibido hasta validar la dirección; DNS cookies hacen lo mismo para DNS. Encontrar y reportar: proyectos como Shadowserver escanean Internet buscando reflectores abiertos y envían listas a los operadores.
+
+**Plan de respuesta en siete pasos.**
+
+1. Prepare: conocer el tráfico normal, la capacidad de cada enlace y dispositivo y las dependencias (DNS, autoridades de certificación, pagos, scripts de terceros).
+2. Contract: acordar con el proveedor scrubbing, contacto y tiempo de activación antes del ataque.
+3. Detect: alarmas de tasas por objetivo y protocolo y de salud del servicio tal como lo ve un usuario.
+4. Classify: identificar el vector (volumétrico, estado, aplicación) a partir de la firma, porque las mitigaciones difieren.
+5. Mitigate: empezar por el filtro más barato que encaje con la firma y ampliarlo solo cuando haga falta.
+6. Communicate: avisar a los usuarios y mantener una vía de contacto con el equipo que no dependa del servicio atacado.
+7. Learn: conservar las capturas y añadir lo aprendido a reglas, umbrales y datos de entrenamiento.
+
+### Inteligencia artificial y DoS
+
+Cuatro papeles: detect and classify attacks (detección y clasificación), generate filter rules and decisions (generación de reglas), evade and imitate users (evasión e imitación de usuarios) y overload AI services (sobrecarga de servicios de IA). Los dos primeros son defensa; los dos últimos, ataque. DoS es un buen problema de learning: hay mucho tráfico, la señal es estadística y una respuesta tardía sale cara. También es difícil: los ataques cambian rápido, los datos están desbalanceados y suelen ser sintéticos, la decisión llega en segundos y el atacante puede observar la defensa y reaccionar. Las tablas construidas en las sesiones 3 a 5 (flows, windows, labels) son la entrada de los modelos de los dos primeros recuadros.
+
+| Dataset | Contenido |
+|---|---|
+| CICIDS2017 | una semana de tráfico de laboratorio con ataques etiquetados, entre ellos herramientas DoS (Slowloris, Slowhttptest, Hulk, GoldenEye) y un DDoS LOIC |
+| CIC-DDoS2019 | reflection (DNS, LDAP, NTP, SSDP, NetBIOS, SNMP, TFTP, MSSQL) y floods (SYN, UDP), con features de flow y una taxonomía (Sharafaldin et al., 2019) |
+| Bot-IoT | tráfico IoT con DoS, DDoS, scanning y exfiltración, de un testbed |
+| Kitsune datasets | nueve capturas de ataques a una red con dispositivos IoT, entre ellos Mirai, SYN DoS y SSDP flood |
+| N-BaIoT | tráfico de nueve dispositivos IoT reales infectados con Mirai y BASHLITE |
+| operator data | flow records de una red real con etiquetas del sistema de mitigación; rara vez se comparten |
+
+Clasificación supervisada: para cada flow o window se predice benign o el tipo de ataque con decision trees, random forests, gradient boosting o neural networks. En CICIDS2017 y CIC-DDoS2019 muchos artículos informan de accuracy por encima del 99 %, a menudo con un modelo simple. Es fácil porque un flood de laboratorio tiene una fuente, una herramienta, un tamaño de paquete y una tasa fijos: una sola feature separa las clases. No transfiere porque un modelo entrenado en un dataset falla con el mismo ataque en otro: aprendió la herramienta y el testbed. La unidad importa: un flood son miles de filas de flow pero unas pocas filas de window, y cambian el balance y la métrica. Hay que informar de precision y recall por tipo de ataque, falsos positivos por hora en tráfico real y detection delay; una única accuracy lo esconde todo.
+
+Pitfalls: Engelen et al. (2021) encontraron errores en CICIDS2017 en la construcción de flows (flows cortados por la herramienta, paquetes extra tras terminar un flow) y en las etiquetas, y cambiaron las puntuaciones publicadas. Los shortcuts son la dirección de origen, el puerto de origen, el TTL o la hora del día, que separan las clases del testbed pero no dicen nada del ataque. Un split aleatorio de flows pone paquetes del mismo ataque en entrenamiento y test; hay que dividir por tiempo o campaña. En tráfico real los ataques son una fracción diminuta de las windows, así que un detector con 1 % de false positive rate tiene precision casi cero. El drift hace que un modelo del año pasado se degrade: hay que monitorizar y reentrenar. Arp et al. (2022) enumeran diez errores comunes de machine learning en seguridad y muchos detectores publicados cometen varios.
+
+Detección no supervisada y online: las etiquetas de ataques son raras y los ataques nuevos no tienen ninguna, así que se aprende el tráfico normal y se marca lo que no encaja. Un autoencoder reconstruye su entrada a partir de un código interno pequeño; con datos normales reconstruye bien y con un ataque el error de reconstrucción es grande, con umbral tomado de los errores normales (máximo o percentil alto, como en la sesión 3):
+
+```latex
+\mathrm{RMSE}(x) = \sqrt{\frac{1}{n}\sum_i (x_i - \hat{x}_i)^2}
+```
+
+Kitsune (Mirsky et al., 2018) lee estadísticas incrementales por host con un ensemble de autoencoders pequeños, online, y se evaluó con Mirai, SYN DoS y SSDP flood. N-BaIoT (Meidan et al., 2018) entrena un autoencoder por dispositivo IoT con su tráfico normal y detecta Mirai y BASHLITE. El orden también importa: un SYN count que sube paso a paso o un beacon que se convierte en flood es una secuencia que una RNN o un transformer puede leer directamente. El precio de las tres aproximaciones es el mismo: no dan nombres de ataque y marcan cualquier rareza, incluida una flash crowd o una actualización de software. A 100 Gbit/s llega un paquete cada 6,7 ns, demasiado rápido para que un modelo los mire uno a uno: se calcula sobre resúmenes. Un Count-Min sketch estima la frecuencia de una fuente o destino y un HyperLogLog estima el número de fuentes distintas, ambos con una tabla pequeña y fija, a line rate. Un decision tree pequeño se puede compilar en un switch programable (P4) o un programa XDP, de modo que la primera decisión se toma antes de que el paquete llegue a la CPU. La arquitectura de dos etapas pone contadores y umbrales baratos en todo el tráfico y un modelo más pesado solo en las windows marcadas.
+
+Evasión y poisoning: en el espacio del tráfico las features no se fijan libremente porque los paquetes deben seguir siendo un ataque válido, pero se pueden mover tamaños, tiempos, número de fuentes, tasa y mezcla de protocolos; repartir la tasa entre más bots y mezclar peticiones legítimas burla un detector afinado con un flood de laboratorio. Si el detector aprende el nivel normal del tráfico que ve, el atacante puede subir la carga poco a poco cada día hasta que la línea base lo acepte como normal: los learners online necesitan congelar o limitar la actualización. La mitigación cambia el tráfico que se registra después, así que las etiquetas tomadas de los propios filtros enseñan al siguiente modelo a copiar sus errores. Un pulse wave se construye alrededor del delay de detección y del cambio a scrubbing: el detector más preciso no siempre es el más rápido. IDSGAN (Lin et al., 2018) entrenó una red generativa para modificar registros de ataque hasta que un clasificador los aceptara, sin salirse de los límites que mantienen el ataque válido.
+
+Aprender a mitigar: la detección es media tarea; la otra es un filtro que pare el ataque y conserve a los usuarios. La extracción de reglas busca campos comunes en el ataque y raros en el tráfico normal del objetivo (source port, longitud de paquete, flags, prefijo de payload, URL, TLS fingerprint) y produce una ACL o regla Flowspec legible y aprobable por personas. Un false positive descarta a un usuario real y un false negativo deja pasar el ataque: costes distintos y cambiantes, así que el umbral es una decisión de coste además de una salida del modelo. Métricas: tráfico de ataque descartado, tráfico legítimo descartado (collateral damage), detection delay, tiempo hasta una mitigación estable y número de intervenciones manuales. Human in the loop: reglas automáticas para acciones baratas y reversibles, y una persona para lo que pueda cortar el servicio a un cliente. IA como atacante y como objetivo: los bots human-like usan modelos de lenguaje y visión para escribir peticiones variadas, rellenar formularios y resolver CAPTCHAs, con lo que los floods de capa 7 y el scraping pasan mejor por usuarios reales. Un botnet adaptive que mide la respuesta del objetivo cambia método, tasa y mezcla en tiempo real, así que las defensas no deben depender de una sola firma. Desde 2024, los crawlers que recogen texto para entrenar modelos han cargado sitios, forges y wikis lo suficiente para ralentizarlos o pararlos sin intención de atacar. Un servicio de inference tiene la misma asimetría de coste que cualquier aplicación: un prompt corto puede costar segundos de GPU y memoria; los sponge examples (Shumailov et al., 2021) son entradas construidas para subir ese coste y OWASP LLM10 (consumo ilimitado) cubre el consumo y la factura resultante. Defensa: limitar la longitud de entrada y salida, cuotas por usuario y clave, cachear respuestas y alarmar por gasto además de por tasa.
+
+::: {.callout-note}
+## Cifras que hay que saber
+
+- Botnet: **7 pasos**; la beacon rule de la sesión 4 es el paso **3 (Rally)**. Mirai: duplicación cada **76 minutos**; Krebs **620 Gbit/s** el **20 de septiembre de 2016**; OVH **>1 Tbit/s** desde **150 000 cámaras**; código publicado el **30 de septiembre** por **Anna-senpai**; Dyn el **21 de octubre** en **tres oleadas** con unos **100 000 endpoints**; pico de **~600 000 dispositivos** (Antonakakis); **900 000 routers** de Deutsche Telekom; guilty plea en **diciembre de 2017**.
+- Mirai y booters: puertos **23** y **2323** (una probe de cada **10**), **62 pares** usuario/contraseña, dropper **<1 KB**, kill de los puertos **22/23/80**, resolutor **8.8.8.8:23**; Webstresser.org unos **136 000 usuarios**, FBI **48 dominios** en diciembre de 2022. Capa 7 y récords: Mēris **21,8 M peticiones/s** en Yandex, Google Cloud **46 M**, Rapid Reset **398 M**; Spamhaus **300 Gbit/s**, NTP **400**, Google **2,54 Tbit/s**, GitHub **1,35**, AWS **2,3**, ISP de Asia **5,6**, Aisuru **29,7** y Aisuru/Kimwolf **31,4 Tbit/s**; Azure **3,64 mil millones de pps**; **>800** ataques >1 Tbit/s en **Q2 2026**. Detección y línea: regla de synflood con **100 unanswered SYNs**; entropía máxima **10 bits** en **1024 paquetes** (**16 clientes** → **4 bits**); telescope **/8** → **R ≈ 256r**, **100 respuestas/s** → **25 600 pps**; a **100 Gbit/s**, **6,7 ns por paquete**; QUIC **1200 bytes** y **3×** lo recibido.
+:::
+
+::: {.callout-warning}
+## Trampas de examen
+
+- La regla de **100 unanswered SYNs por source** no detecta un flood con fuentes forjadas ni con mil bots reales: hay que contar **por target**. En la tabla de entropía, reflection da **10 bits en la fuente** pero **0 en el source port** (siempre 123), y un flood de una sola fuente da **0** en la dirección de origen.
+- El network telescope **no ve reflection** (las respuestas *son* el ataque) ni ataques sin spoofing que no generen respuestas. La flash crowd se parece al DDoS: descartarla es un DoS propio y las cinco diferencias de Jung et al. no son fiables.
+- Un **>99 % de accuracy** en CICIDS2017/CIC-DDoS2019 no prueba nada útil: la flood de laboratorio tiene herramienta, tamaño y tasa fijos, y la dirección IP o la hora pueden ser un shortcut. Un split aleatorio de flows filtra el mismo ataque en train y test: parte por tiempo o campaña (Engelen et al., 2021; Arp et al., 2022).
+- Con base rate bajo, un 1 % de falsos positivos deja precision casi cero: pide precision por tipo y falsos positivos por hora, no accuracy. Un autoencoder etiqueta cualquier rareza, incluidas flash crowds y actualizaciones; el umbral de CUSUM es además una decisión de coste (bajar h mejora el delay pero sube las falsas alarmas). A 100 Gbit/s no se evalúa un modelo paquete a paquete: se trabaja con resúmenes (Count-Min, HyperLogLog) y arquitectura de dos etapas.
+:::
+
+## Ejercicios
+
+Calcula la entropía de la distribución de flags en una ventana. Con shares p = [0.5, 0.25, 0.25], el resultado debe ser 1.5 bits.
+
+```{pyodide}
+import numpy as np
+p = np.array([0.5, 0.25, 0.25])
+H = -(p * np.log2(p)).sum()
+print("H =", round(H, 4), "bits")
+```
+
+Simula EWMA y CUSUM sobre una señal que sube de nivel a mitad de la serie. `k` es el margen y `h` el umbral de alarma.
+
+```{pyodide}
+import numpy as np
+x = np.array([1, 1, 1, 1, 3, 3, 3, 3, 3.0])
+alpha, k, h = 0.3, 0.5, 2.0
+m, s = x[0], 0.0
+ewma, cusum = [], []
+for v in x:
+    m = alpha * v + (1 - alpha) * m
+    s = max(0.0, s + v - (x[:4].mean() + k))
+    ewma.append(round(m, 2))
+    cusum.append(round(s, 2))
+print("ewma:", ewma)
+print("cusum:", cusum)
+print("alarma:", any(s > h for s in cusum))
+```
+
+Completa el cálculo de backscatter para un telescope /8: la estimación es `R = r * 2**32 / 2**k` con k = 24.
+
+```{pyodide}
+#| exercise: s06_backscatter
+r = 100          # respuestas por segundo vistas en el telescope
+k = ______       # 2**k direcciones en un telescope /8
+
+R = r * 2**32 / 2**k
+print("R ≈", int(R), "paquetes/s")
+```
+
+::: {.hint exercise="s06_backscatter"}
+::: {.callout-note}
+Un bloque /8 deja 8 bits fijos y 24 bits libres: hay 2²⁴ direcciones en el telescope, así que el factor es 2³²/2²⁴ = 256.
+:::
+:::
+
+::: {.solution exercise="s06_backscatter"}
+::: {.callout-tip}
+```{pyodide}
+r = 100
+k = 24
+R = r * 2**32 / 2**k
+print("R ≈", int(R), "paquetes/s")   # 25 600 paquetes/s
+```
+:::
+:::
+
+**Fuente:** [session-06-theory-2-botnets-defence.pdf](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/docs/sessions/session-06/session-06-theory-2-botnets-defence.pdf)

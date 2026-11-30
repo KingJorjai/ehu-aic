@@ -1,0 +1,206 @@
+---
+title: "02 · Preprocesado"
+---
+
+## Objetivos
+
+- Detectar *missing values*, *outliers*, *noise* y variables categóricas antes de llamar a `.fit()`.
+- Elegir una estrategia de *imputation* (`SimpleImputer`, `KNNImputer`) y justificarla.
+- Codificar variables de texto con *one-hot encoding* (`OneHotEncoder`, `pd.get_dummies`) sin crear columnas redundantes.
+- Diferenciar `StandardScaler` de `RobustScaler` y decidir cuándo cada uno importa.
+- Empaquetar imputación, codificación y escalado en un `Pipeline` con `ColumnTransformer` para evitar *data leakage*.
+- Leer *accuracy*, *precision*, *recall* y F1 con una matriz de confusión e interpretar pesos de una regresión logística estandarizada.
+- Usar PCA como proyección de visualización y como reducción de dimensionalidad.
+
+## Contenido
+
+### El problema: los pasajeros del Titanic
+
+El cuaderno `PreprocessingStudents.ipynb` deja los datasets limpios (wine, breast cancer) y pasa a un caso real: el naufragio del Titanic, cargado con `sns.load_dataset("titanic")`. Se conservan ocho columnas: `survived` (la etiqueta, 0 = no sobrevivió, 1 = sobrevivió), `pclass`, `sex`, `age`, `sibsp`, `parch`, `fare` y `embarked`.
+
+Dos problemas impiden entrenar directamente:
+
+1. **Missing values**: `age` tiene muchos `NaN` y `embarked` muy pocos.
+2. **Variables categóricas**: `sex` y `embarked` son texto (`object`).
+
+Si se intenta `cross_val_predict(LogisticRegression(max_iter=1000), X, y, cv=5)` tal cual, aparece un `ValueError`: sklearn exige que todo sea numérico y que no falte nada. El cuaderno provoca el error a propósito para mostrarlo.
+
+Antes de arreglar nada conviene mirar los datos. Un `pairplot` por `survived` y un mapa de calor de correlaciones muestran que `fare` correlaciona positivamente con `survived` (**0.26**), `pclass` negativamente (**−0.34**; 1 = mejor clase, 3 = peor) y `pclass` con `fare` en **−0.55** — las dos columnas llevan información solapada. `age`, `sibsp` y `parch` muestran distribuciones muy solapadas. Solo aproximadamente **38 %** de los pasajeros sobrevivió, así que la clase no está equilibrada.
+
+### Los cinco problemas del material
+
+La diapositiva de *Data preprocessing* enumera los defectos típicos y su tratamiento:
+
+| Problema | Tratamiento en las diapositivas | Cómo aparece en el cuaderno |
+|---|---|---|
+| *Noisy values* | *Filtering and smoothing* | `age = 200`, `fare = −50`: valores **incorrectos** |
+| *Outliers* | *Detection* | Tarifas reales muy altas (por encima de 200), detectadas con un *boxplot* y la regla IQR |
+| *Lost values* (missing) | *Charge* (imputación) | `SimpleImputer` sobre `age` y `embarked` |
+| *Excessive attributes* | *Selection/reduction* | Comparar los 8 atributos originales con los 4 de mayor peso absoluto y con PCA |
+| *Inappropriate variable types* | *Discretization*, *standardization/normalization* | `sex` y `embarked` a *one-hot*; `fare` y `pclass` a escalas comparables |
+
+### Imputación de missing values
+
+- `SimpleImputer(strategy="median")` para `age`: la mediana es más robusta que la media cuando hay valores extremos (alguien muy mayor).
+- `SimpleImputer(strategy="most_frequent")` para `embarked`: al ser categórica, calcular una «media» no tiene sentido.
+- `KNNImputer(n_neighbors=5)` busca los vecinos más parecidos por el resto de atributos y rellena con la media de sus edades: una estimación *personalizada* en lugar de un único número global. **Requiere haber codificado antes las categóricas**, porque mide distancias entre filas.
+- En este dataset solo ≈**20 %** de `age` falta, así que mediana, media y KNN dan accuracy casi idénticos; la estrategia importa mucho más cuando falta una fracción grande o cuando la missingness está correlacionada con otros atributos.
+- `dropna()` es más simple, pero elimina cerca del **20 %** de las filas y puede introducir sesgo si la ausencia no es aleatoria (por ejemplo, si cierta clase no suele registrar la edad). Por eso se prefiere imputar.
+
+### Codificación, escalado y ruido
+
+- **One-hot encoding**: `pd.get_dummies(titanic, columns=["sex", "embarked"], drop_first=True)` sustituye `sex` por `sex_male`. Con `drop_first=True` no se crea la columna redundante: si no es *male*, es *female*. `OneHotEncoder(handle_unknown="ignore", sparse_output=False)` es la versión de sklearn y tolera categorías no vistas en test.
+- **Escalado**: `fare` supera los 500 mientras `pclass` va de 1 a 3. Un modelo puede dar más peso a `fare` solo por su escala. `StandardScaler` usa media y desviación; `RobustScaler` usa mediana y rango intercuartílico, que apenas se mueven con unos pocos valores extremos.
+
+La regla IQR para detectar *outliers* es:
+
+```latex
+IQR = q_3 - q_1,\qquad \text{outlier si } x < q_1 - 1.5\,IQR \text{ o } x > q_3 + 1.5\,IQR
+```
+
+- **Outlier frente a ruido**: los *outliers* de `fare` son pasajeros de primera clase que realmente pagaron mucho; son datos **válidos** y borrarlos puede tirar señal real. El *ruido* son valores **erróneos**: el cuaderno corrompe 5 edades a 200 y 5 tarifas a −50 (5 de 891, ≈**0.6 %**) y eso ya desplaza la media de forma visible. La solución no es un *scaler* robusto, sino una comprobación de sentido con conocimiento del dominio: `clean_noise(df)` aplica `clip(lower=0, upper=100)` a `age` y `clip(lower=0)` a `fare`.
+- Con `StandardScaler`, casi todos los pasajeros quedan comprimidos cerca de 0 mientras los *outliers* estiran el eje por encima de 8 desviaciones; `RobustScaler` mantiene la mayor parte de los datos en un rango útil. El efecto en *accuracy* es pequeño con regresión logística, pero importa más en modelos sensibles a distancias o escalas (KNN, redes neuronales).
+
+### Pipeline y ColumnTransformer
+
+El cuaderno propone como ejercicio reproducir a mano todo el proceso con un solo objeto. El problema es que las transformaciones no son las mismas para todas las columnas: numéricas → imputar y escalar; categóricas → imputar y codificar. Para eso sirve `ColumnTransformer` dentro de un `Pipeline`:
+
+- `("num", Pipeline([("imputer", SimpleImputer(...)), ("scaler", StandardScaler())]), columnas_numericas)`
+- `("cat", OneHotEncoder(handle_unknown="ignore"), columnas_categoricas)`
+
+El *encoder* se ajusta solo sobre el conjunto de entrenamiento para evitar *data leakage*: si se ajusta sobre todo el dataset, información del test (categorías, medias, escalas) se filtra al modelo. Al meter todo dentro del `Pipeline`, `cross_val_predict` clona el *pipeline* en cada fold y cada ajuste ocurre solo con los datos de entrenamiento de ese fold. La *accuracy* resultante es prácticamente idéntica a la del proceso manual, y el objeto único se puede reutilizar, guardar y aplicar a datos nuevos.
+
+### Modelo, métricas e interpretación
+
+Con los datos imputados, codificados y escalados se entrena `LogisticRegression(max_iter=1000)` y se evalúa con `cross_val_predict(..., cv=5)`:
+
+- *Accuracy* ≈ **78–79 %**, un resultado razonable para un modelo simple.
+- Se imprimen también *precision*, *recall* y F1, y se dibuja la matriz de confusión con `confusion_matrix`. Como solo ≈38 % sobrevivió, mirar solo *accuracy* puede ocultar si el modelo detecta mejor a los supervivientes o a los que no.
+- `cross_val_predict` entrena clones internos, no el estimador original; para inspeccionar pesos hay que hacer `lr.fit(X_scaled, y)` por separado.
+- Como todas las columnas se estandarizaron, los coeficientes son comparables entre sí: se ordenan con `pd.Series(lr.coef_[0], index=X.columns).sort_values()` y se dibujan en un *barh*. Los cuatro mayores en valor absoluto son `sibsp`, `parch`, `fare` y las dummies de `embarked`, que aportan casi nada encima de `sex`, `pclass` y `age`: usar solo los 4 mejores da la misma *accuracy* que usar los 8. Es un resultado útil, aunque conviene confirmarlo con un método más robusto (p. ej. *permutation importance*) antes de descartar atributos definitivamente.
+
+### PCA
+
+`PCA()` sobre `X_scaled` permite dos cosas en el cuaderno:
+
+- Proyectar los pasajeros en las dos primeras componentes y colorear por `survived` para visualizar la estructura.
+- Sumar `explained_variance_ratio_` y dibujar la varianza acumulada con una línea de referencia en el **95 %**. El cuaderno imprime cuánta varianza conservan las dos primeras componentes.
+- La tabla de *loadings* (`pca_full.components_.T[:, :4]`) muestra qué atributos pesan en PC1…PC4.
+- Clasificar con las 4 primeras componentes da una *accuracy* comparable a la de los 8 atributos originales y a la de los 4 seleccionados por peso.
+
+### Funciones auxiliares del cuaderno
+
+- `preprocess_and_evaluate(df=None, age_strategy="median", drop_missing=False, scaler=None)`: carga el Titanic (o usa el `df` dado), imputa, codifica, escala, evalúa con `cross_val_predict` y devuelve `accuracy`, predicciones y etiquetas. Permite comparar median/mean/drop/`StandardScaler`/`RobustScaler` sin repetir código.
+- `clean_noise(df)`: recorta `age` a [0, 100] y `fare` a valores ≥ 0.
+
+::: {.callout-note}
+## Cifras que hay que saber
+
+- Titanic: **891** filas y **8** columnas usadas; ≈**38 %** sobrevivió; ≈**20 %** de `age` perdido.
+- Correlaciones con `survived`: `fare` **0.26**, `pclass` **−0.34**; entre `pclass` y `fare`, **−0.55**.
+- *Accuracy* con regresión logística y 5 folds: ≈**78–79 %**.
+- IQR: **1.5** · IQR más allá de q1/q3; ruido inyectado: **5** edades a 200 y **5** tarifas a −50 (**≈0.6 %** de 891).
+- `KNNImputer(n_neighbors=5)`; comparación de **4** atributos frente a **8**; referencia de varianza acumulada en el **95 %**; primer PCA a **2** componentes, clasificación con **4**.
+- `dropna()` pierde cerca del **20 %** de las filas.
+:::
+
+::: {.callout-warning}
+## Trampas de examen
+
+- Llamar a `.fit()` con texto o `NaN`: hay que imputar y codificar antes.
+- Usar la media para imputar `age` con extremos, o una «media» de `embarked`: mediana y *most_frequent*, respectivamente.
+- Aplicar `KNNImputer` antes del *one-hot encoding*: necesita distancias numéricas entre filas.
+- Creer las dos dummies de una variable binaria (`sex_male` **y** `sex_female`): con `drop_first=True` basta una.
+- Confundir *outlier* con *ruido*: el primero es real (a veces conviene dejarlo o usar `RobustScaler`); el segundo es un error y se arregla con *domain knowledge* (`clip`), no escalando.
+- Borrar filas con `dropna()` sin medir cuánto se pierde y si la ausencia es aleatoria.
+- Ajustar imputer/escalador/encoder sobre todo el dataset antes del split: eso es *data leakage*; deben vivir dentro del `Pipeline`.
+- Comparar pesos de un modelo sin estandarizar: solo son comparables si todas las columnas están en la misma escala.
+- Pensar que igual *accuracy* implica igual *recall* en una clase minoritaria (≈38 % de supervivientes).
+:::
+
+## Ejercicios
+
+```{pyodide}
+import numpy as np
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import Pipeline
+from sklearn.model_selection import cross_val_score
+
+rng = np.random.RandomState(0)
+X = rng.normal(size=(200, 3))
+y = (X[:, 0] + X[:, 1] > 0).astype(int)
+X[rng.rand(*X.shape) < 0.1] = np.nan
+
+pipe = Pipeline([
+    ("imputer", SimpleImputer(strategy="median")),
+    ("scaler", StandardScaler()),
+    ("clf", LogisticRegression(max_iter=1000)),
+])
+scores = cross_val_score(pipe, X, y, cv=5)
+print("accuracy por fold:", np.round(scores, 3))
+print("accuracy media:", round(scores.mean(), 3))
+```
+
+```{pyodide}
+import numpy as np
+from sklearn.preprocessing import StandardScaler, RobustScaler
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import cross_val_score
+
+rng = np.random.RandomState(0)
+fare = np.concatenate([rng.normal(30, 10, 200), rng.uniform(300, 600, 10)])
+pclass = rng.choice([1, 2, 3], 210)
+X = np.column_stack([fare, pclass])
+y = (fare > 40).astype(int)
+for nombre, scaler in [("StandardScaler", StandardScaler()), ("RobustScaler", RobustScaler())]:
+    Xs = scaler.fit_transform(X)
+    acc = cross_val_score(LogisticRegression(max_iter=1000), Xs, y, cv=5).mean()
+    print(f"{nombre}: media={Xs[:, 0].mean():.2f}, std={Xs[:, 0].std():.2f}, accuracy={acc:.3f}")
+```
+
+```{pyodide}
+#| exercise: pp_ct
+import numpy as np
+import pandas as pd
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.pipeline import Pipeline
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import cross_val_score
+
+df = pd.DataFrame({
+    "age": [22.0, None, 35.0, 40.0, None, 28.0],
+    "fare": [7.2, 30.0, 12.5, 80.0, 15.0, 9.0],
+    "sex": ["male", "female", "female", "male", "female", "male"],
+})
+y = np.array([0, 1, 1, 1, 0, 0])
+preprocess = ColumnTransformer([
+    ("num", Pipeline([("imp", ______), ("sc", ______)]), ["age", "fare"]),
+    ("cat", ______(handle_unknown="ignore"), ["sex"]),
+])
+pipe = Pipeline([("prep", preprocess), ("clf", LogisticRegression())])
+print("accuracy:", round(cross_val_score(pipe, df, y, cv=2).mean(), 3))
+```
+
+::: {.hint exercise="pp_ct"}
+::: {.callout-note}
+La rama numérica necesita un imputer y un escalador en ese orden; la rama categórica necesita el codificador de sklearn que acepta `handle_unknown="ignore"`.
+:::
+:::
+
+::: {.solution exercise="pp_ct"}
+::: {.callout-tip}
+Los huecos son `SimpleImputer(strategy="median")`, `StandardScaler()` y `OneHotEncoder`:
+
+```python
+("num", Pipeline([("imp", SimpleImputer(strategy="median")),
+                  ("sc", StandardScaler())]), ["age", "fare"]),
+("cat", OneHotEncoder(handle_unknown="ignore"), ["sex"]),
+```
+:::
+:::
+
+**Fuente:** [PreprocessingStudents.ipynb](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseI/docs/PreprocessingStudents.ipynb) · [diapositiva de *Data preprocessing* en Supervised Learning.pptx](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseI/docs/Supervised%20Learning.pptx)

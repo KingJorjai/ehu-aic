@@ -1,0 +1,239 @@
+---
+title: "07 · Aprendizaje adversario"
+---
+
+## Objetivos
+
+- Definir *adversarial example* y *adversarial machine learning*, y explicar por qué importa en spam, fraude, imágenes médicas y coches autónomos.
+- Ver que el ataque usa la misma maquinaria de gradientes del entrenamiento, apuntada a la entrada en lugar de a los pesos.
+- Comparar ruido aleatorio `±eps` con ruido elegido a propósito (FGSM) con el mismo presupuesto.
+- Ejecutar FGSM en un paso y PGD en varios pasos con proyección a la caja `±eps`, incluida la variante dirigida.
+- Distinguir ataques *white-box*, transferibilidad y por qué ocultar el modelo no es una defensa.
+- Explicar por qué funcionan los ataques: 784 ajustes coordinados que se suman y atajos estadísticos en las esquinas del espacio de imagen.
+- Entender el adversarial training como juego min-max análogo al GAN, su coste y sus límites honestos.
+- Situar evasion, poisoning, model extraction, privacy attacks, prompt injection y evasión física dentro de la taxonomía.
+
+## Contenido
+
+### Definiciones y por qué importa
+
+Un **adversarial example** es una entrada que se ha modificado deliberadamente, con cambios demasiado pequeños para que un humano los aprecie, y que hace que el modelo se equivoque con confianza. El campo que estudia cómo construirlos (ataques) y cómo resistirlos (defensas) es **adversarial machine learning**. Importa allí donde una decisión del modelo tiene consecuencias: filtros de spam, detección de fraude, imágenes médicas y coches autónomos.
+
+La idea clave es un espejo del entrenamiento. Al entrenar preguntamos: *¿cómo cambio los **pesos** para que la pérdida baje?* Un atacante pregunta: *¿cómo cambio los **píxeles** para que la pérdida suba?* Es el mismo gradiente, con otro objetivo.
+
+### El clasificador de referencia
+
+El experimento usa Fashion-MNIST: imágenes en escala de grises de 28×28 píxeles, 10 clases, valores en `[0, 1]`, 60 000 entrenamiento y 10 000 test. La CNN es pequeña:
+
+| Capa | Salida |
+|---|---|
+| `Conv2d(1, 32, 3, padding=1)`, ReLU, `MaxPool2d(2)` | 28×28 → 14×14 |
+| `Conv2d(32, 64, 3, padding=1)`, ReLU, `MaxPool2d(2)` | 14×14 → 7×7 |
+| `Flatten`, `Linear(64*7*7, 128)`, ReLU | vector de 128 |
+| `Linear(128, 10)` | un score por clase |
+
+Se entrena con `Adam(lr=1e-3)` y `cross_entropy`. Esa cifra limpia es la referencia que hay que comparar con las versiones atacadas.
+
+### Ataque 1: ruido aleatorio
+
+La primera idea obvia es estropear la imagen a lo loco: cambiar cada píxel exactamente `±eps` con signo aleatorio y recortar al rango válido.
+
+```python
+def random_noise(model, x, y, eps):
+    return (x + eps * torch.sign(torch.randn_like(x))).clamp(0, 1)
+```
+
+Con `eps = 0.1` (10 % de todo el rango blanco-negro) **se cambian los 784 píxeles**, y sin embargo la accuracy apenas baja: el modelo ha aprendido a ignorar ese tipo de estática. Conclusión provisional: mismo presupuesto no implica mismo daño; lo decisivo es la dirección del cambio.
+
+### Ataque 2: FGSM
+
+El *Fast Gradient Sign Method* hace tres cosas:
+
+1. Calcular la pérdida de la imagen con su etiqueta verdadera.
+2. Calcular el gradiente de esa pérdida respecto a **cada píxel**.
+3. Empujar cada píxel `eps` en la dirección que aumenta la pérdida: el **signo** del gradiente.
+
+```latex
+x_{\mathrm{adv}} = \mathrm{clip}\Big(x + \varepsilon\,\mathrm{sign}\big(\nabla_x\,\mathcal{L}(f(x), y)\big),\ 0,\ 1\Big)
+```
+
+```python
+def fgsm(model, x, y, eps):
+    x = x.clone().requires_grad_(True)
+    loss = F.cross_entropy(model(x), y)
+    grad, = torch.autograd.grad(loss, x)     # gradiente respecto a los PÍXELES
+    return (x + eps * grad.sign()).clamp(0, 1).detach()
+```
+
+Con el mismo `eps = 0.1` el efecto es radicalmente distinto: la precisión cae mucho y el modelo suele no solo equivocarse, sino hacerlo con alta confianza. La perturbación, al amplificarse para visualizarla, tiene **estructura**: es un patrón confeccionado para cruzar la frontera de decisión de esa imagen concreta. El barrido de `eps` en `[0, 0.02, 0.05, 0.1, 0.15, 0.2]` muestra dos curvas muy separadas: ruido aleatorio casi plano, FGSM descendente.
+
+### Ataque 3: PGD y versiones dirigidas
+
+FGSM da un paso grande. Un atacante paciente da **muchos pasos pequeños**, recalculando el gradiente cada vez y sin salirse nunca de la caja `±eps` alrededor de la imagen original. Eso es PGD (*Projected Gradient Descent*, aunque aquí se asciende la pérdida) y es el ataque estándar para medir robustez.
+
+```latex
+\begin{aligned}
+x^{(0)} &\sim U[x-\varepsilon,\,x+\varepsilon] \\
+x^{(t+1)} &= \Pi_{[x-\varepsilon,\,x+\varepsilon]}\Big(x^{(t)} + \alpha\,\mathrm{sign}\big(\nabla_x\,\mathcal{L}(f(x^{(t)}), y)\big)\Big)
+\end{aligned}
+```
+
+```python
+def pgd(model, x, y, eps, steps=10, alpha=None, targeted=False):
+    alpha = alpha if alpha is not None else 2.5 * eps / steps
+    x_adv = (x + torch.empty_like(x).uniform_(-eps, eps)).clamp(0, 1)
+    for _ in range(steps):
+        x_adv.requires_grad_(True)
+        loss = F.cross_entropy(model(x_adv), y)
+        grad, = torch.autograd.grad(loss, x_adv)
+        step = -alpha * grad.sign() if targeted else alpha * grad.sign()
+        x_adv = x_adv.detach() + step
+        x_adv = torch.min(torch.max(x_adv, x - eps), x + eps).clamp(0, 1)
+    return x_adv.detach()
+```
+
+Tres detalles del código que suelen preguntarse: el **inicio aleatorio** dentro de la caja, el tamaño de paso `alpha = 2.5*eps/steps`, y la **proyección** `min(max(x_adv, x-eps), x+eps)` tras cada paso. En la versión **dirigida** se invierte el signo y la etiqueta `y` pasa a ser la clase deseada: el ejemplo del material toma 1000 imágenes que no son *Sneaker* (clase 7) y las empuja a que el modelo diga "Sneaker" con `eps=0.15` y 20 pasos.
+
+### White-box, transferibilidad y por qué funcionan
+
+Estos ataques son **white-box**: el atacante ve el modelo y puede calcular sus gradientes. En la práctica no siempre hay ese acceso, pero los adversarial examples creados en un modelo suelen engañar a otros entrenados con datos similares (**transferibilidad**). Ocultar el modelo, por tanto, no es una defensa fiable.
+
+Dos explicaciones complementarias del material:
+
+1. **Los ajustes se suman.** La salida es, aproximadamente, una suma sobre los píxeles de "valor del píxel × cuánto importa". Si se empujan los 784 píxeles en la dirección que importa, 784 cambios invisibles se acumulan y producen un efecto enorme. El ruido aleatorio apunta en direcciones arbitrarias y los efectos se cancelan.
+2. **Atajos estadísticos.** El modelo aprendió patrones que separan las clases en imágenes típicas, pero nunca se le preguntó qué hacer en las esquinas extrañas del espacio de imagen; el atacante va justo ahí.
+
+El experimento de la línea recta lo hace visible: se toma una imagen bien clasificada, se calcula `direction = grad.sign()` y se desliza `x0 + t*direction` con `t` de −0.3 a +0.3 en 61 puntos. En `t = 0` el modelo está seguro y acierta; al moverse en la dirección del ataque la confianza en la clase correcta se desploma en unas centésimas. La región de "certeza" es mucho más fina de lo que parecía.
+
+### Defensa: adversarial training
+
+La defensa más fiable es casi trivial: **atacar el batch primero** y entrenar para clasificar correctamente las imágenes atacadas.
+
+```python
+for xb, yb in batches(X_train, y_train):
+    xb = pgd(robust_model, xb, yb, ADV_EPS, steps=5)   # la línea extra
+    loss = F.cross_entropy(robust_model(xb), yb)
+    optimizer.zero_grad(); loss.backward(); optimizer.step()
+```
+
+Es un juego de dos jugadores como el GAN: un atacante que maximiza la pérdida y un modelo que la minimiza; aquí el oponente no es otra red, sino unos pasos de gradiente.
+
+```latex
+\min_{\theta}\ \mathbb{E}_{(x,y)}\Big[\max_{\|\delta\|_{\infty}\le \varepsilon}\ \mathcal{L}\big(f_{\theta}(x+\delta),\,y\big)\Big]
+```
+
+El entrenamiento tarda más (cada paso incluye 5 pasos de ataque) y la evaluación debe hacerse con un ataque **más fuerte** que el practicado: PGD-20 frente a PGD-5 en entrenamiento. Así se ve la mejora bajo ataque, pero también el peaje en la columna limpia (`eps = 0`): la robustez cuesta exactitud ordinaria. Las perturbaciones contra el modelo robusto se parecen menos a grano aleatorio y más a trazos y bordes de la prenda: para engañarlo hay que cambiar lo que la imagen parece ser. Es una pista sugestiva, no una ley.
+
+**Límites honestos:** cubre el tipo de ataque con el que se entrenó (aquí `eps = 0.1`); presupuestos mayores u otros ataques siguen funcionando; cuesta precisión limpia y tiempo; muchas defensas publicadas resultaron rompibles con un atacante más listo; las defensas *certified* solo cubren presupuestos pequeños o modelos simples. No hay garantías.
+
+### Taxonomía y panorama más amplio
+
+| Ataque | Qué hace el adversario | Ejemplo |
+|---|---|---|
+| **Evasion** | modifica entradas al predecir | cambios de píxeles; pegatinas en una señal de tráfico; texto para burlar un filtro de spam |
+| **Poisoning** | corrompe los datos de entrenamiento | ejemplos mal etiquetados o con puerta trasera en un dataset scrapeado |
+| **Model extraction** | copia el modelo consultándolo | entrenar un clon con las respuestas de una API de predicción |
+| **Privacy attacks** | infiere información de los datos o del modelo | reconstruir ejemplos de entrenamiento |
+| **Prompt injection** | instrucciones maliciosas en la entrada | una web que ordena al asistente ignorar sus reglas |
+
+La evasión también funciona en el mundo físico: pegatinas en señales, gafas o impresiones. Por eso se toma en serio en sistemas críticos. La conexión con los GAN es la misma forma: mejorar un modelo enfrentándolo a un oponente.
+
+::: {.callout-note}
+## Cifras que hay que saber
+
+- Fashion-MNIST: imágenes **28×28** en grises, **10** clases, valores en `[0,1]`; **60 000** train / **10 000** test; **784** píxeles por imagen.
+- CNN: `1 → 32 → 64` canales con dos `MaxPool2d(2)` (**28 → 14 → 7**), `Linear(64*7*7, 128)` y `Linear(128, 10)`; `Adam(lr=1e-3)`.
+- Presupuesto `eps = 0.1` (10 % del rango); barrido `eps = [0, 0.02, 0.05, 0.1, 0.15, 0.2]`.
+- Ruido aleatorio: `x + eps * sign(randn_like(x))`, recortado a `[0,1]`.
+- FGSM: un paso, `x + eps * sign(∇x L)`; mismo `eps = 0.1` que el ruido aleatorio.
+- PGD: **`steps=10`** por defecto, `alpha = 2.5*eps/steps`, inicio `uniform(-eps, eps)`, proyección a `[x-eps, x+eps]`.
+- Ataque dirigido: clase destino **7 = "Sneaker"**, 1000 imágenes que no son sneaker, `eps=0.15`, 20 pasos.
+- Línea de confianza: `t` de **−0.3 a +0.3**, **61** puntos sobre `direction = grad.sign()`.
+- Adversarial training: PGD-5 con `ADV_EPS = 0.1`; evaluación con **PGD-20**; batch 128, 6 epochs.
+:::
+
+::: {.callout-warning}
+## Trampas de examen
+
+- **Mismo `eps` no es mismo daño**: el ruido aleatorio casi no afecta; el ruido dirigido con FGSM sí. No concluyas que el modelo es robusto del primer experimento.
+- **El gradiente es respecto a los píxeles**, no respecto a los pesos; y se usa su **signo**, no su magnitud.
+- **Olvidar la proyección en PGD** deja que la perturbación crezca sin límite y el resultado deja de ser un adversarial example dentro del presupuesto.
+- **En el ataque dirigido se invierte el signo** y `y` es la etiqueta objetivo; usar la etiqueta original mide otra cosa.
+- **White-box no es el único escenario**: por transferibilidad, esconder el modelo no es una defensa.
+- **Evaluar con el ataque débil con el que se entrenó** sobreestima la robustez: la comparación honesta usa un ataque más fuerte (PGD-20).
+- **La caída en imágenes limpias es real**: es el compromiso exactitud/robustez, no un artefacto.
+- **No prometas robustez general**: adversarial training cubre el presupuesto entrenado; las defensas publicadas se han roto y las certificadas solo sirven para presupuestos pequeños.
+- **PGD "desciende" en nombre pero asciende la pérdida** en el ataque no dirigido; el nombre viene del problema de optimización proyectada.
+- **Las attention maps / visualizaciones sugieren, no prueban**: las perturbaciones del modelo robusto parecen trazos, pero eso varía entre ejecuciones.
+- **Evasión física no es exactamente la caja digital**: una pegatina debe ser imprimible y estable ante cambios de ángulo e iluminación.
+:::
+
+## Ejercicios
+
+### Ruido aleatorio frente a ruido dirigido
+
+```{pyodide}
+import numpy as np
+
+rng = np.random.default_rng(0)
+x = np.full((4, 4), 0.5)
+w = np.array([[ 1.0, -0.5,  0.25, 0.0 ],
+              [ 0.5,  1.0, -0.25, 0.1 ],
+              [-0.2,  0.3,  1.0,  0.4 ],
+              [ 0.1, -0.1,  0.2,  1.0 ]])
+eps = 0.1
+aleatorio = x + eps * np.sign(rng.standard_normal(x.shape))
+dirigido = x + eps * np.sign(w)
+print("suma w*delta con ruido aleatorio:", round(float(np.sum(w * (aleatorio - x))), 3))
+print("suma w*delta con ruido dirigido :", round(float(np.sum(w * (dirigido - x))), 3))
+```
+
+### Un paso de FGSM con gradiente analítico
+
+```{pyodide}
+import numpy as np
+
+def sigmoid(z):
+    return 1.0 / (1.0 + np.exp(-z))
+
+x = np.array([0.2, 0.6, 0.4])
+w = np.array([1.5, -2.0, 0.5])
+b, y, eps = -0.3, 1.0, 0.1
+
+p = sigmoid(x @ w + b)
+grad = (p - y) * w          # d/dx de BCE con logística: (p - y) * w
+x_adv = np.clip(x + eps * np.sign(grad), 0, 1)
+p_adv = sigmoid(x_adv @ w + b)
+print("p limpia:", round(p, 4), "| p atacada:", round(p_adv, 4))
+print("x_adv:", x_adv)
+```
+
+### Proyectar al cuadro ±eps
+
+```{pyodide}
+#| exercise: pgd_proyeccion07
+import numpy as np
+
+x = np.array([0.50, 0.50])
+eps = 0.10
+x_adv = np.array([0.70, 0.37])   # acabamos de dar un paso
+x_adv = ______                   # volver a la caja [x - eps, x + eps]
+print(x_adv)                     # esperado: [0.6 0.4]
+```
+
+::: {.hint exercise="pgd_proyeccion07"}
+::: {.callout-note}
+NumPy tiene una función que limita cada elemento a un intervalo dado por los extremos inferior y superior. Aquí los extremos son `x - eps` y `x + eps`.
+:::
+:::
+
+::: {.solution exercise="pgd_proyeccion07"}
+::: {.callout-tip}
+```python
+x_adv = np.clip(x_adv, x - eps, x + eps)
+```
+Equivale a `torch.min(torch.max(x_adv, x - eps), x + eps)` en el código PGD. El 0.70 baja a 0.60 y el 0.37 sube a 0.40.
+:::
+:::
+
+**Fuente:** [Adversarial_Examples_Intro.ipynb](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/docs/notebooks/Adversarial_Examples_Intro.ipynb).

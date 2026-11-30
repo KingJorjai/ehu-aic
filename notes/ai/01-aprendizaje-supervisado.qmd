@@ -1,0 +1,222 @@
+---
+title: "01 · Aprendizaje supervisado"
+---
+
+## Objetivos
+
+- Distinguir **instancias**, **atributos** y **valor a predecir**, y decir si este último es *categorical* o *numeric*.
+- Clasificar un problema como *binary classification*, *multi-class*, *multi-label* o *regression*.
+- Nombrar las familias de *classifiers* y de *regressors* de las diapositivas y asociarlas a sus *hyperparameters*.
+- Leer una *decision boundary* y relacionarla con la complejidad (número de parámetros) del modelo.
+- Explicar *underfitting* y *overfitting* comparando profundidades de un *decision tree*.
+- Reproducir el flujo del cuaderno de hongos: `train_test_split`, cinco modelos, `cross_val_score`, `classification_report` y `ConfusionMatrixDisplay`.
+
+## Contenido
+
+### Tres problemas de motivación
+
+Las diapositivas abren con tres problemas que parecen distintos y comparten la misma estructura.
+
+| Problema | Lo que tengo | Lo que quiero saber | Tipo |
+|---|---|---|---|
+| Diabetes | Historial de pacientes con síntomas; para cada uno, si resultó diabético; nuevos pacientes con síntomas | Si los nuevos pacientes son diabéticos **sin hacer pruebas** | *Binary classification* (sí / no) |
+| Iris | Medidas de pétalo y sépalo; para cada planta si es Setosa, Versicolor o Virginica; nuevas medidas | Qué tipo de iris es | *Multi-class classification* (una de tres) |
+| Precio de casas | Datos de ciudades y casas particulares; ingresos de los propietarios; nuevas casas/ciudades | El **ingreso** de los nuevos propietarios | *Regression* (valor numérico) |
+
+En los tres casos hay una tabla de ejemplos conocidos y se quiere predecir una columna para ejemplos nuevos. Solo cambia la naturaleza de esa columna: categoría o número.
+
+### Instancias, atributos y valor a predecir
+
+- **Instancias** (*examples / instances / cases*): las filas de la tabla; cada paciente, cada planta, cada casa.
+- **Atributos** (*predictor variables*): las columnas conocidas (síntomas, medidas, características de la casa).
+- **Valor a predecir**: la columna objetivo, que puede ser **categorical** o **numeric**. Las diapositivas la dibujan con un `?` al lado de los atributos.
+
+Un modelo supervisado aprende la correspondencia entre atributos y valor a predecir usando solo las instancias cuyo valor ya se conoce.
+
+### Clasificación y regresión
+
+| Tarea | Definición de las diapositivas | Ejemplo |
+|---|---|---|
+| *Binary classification* | Elegir sí o no | ¿Diabético? |
+| *Multi-class classification* | Elegir una entre varias clases | Setosa / Versicolor / Virginica |
+| *Multi-label classification* | Elegir más de una entre varias | Varias etiquetas a la vez para la misma instancia |
+| *Regression* | Calcular el valor asociado | Ingreso del propietario |
+
+La distinción entre *multi-class* y *multi-label* es de examen: en la primera se devuelve **una** etiqueta de entre muchas; en la segunda se devuelven **varias**.
+
+### Familias de modelos
+
+Las diapositivas insisten en que hay muchos modelos, cada uno con sus propios *hyperparameters*, y muchos problemas, cada uno con sus propias características. Los datos pueden tener problemas y hay que arreglarlos antes de modelar.
+
+*Classifiers*:
+
+- *K Nearest Neighbors* (KNN)
+- *Decision tree*
+- *Probabilistic modelling*
+- *Support Vector Machines* (SVM)
+- *Linear models*
+- *Neural networks*
+
+*Regressors*:
+
+- *Lasso*, *Ridge Regression* y *Elastic Nets*
+- *Generalized Linear Models* (GLM)
+- *Partial Least Squares*
+- *Kernel Regression*
+- *Neural Networks*
+
+No hay un modelo «mejor» en abstracto: la elección depende de la forma de la frontera, del número de parámetros y de los defectos de los datos.
+
+### Fronteras de decisión y complejidad
+
+El cuaderno `Supervised_Learning.ipynb` dibuja la *decision boundary* con `DecisionBoundaryDisplay.from_estimator(..., response_method="predict")` sobre datos sintéticos de dos clases:
+
+- Con dos nubes gaussianas y KNN, `n_neighbors=1` produce una frontera muy recortada alrededor de cada punto; `n_neighbors=2` y sobre todo `n_neighbors=10` la suavizan. Elegir `k` sin mirar la frontera es arriesgado.
+- Un *decision tree* dibuja fronteras en forma de rectángulos (divisiones por umbral); `tree.plot_tree` muestra esas divisiones.
+- El modelo lineal (`LogisticRegression`) imprime una ecuación de la forma:
+
+```latex
+y = w_0 x_0 + w_1 x_1 + b
+```
+
+Su frontera es una recta, así que no puede separar datos que no son linealmente separables.
+
+- Con `make_moons(noise=0.2)` y `make_circles(noise=0.05)`, el modelo lineal falla; KNN y un *decision tree* con suficiente profundidad, y un MLP con `hidden_layer_sizes=(10, 5)`, sí siguen las estructuras curvadas. Un SVM con `kernel="rbf"` también las separa.
+- El cuaderno introduce la complejidad como «cuántos *workers* tiene el modelo»: profundidad del árbol (`max_depth=3`, `5`, `500`), número de vecinos del KNN, tamaño de las capas de la red.
+
+### Sobreajuste y subajuste
+
+Las diapositivas muestran tres situaciones enfrentando *training* y *test*:
+
+- Demasiada complejidad → **overfitting**: el árbol con `max_depth=500` memoriza el conjunto de entrenamiento y su frontera se fragmenta siguiendo el ruido.
+- Demasiada poca complejidad → **underfitting**: un árbol con `max_depth=3` o un modelo lineal no capturan la estructura de las lunas o los círculos.
+- El punto razonable se busca comparando *training* y *test*, no mirando solo el entrenamiento.
+
+### Caso completo: el dataset de los hongos
+
+`SL_Mushroom.ipynb` usa 8124 hongos descritos por 22 atributos categóricos y etiquetados `e` (*edible*) o `p` (*poisonous*). Tras aplicar *one-hot encoding*, las 22 columnas de letras se convierten en 117 columnas binarias; la etiqueta pasa a 0 = *edible*, 1 = *poisonous*. Las clases están casi equilibradas (≈52 % *edible*, ≈48 % *poisonous*), así que un clasificador perezoso de la mayoría apenas llega al ≈52 % de *accuracy*.
+
+Flujo del cuaderno:
+
+1. `train_test_split(X_encoded, y, test_size=0.2, random_state=42, stratify=y)`: el 20 % se guarda como test *honesto* y `stratify` mantiene la proporción de clases.
+2. Cinco clasificadores distintos:
+
+| Modelo | Configuración del cuaderno |
+|---|---|
+| KNN | `KNeighborsClassifier(n_neighbors=5)` |
+| Decision tree | `DecisionTreeClassifier(max_depth=5, random_state=0)` |
+| Logistic regression | `LogisticRegression(max_iter=1000, random_state=0)` |
+| Neural network | `MLPClassifier(hidden_layer_sizes=(32, 16), max_iter=2000, random_state=0)` |
+| SVM (RBF) | `SVC(kernel="rbf", random_state=0)` |
+
+3. `classification_report(y_test, y_pred, output_dict=True)` para *accuracy*, *sensitivity/recall* (clase 1 = *poisonous*), *specificity* (*recall* de la clase 0 = *edible*), *precision* y F1. El *recall* de la clase venenosa es la métrica crítica: confundir un hongo venenoso con comestible es mucho peor que descartar uno comestible.
+4. `ConfusionMatrixDisplay.from_predictions(...)` sobre el mejor modelo; en este test la matriz sale perfectamente diagonal.
+5. `StratifiedKFold(n_splits=5, shuffle=True, random_state=42)` con `cross_val_score(..., scoring="recall")`: el *recall* es 1.0 en los cinco folds, así que el resultado no es obra de una partición afortunada.
+
+La referencia *supervised* queda en **F1 ≈ 1.00**: un solo atributo, `odor`, casi separa las clases por sí mismo (`pd.crosstab(df["odor"], df["class"], normalize="index")`). El cuaderno `Supervised_Learning.ipynb` incluye una variante sobre `expanded.Z` con 8416 registros, 23 columnas, valores `?` recodificados como `MISSING` y `test_size=0.25`.
+
+::: {.callout-note}
+## Cifras que hay que saber
+
+- Tres problemas: **diabetes**, **iris** y **precio de casas**.
+- Tres tipos de valor a predecir: **categorical** y **numeric**; cuatro tareas: *binary*, *multi-class*, *multi-label* y *regression*.
+- **6** familias de *classifiers* y **5** de *regressors* (Lasso/Ridge/Elastic Net, GLM, PLS, Kernel Regression, Neural Networks).
+- Hongos: **8124** instancias, **22** atributos categóricos, **117** columnas tras *one-hot*, **5** clasificadores, **5** folds, **20 %** de test.
+- Clases: ≈**52 % edible**, ≈**48 % poisonous**; *accuracy* de la mayoría ≈**52 %**; referencia **F1 ≈ 1.00**.
+- KNN con `n_neighbors=1, 2, 10`; árbol con `max_depth=3, 5, 500`; MLP `(10, 5)` y `(32, 16)`; variante `expanded.Z`: **8416** registros y `test_size=0.25`.
+:::
+
+::: {.callout-warning}
+## Trampas de examen
+
+- Confundir **instancias** con **atributos**: las filas son ejemplos, las columnas son predictores.
+- Creer que *multi-class* y *multi-label* son lo mismo: una etiqueta frente a varias.
+- Elegir `k` en KNN sin mirar la *decision boundary*: `k=1` memoriza, `k=10` suaviza demasiado.
+- Suponer que un modelo lineal separa `make_moons` o `make_circles`: su frontera es una recta.
+- Pensar que más parámetros siempre es mejor: `max_depth=500` entra en *overfitting*; `max_depth=3` puede quedar en *underfitting*.
+- Dar por bueno un F1 ≈ 1.00 sin mencionar que `odor` casi determina la clase: es un dataset separable, no una prueba de generalización.
+- Mezclar las dos versiones del cuaderno de hongos: **8124** filas con `agaricus-lepiota.data` frente a **8416** con `expanded.Z`.
+- Usar *accuracy* cuando la clase positiva es rara: conviene mirar *recall*/*precision* (ver módulo 03).
+:::
+
+## Ejercicios
+
+```{pyodide}
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import make_moons
+from sklearn.linear_model import LogisticRegression
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.inspection import DecisionBoundaryDisplay
+
+X, y = make_moons(n_samples=300, noise=0.2, random_state=0)
+modelos = {
+    "LogisticRegression": LogisticRegression(),
+    "KNN (k=1)": KNeighborsClassifier(n_neighbors=1),
+    "KNN (k=15)": KNeighborsClassifier(n_neighbors=15),
+}
+fig, axes = plt.subplots(1, 3, figsize=(12, 3.5))
+for ax, (nombre, modelo) in zip(axes, modelos.items()):
+    modelo.fit(X, y)
+    DecisionBoundaryDisplay.from_estimator(
+        modelo, X, ax=ax, response_method="predict", cmap="RdYlBu", alpha=0.4
+    )
+    ax.scatter(X[:, 0], X[:, 1], c=y, s=12, edgecolor="black")
+    ax.set_title(nombre)
+plt.tight_layout()
+plt.show()
+```
+
+```{pyodide}
+import numpy as np
+from sklearn.datasets import make_moons
+from sklearn.model_selection import train_test_split
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.metrics import accuracy_score, f1_score
+
+X, y = make_moons(n_samples=500, noise=0.25, random_state=0)
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.25, random_state=42, stratify=y
+)
+configs = {
+    "KNN k=1": KNeighborsClassifier(n_neighbors=1),
+    "KNN k=15": KNeighborsClassifier(n_neighbors=15),
+    "Tree depth=2": DecisionTreeClassifier(max_depth=2, random_state=0),
+    "Tree depth=None": DecisionTreeClassifier(random_state=0),
+}
+for nombre, modelo in configs.items():
+    modelo.fit(X_train, y_train)
+    pred = modelo.predict(X_test)
+    print(f"{nombre:16s} accuracy={accuracy_score(y_test, pred):.3f}  F1={f1_score(y_test, pred):.3f}")
+```
+
+```{pyodide}
+#| exercise: sl_f1
+TP, FP, FN = 80, 20, 10
+precision = TP / (TP + ______)
+recall = TP / (______ + FN)
+f1 = 2 * precision * recall / (______ + recall)
+print(f"precision={precision:.3f} recall={recall:.3f} F1={f1:.3f}")
+```
+
+::: {.hint exercise="sl_f1"}
+::: {.callout-note}
+`precision` divide entre TP + **FP**; `recall` divide entre **TP** + FN; el denominador de F1 es **precision** + recall.
+:::
+:::
+
+::: {.solution exercise="sl_f1"}
+::: {.callout-tip}
+Los huecos son `FP`, `TP` y `precision`:
+
+```python
+TP, FP, FN = 80, 20, 10
+precision = TP / (TP + FP)
+recall = TP / (TP + FN)
+f1 = 2 * precision * recall / (precision + recall)
+```
+:::
+:::
+
+**Fuente:** [Supervised Learning.pptx](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseI/docs/Supervised%20Learning.pptx) · [Supervised_Learning.ipynb](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseI/docs/Supervised_Learning.ipynb); el cuaderno de hongos es `SL_Mushroom.ipynb`.

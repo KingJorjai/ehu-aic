@@ -1,0 +1,194 @@
+---
+title: "Ficha 1 · Todas las fórmulas"
+subtitle: "Referencia rápida; cada símbolo se define junto a su expresión"
+---
+
+::: {.callout-note}
+Las fórmulas están agrupadas por módulo. Cuando una expresión aparece en varias
+diapositivas con matices distintos, se indica la sesión de origen.
+:::
+
+## Métricas de clasificación (módulos 3 y Cyber-1)
+
+Con TP = ataque detectado, FN = ataque perdido, FP = falsa alarma, TN = benigno
+correctamente descartado:
+
+```latex
+\text{recall (sensibilidad)} = \frac{TP}{TP+FN}, \qquad \text{precision} = \frac{TP}{TP+FP}, \qquad \text{especificidad} = \frac{TN}{TN+FP}
+```
+
+```latex
+\text{FPR (tasa de falsos positivos)} = \frac{FP}{FP+TN}, \qquad \text{accuracy} = \frac{TP+TN}{TP+TN+FP+FN}
+```
+
+```latex
+F_1 = \frac{2 \cdot \text{precision} \cdot \text{recall}}{\text{precision} + \text{recall}}, \qquad \text{error} = \frac{FP+FN}{TP+TN+FP+FN}
+```
+
+Para regresión (diapositiva 15 del PPTX de supervisado):
+
+```latex
+MSE = \frac{1}{n}\sum_{i=1}^{n}(y_i-\hat y_i)^2, \qquad MAE = \frac{1}{n}\sum_{i=1}^{n}\left| y_i-\hat y_i \right|
+```
+
+```latex
+\text{log-loss} = -\frac{1}{n}\sum_{i=1}^{n}\big[y_i\log \hat y_i + (1-y_i)\log(1-\hat y_i)\big]
+```
+
+**Macro-F1**: se calcula F1 por clase y se promedia sin ponderar; es la métrica
+adecuada cuando la clase minoritaria es la importante. *Weighted-F1* sí pondera
+por el número de muestras de cada clase.
+
+### Los dos ejemplos de base-rate (no mezclarlos)
+
+Sesión 1: 1.000.000 flows/día, 100 maliciosos (base rate 0,01 %), detección 99 %,
+FPR 1 % → 99 TP y ~9.999 FP, precision ≈ 1 %, accuracy 98,99 %.
+
+Sesión 5: 100.000 ventanas/día, 2 ataques, FPR 1 % → ~1.000 alertas, precision
+0,2 %, 500 alertas por ataque.
+
+Forma general de ambos ejemplos, con b = tasa base, beta = tasa de fallos y
+alpha = FPR:
+
+```latex
+\text{precision} = \frac{b\,(1-\beta)}{b\,(1-\beta) + (1-b)\,\alpha}
+```
+
+## Features y ventanas (Cyber-2, Cyber-3, Cyber-4)
+
+```latex
+\text{bytes/s} = \frac{\text{bytes}}{\text{duration}}, \qquad \text{pkts/s} = \frac{\text{paquetes}}{\text{duration}}, \qquad \text{mean pkt size} = \frac{\text{bytes}}{\text{paquetes}}
+```
+
+```latex
+\text{fwd byte share} = \frac{\text{bytes forward}}{\text{bytes totales}} \in [0,1], \qquad \text{mean IAT} = \frac{\sum \text{gaps}}{\#\text{gaps}}
+```
+
+Casos borde: duration = 0 → rate = 0; ratio forward/backward → infinito cuando
+nada vuelve (se usa *forward share*); un solo paquete → sin gaps → IAT = 0.
+
+```latex
+\text{CV} = \frac{\sigma_{\text{gaps}}}{\mu_{\text{gaps}}}
+```
+
+Beacon → CV cercano a 0; navegación humana → CV cercano a 1. Jitter típico de
+los frameworks C2: 20–50 %.
+
+Un umbral en el percentil 99 del tráfico limpio marca el 1 % de las observaciones
+**por definición**. En la captura tranquila: 9 de 935 flows.
+
+## DoS (Cyber-6a y Cyber-6b)
+
+Asimetría de coste:
+
+```latex
+\text{asimetría} = \frac{\text{trabajo realizado por la víctima}}{\text{trabajo realizado por el atacante}}
+```
+
+Límite de paquetes por enlace (una trama Ethernet mínima de 64 bytes más 8 de
+preambulo y 12 de gap = 84 bytes = 672 bits):
+
+```latex
+pps_{\max} = \frac{\text{tasa del enlace}}{672\ \text{bit}}
+```
+
+Tabla: 1 Gbit/s → 1,49 M pps; 10 Gbit/s → 14,9 M pps; 100 Gbit/s → 149 M pps
+(un paquete cada 6,7 ns).
+
+Tasa mínima para llenar una cola SYN de 1024 entradas con vida de ~63 s:
+
+```latex
+r_{\text{SYN}} \ge \frac{Q}{t_{\text{vida}}} = \frac{1024}{63\,\mathrm{s}} \approx 16\ \mathrm{SYN/s} \;\;(\approx 10\ \mathrm{kbit/s})
+```
+
+Reflexión y amplificación:
+
+```latex
+BAF = \frac{\text{bytes UDP de la respuesta}}{\text{bytes UDP de la petición}}, \qquad PAF = \frac{\text{paquetes de la respuesta}}{\text{paquetes de la petición}}
+```
+
+```latex
+R_{\text{víctima}} \approx b \times BAF
+```
+
+Ejemplo: b = 10 Mbit/s y BAF = 50 dan 500 Mbit/s en la víctima.
+
+Entropía de un campo (detección de spoofing y reflexión):
+
+```latex
+H = -\sum_{i} p_i \log_2 p_i, \qquad 0 \le H \le \log_2 N
+```
+
+Detección de cambios contra un baseline:
+
+```latex
+m_t = \alpha\, x_t + (1-\alpha)\, m_{t-1}
+```
+
+```latex
+S_t = \max\big(0,\, S_{t-1} + x_t - (\mu + k)\big), \qquad \text{alarma si } S_t > h
+```
+
+k es el cambio mínimo que se quiere detectar y h fija la tasa de falsas alarmas;
+el *detection delay* es el tiempo hasta que S_t cruza h.
+
+Network telescope con 2^k direcciones monitorizadas:
+
+```latex
+R \approx r \cdot \frac{2^{32}}{2^{k}}
+```
+
+Para un /8 (2^24 direcciones) el factor es 256: 100 respuestas/s observadas
+implican ~25.600 paquetes spoofed/s.
+
+Autoencoder para detección de anomalías:
+
+```latex
+RMSE(x) = \sqrt{\frac{1}{n}\sum_{i=1}^{n} (x_i - \hat{x}_i)^2}
+```
+
+El umbral se toma del error sobre datos normales (máximo o percentil alto, como
+en la sesión 3).
+
+## Malware como datos (Cyber-7)
+
+La entropía de una sección mide qué aleatorios parecen sus bytes: baja para
+código ordinario, alta para datos comprimidos o cifrados.
+
+```latex
+H(\text{sección}) = -\sum_{v=0}^{255} p_v \log_2 p_v, \qquad 0 \le H \le 8
+```
+
+El histograma de bytes es un vector de 256 entradas; plano ≈ empaquetado,
+sesgado ≈ código o texto. La imagen de bytes conserva la posición que el
+histograma pierde.
+
+## Aprendizaje adversario (módulo 7)
+
+FGSM — un paso en la dirección del signo del gradiente de la pérdida respecto a
+la entrada:
+
+```latex
+x_{\mathrm{FGSM}} = x + \varepsilon \, \operatorname{sign}\big(\nabla_x \mathcal{L}(f(x),\,y)\big)
+```
+
+PGD — múltiples pasos dentro de la caja ±ε, partiendo de un punto aleatorio y
+proyectando tras cada paso:
+
+```latex
+\alpha = \frac{2.5\,\varepsilon}{\text{pasos}}
+```
+
+```latex
+x^{t+1}_{\mathrm{PGD}} = \Pi_{\|\delta\|_\infty \le \varepsilon} \Big( x^{t} + \alpha \, \operatorname{sign}\big(\nabla_x \mathcal{L}\big) \Big)
+```
+
+En el ataque *targeted* el paso cambia de signo: se minimiza la pérdida respecto
+a la etiqueta objetivo. Las defensas se evalúan con un ataque más fuerte que el
+de entrenamiento (PGD-20 frente a PGD-5).
+
+Adversarial training como problema min-max:
+
+```latex
+\min_{\theta}\ \mathbb{E}_{x}\ \max_{\|\delta\|_\infty \le \varepsilon}\ \mathcal{L}\big( f_{\theta}(x+\delta),\, y \big)
+```

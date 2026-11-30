@@ -1,0 +1,300 @@
+---
+title: "06 · Redes neuronales"
+---
+
+## Objetivos
+
+- Reconstruir un `MLPClassifier` de sklearn pieza a pieza en PyTorch: tensores, `TensorDataset`/`DataLoader`, `nn.Module`, `forward`, pérdida, optimizador y bucle de entrenamiento.
+- Entender para qué sirven `dropout` y el peso por clase, y por qué normalizar antes de entrenar.
+- Identificar cuándo una CNN aporta algo (localidad espacial) y cuándo no (datos tabulares).
+- Crear ventanas deslizantes, mantener un estado recurrente y entrenar un `LSTMModel` para predicción de un paso y multi-paso recursiva.
+- Explicar attention con `Q`, `K`, `V`, el papel de `PositionalEncoding` y cómo se ensambla un `TransformerModel`.
+- Usar `nn.GRU` / `nn.LSTM` sobre secuencias de 10 flujos y entender que la puntuación es por ventana, no por fila.
+
+## Contenido
+
+### De sklearn a PyTorch: el mismo MLP
+
+El punto de partida es `load_breast_cancer`: 569 ejemplos, 30 features (mean radius, texture, perimeter...) y etiqueta 0 = malignant, 1 = benign. La división es estratificada 80/20: 455 entrenamiento y 114 test. Como una feature está en 10–30 y otra en 0.05–0.2, se aplica `StandardScaler` (`fit_transform` en train, `transform` en test): sin normalizar, la red daría más peso a las features de mayor escala. En sklearn todo cabe en dos líneas:
+
+```python
+mlp_sklearn = MLPClassifier(hidden_layer_sizes=(16, 8), max_iter=1000, random_state=0)
+mlp_sklearn.fit(X_train_scaled, y_train)   # accuracy en test: 95.61 %
+```
+
+PyTorch obliga a decidirlo todo:
+
+| sklearn | PyTorch |
+|---|---|
+| `MLPClassifier(hidden_layer_sizes=(16,8))` | clase con `nn.Linear` y `forward()` |
+| Reparto interno en batches | `TensorDataset` + `DataLoader` |
+| Optimizador fijo | `optim.Adam(...)`, elegido por nosotros |
+| `.fit(X, y)` | bucle manual: forward → loss → backward → step |
+| `.predict(X)` | `sigmoid()` + umbral, elegidos por nosotros |
+
+### Tensores, batches y la arquitectura
+
+Los arrays de NumPy se convierten en tensores `float32`. Las etiquetas se ajustan con `.view(-1, 1)`: en sklearn `y` era un vector plano; aquí cada etiqueta es su propia fila, `(N, 1)`. `batch_size=32` significa que la red ve 32 ejemplos a la vez y ajusta pesos tras cada batch; `shuffle=True` cambia el orden en cada epoch para evitar patrones espurios.
+
+```python
+X_train_tensor = torch.tensor(X_train_scaled, dtype=torch.float32)
+y_train_tensor = torch.tensor(y_train, dtype=torch.float32).view(-1, 1)
+train_loader = DataLoader(TensorDataset(X_train_tensor, y_train_tensor),
+                          batch_size=32, shuffle=True)
+```
+
+```latex
+\begin{aligned}
+\hat{y} &= \sigma\big(W_3\,\mathrm{ReLU}(W_2\,\mathrm{ReLU}(W_1x+b_1)+b_2)+b_3\big) \\
+\mathcal{L}_{\mathrm{BCE}} &= -\big[y\log\hat{y}+(1-y)\log(1-\hat{y})\big] \\
+\theta &\leftarrow \theta - \eta\,\nabla_{\theta}\mathcal{L}
+\end{aligned}
+```
+
+> Cuadernos originales en [Colab](https://colab.research.google.com/) (Archivo → Subir cuaderno; Colab no abre GitLab directamente): [MLP_sklearn_to_torch.ipynb](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseI/docs/MLP_sklearn_to_torch.ipynb), [LSTM_and_Transformer_EN.ipynb](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseII/docs/sequential/LSTM_and_Transformer_EN.ipynb), [mlp_cnn_phase2.ipynb](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseII/edu/mlp_cnn_phase2.ipynb), [gru_secuencias_phase2.ipynb](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseII/edu/gru_secuencias_phase2.ipynb).
+
+```python
+class MLPTorch(nn.Module):
+    def __init__(self, n_features):
+        super().__init__()
+        self.layer1, self.layer2, self.layer3 = (nn.Linear(n_features, 16),
+                                                  nn.Linear(16, 8), nn.Linear(8, 1))
+    def forward(self, x):                      # mismo (16, 8) que sklearn
+        x = torch.relu(self.layer1(x))
+        x = torch.relu(self.layer2(x))
+        return self.layer3(x)                  # logit: sin ReLU final
+
+model = MLPTorch(X_train_tensor.shape[1])
+loss_function = nn.BCEWithLogitsLoss()
+optimizer = optim.Adam(model.parameters(), lr=0.001)
+for epoch in range(100):
+    for batch_X, batch_y in train_loader:
+        optimizer.zero_grad()                  # 1. limpiar gradientes
+        loss = loss_function(model(batch_X), batch_y)  # 2. forward + 3. pérdida
+        loss.backward(); optimizer.step()      # 4. backward + 5. actualizar
+
+# salida pre-renderizada: total de parámetros 641 = 496 + 136 + 9;
+# accuracy sklearn 95.61 % | accuracy PyTorch escrito a mano 97.37 %
+```
+
+La evaluación es `model.eval()` + `torch.no_grad()` + `torch.sigmoid(logit)` + umbral 0.5; las diferencias de accuracy vienen de inicialización, optimizador y orden de batches, no de otra arquitectura. Escribirlo a mano da control: `nn.BCEWithLogitsLoss(pos_weight=torch.tensor([2.0]))` penaliza más los falsos negativos, y `nn.Dropout(p=0.3)` apaga aleatoriamente el 30 % de las neuronas (`MLPWithDropout`).
+
+```python
+class MLPWithDropout(nn.Module):
+    def __init__(self, n_features):
+        super().__init__()
+        self.layer1 = nn.Linear(n_features, 16)
+        self.dropout = nn.Dropout(p=0.3)
+        self.layer2, self.layer3 = nn.Linear(16, 8), nn.Linear(8, 1)
+    def forward(self, x):
+        return self.layer3(torch.relu(self.layer2(self.dropout(torch.relu(self.layer1(x))))))
+```
+
+### CNN: localidad, padding y pooling
+
+Una CNN desliza filtros pequeños; en imágenes hay vecindad real (píxeles contiguos forman trazos). `Conv2d(c_in, c_out, k, padding=p)` conserva forma espacial; `MaxPool2d(2)` reduce cada dimensión a la mitad; `Flatten` prepara el vector para `Linear`.
+
+```latex
+L_{\text{out}} = \left\lfloor \frac{L + 2p - k}{s} \right\rfloor + 1
+```
+
+Con `padding=1` y kernel 3 (stride 1) el tamaño se conserva (8×8 → 8×8); el pooling lo reduce. En `load_digits` (8×8, 10 clases): `Conv2d(1,16,3,padding=1)`, `MaxPool2d(2)`, `Conv2d(16,32,3,padding=1)`, `Flatten`, `Linear(32*4*4, 10)`, con `CrossEntropyLoss`. `Conv1d` desliza el filtro a lo largo de la longitud; `AdaptiveAvgPool1d(n)` colapsa cualquier longitud a `n` posiciones para que `Linear` tenga entrada fija.
+
+```python
+class CNN(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.Conv2d(1, 16, 3, padding=1), nn.ReLU(), nn.MaxPool2d(2),
+            nn.Conv2d(16, 32, 3, padding=1), nn.ReLU(), nn.Flatten(),
+            nn.Linear(32*4*4, 10))
+    def forward(self, x): return self.net(x)
+
+sec = nn.Sequential(nn.Conv1d(1, 8, 3, padding=1),   # (batch, canales, longitud)
+                    nn.AdaptiveAvgPool1d(1), nn.Flatten())
+
+# salida pre-renderizada con x = torch.randn(2, 1, 8, 8):
+# Conv2d -> [2,16,8,8] | pool -> [2,16,4,4] | Conv2d -> [2,32,4,4] | Flatten -> [2,512]
+# Conv1d sobre (2,1,30) -> [2,8,30] | AdaptiveAvgPool1d(1) -> [2,8,1] | Flatten -> [2,8]
+```
+
+Advertencia conceptual: en datos tabulares no hay vecindad entre columnas; reordenarlas cambia el resultado sin cambiar el problema. La CNN solo gana donde hay localidad auténtica.
+
+### Estados recurrentes y ventanas deslizantes
+
+Un MLP o una CNN no distinguen "antes" de "después". La idea del LSTM es el **hidden state**, un vector que se actualiza paso a paso y actúa como memoria. Con `nn.LSTMCell(input_size=1, hidden_size=4)` se inicializan `h` y `c` a cero y se alimenta 1, 2, 3: el `h` tras el 3 depende también del 1 y el 2; `nn.LSTM` ejecuta internamente ese bucle. La serie sintética del cuaderno tiene 3 años de datos diarios (365×3), tendencia `0.02·día`, estacionalidad `10·sin(2π·día/365)` y ruido `N(0,1.5)`; se normaliza y se parte por tiempo (180 días de test más 30 de contexto), nunca con `train_test_split`.
+
+```python
+def create_windows(serie, window_size):
+    X, y = [], []
+    for i in range(len(serie) - window_size):
+        X.append(serie[i:i + window_size]); y.append(serie[i + window_size])
+    return np.array(X), np.array(y)
+# X_train (885, 30) -> tensor (885, 30, 1) con .unsqueeze(-1)
+
+class LSTMModel(nn.Module):
+    def __init__(self, hidden_size=32):
+        super().__init__()
+        self.lstm = nn.LSTM(input_size=1, hidden_size=hidden_size, batch_first=True)
+        self.fc = nn.Linear(hidden_size, 1)
+    def forward(self, x):
+        seq_out, (h_final, c_final) = self.lstm(x)   # (batch, 30, 32)
+        return self.fc(seq_out[:, -1, :])            # solo el último paso
+
+optimizer = optim.Adam(model.parameters(), lr=0.01)
+for epoch in range(40):
+    for xb, yb in train_loader:
+        optimizer.zero_grad(); loss_fn(model(xb), yb).backward(); optimizer.step()
+# salida pre-renderizada: sequence_output [4,30,32]; parámetros LSTM 4513
+```
+
+Se conserva solo el último estado, que ha acumulado los 30 días. La predicción de **un paso** entrega días reales y parece muy buena; la **multi-paso recursiva** realimenta sus predicciones (`np.append(current_window, pred)`), acumula error y se aplana hacia la media: no es un bug. El baseline `WindowMLP` aplana la ventana (`Linear(30,32)` → ReLU → `Linear(32,1)`): MSE 0.0311 frente a 0.0330 del LSTM; con ventana fija empatan y la recurrencia se justifica con longitud variable.
+
+### Transformers: attention en lugar de recurrencia
+
+El LSTM va paso a paso: para que el día 1 influya en el 30, la información atraviesa 29 actualizaciones y se diluye; además no se paraleliza. El transformer permite que cada posición mire directamente a todas. Cada posición tiene tres papeles: **Query** (qué busca), **Key** (qué ofrece), **Value** (qué aporta).
+
+```latex
+\begin{aligned}
+\mathrm{Attention}(Q,K,V) &= \mathrm{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right)V \\
+\text{weights}_{ij} &= \frac{\exp(Q_i\cdot K_j/\sqrt{d_k})}{\sum_j \exp(Q_i\cdot K_j/\sqrt{d_k})} \\
+\text{output}_i &= \sum_j \text{weights}_{ij}\,V_j
+\end{aligned}
+```
+
+Un promedio ponderado no distingue el orden, así que se añade **posicional encoding** con senos y cosenos de frecuencias distintas (`frequency = exp(-log(10000)·i/d_model)`, pares con `sin`, impares con `cos`, guardado con `register_buffer`): cada columna es una firma distinta por posición.
+
+```latex
+\begin{aligned}
+PE_{(p,2i)} &= \sin\!\left(p / 10000^{2i/d_{\text{model}}}\right) \\
+PE_{(p,2i+1)} &= \cos\!\left(p / 10000^{2i/d_{\text{model}}}\right)
+\end{aligned}
+```
+
+```python
+class TransformerModel(nn.Module):
+    def __init__(self, d_model=32, nhead=4, num_layers=2,
+                 dim_feedforward=64, dropout=0.1):
+        super().__init__()
+        self.input_projection = nn.Linear(1, d_model)
+        self.positional_encoding = PositionalEncoding(d_model)
+        layer = nn.TransformerEncoderLayer(d_model=d_model, nhead=nhead,
+            dim_feedforward=dim_feedforward, dropout=dropout, batch_first=True)
+        self.encoder = nn.TransformerEncoder(layer, num_layers=num_layers)
+        self.fc = nn.Linear(d_model, 1)
+    def forward(self, x):
+        x = self.positional_encoding(self.input_projection(x))
+        return self.fc(self.encoder(x)[:, -1, :])   # última posición, como en el LSTM
+
+# salida pre-renderizada: LSTM 4513 parámetros | Transformer 17185
+# MSE: MLP 0.0311 | LSTM 0.0330 | Transformer 0.0326
+```
+
+No hace falta *causal mask*: los 30 días son pasados respecto al valor predicho; el masking evita copiar el futuro en generación de texto. Las attention weights se visualizan (fila inferior = posición predictiva), pero son sugestivas, no una explicación formal. En problemas pequeños el transformer no es mejor automáticamente: necesita más datos y ajuste de learning rate; su ventaja es paralelismo, acceso directo a posiciones lejanas y escalado.
+
+| Modelo | Cómo trata la secuencia | Cuándo brilla |
+|---|---|---|
+| `WindowMLP` | ignora el orden, ventana aplanada | ventana corta y fija, pocos datos |
+| `LSTMModel` | paso a paso con memoria | secuencias largas, dependencias lejanas |
+| `TransformerModel` | todas las posiciones a la vez | paralelismo, escala |
+
+### GRU sobre secuencias de 10 flujos
+
+La adaptación didáctica usa ventanas de `N = 10` elementos consecutivos con salto `N//2 = 5`; la etiqueta de la ventana es el máximo de las etiquetas de sus elementos. `nn.GRU` y `nn.LSTM` compiten en la misma idea de memoria paso a paso; la GRU es más ligera.
+
+```python
+class GRU(nn.Module):
+    def __init__(self, nf, h=16):
+        super().__init__()
+        self.gru = nn.GRU(nf, h, batch_first=True)
+        self.fc = nn.Linear(h, 2)
+    def forward(self, x):
+        o, _ = self.gru(x); return self.fc(o[:, -1, :])
+```
+
+::: {.callout-note}
+## Cifras que hay que saber
+
+- `load_breast_cancer`: **569** ejemplos, **30** features; 455 train / 114 test; MLP `(16, 8)`, **641** parámetros, `batch_size=32`, 100 epochs, `lr=0.001`, dropout `p=0.3`.
+- Accuracy: sklearn **95.61 %**, PyTorch **97.37 %**.
+- Serie sintética: 3 años = **1095** días; `0.02·d`, `10 sin(2π d/365)`, ruido `N(0,1.5)`; 180 días de test + 30 de contexto.
+- `window_size=30` → `X_train (885, 30)` → `(885, 30, 1)`; `hidden_size=32`, `lr=0.01`, 40 epochs; recursivo de **60** días.
+- LSTM **4513** parámetros; Transformer **17185** (`d_model=32`, `nhead=4`, 2 capas, `dim_feedforward=64`, `dropout=0.1`, `lr=0.005`).
+- MSE: MLP **0.0311**, LSTM **0.0330**, Transformer **0.0326**; GRU sobre ventanas de **10** con salto **5**.
+:::
+
+::: {.callout-warning}
+## Trampas de examen
+
+- **`fit_transform` sobre todo el dataset** filtra el test; el scaler se ajusta solo con train.
+- **Olvidar `.view(-1, 1)` o `.unsqueeze(-1)`**: las formas no encajan con `BCEWithLogitsLoss` / `nn.LSTM`.
+- **`torch.relu` en la última capa** sería un error: la salida es un logit; la sigmoidea se aplica al evaluar.
+- **Olvidar `optimizer.zero_grad()`**: los gradientes se acumulan entre batches.
+- **`train_test_split` en series temporales** deja ver el futuro; el corte debe ser cronológico.
+- **Comparar un paso con recursivo**: en el recursivo se realimentan predicciones y la curva plana no es un fallo.
+- **Decir que el LSTM gana siempre**: con ventana fija el MLP empata; la recurrencia ayuda con longitud variable.
+- **Quitar `PositionalEncoding`**: attention es ciega al orden.
+- **Puntuar la GRU por flujo**: la unidad es la ventana de 10 y basta un elemento de la clase positiva; no es comparable fila a fila.
+- **Esperar que una CNN mejore datos tabulares**: si reordenar columnas cambia el resultado, no hay localidad.
+:::
+
+## Ejercicios
+
+### MLP de sklearn sobre datos sintéticos
+
+```{pyodide}
+import numpy as np
+from sklearn.datasets import make_classification
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.neural_network import MLPClassifier
+from sklearn.metrics import accuracy_score
+X, y = make_classification(n_samples=600, n_features=12, n_informative=6, random_state=0)
+Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.2, stratify=y, random_state=0)
+sc = StandardScaler().fit(Xtr)
+mlp = MLPClassifier(hidden_layer_sizes=(16, 8), max_iter=300, random_state=0)
+mlp.fit(sc.transform(Xtr), ytr)
+print("accuracy:", round(accuracy_score(yte, mlp.predict(sc.transform(Xte))), 4))
+```
+
+### Crear ventanas para una secuencia
+
+```{pyodide}
+import numpy as np
+def create_windows(serie, window_size):
+    X, y = [], []
+    for i in range(len(serie) - window_size):
+        X.append(serie[i:i + window_size]); y.append(serie[i + window_size])
+    return np.array(X), np.array(y)
+X, y = create_windows(np.array([1., 2., 3., 4., 5., 6.]), 3)
+print("X =\n", X, "\ny =", y)
+```
+
+### Completar una capa lineal
+
+```{pyodide}
+#| exercise: capa_lineal06
+import numpy as np
+x = np.array([[1.0, 2.0, 3.0]])
+W = np.array([[0.1, 0.2], [0.3, 0.4], [0.5, 0.6]])
+b = np.array([0.0, 0.1])
+y = ______          # igual que nn.Linear: x @ W + b
+print(y)            # esperado: [[2.2 2.9]]
+```
+
+::: {.hint exercise="capa_lineal06"}
+::: {.callout-note}
+Producto matricial de la entrada por los pesos, más el bias. En PyTorch `nn.Linear` guarda `W` con forma `(out_features, in_features)` y calcula `x @ W.T + b`; aquí `W` ya está transpuesta.
+:::
+:::
+
+::: {.solution exercise="capa_lineal06"}
+::: {.callout-tip}
+```python
+y = x @ W + b
+```
+Comprobación: 1×0.1 + 2×0.3 + 3×0.5 = 2.2; 1×0.2 + 2×0.4 + 3×0.6 + 0.1 = 2.9.
+:::
+:::
+
+**Fuente:** [MLP_sklearn_to_torch.ipynb](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseI/docs/MLP_sklearn_to_torch.ipynb), [LSTM_and_Transformer_EN.ipynb](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseII/docs/sequential/LSTM_and_Transformer_EN.ipynb), [mlp_cnn_phase2.ipynb](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseII/edu/mlp_cnn_phase2.ipynb) y [gru_secuencias_phase2.ipynb](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseII/edu/gru_secuencias_phase2.ipynb).

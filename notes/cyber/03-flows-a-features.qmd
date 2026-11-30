@@ -1,0 +1,287 @@
+---
+title: "De flows a features"
+---
+
+## Objetivos
+
+Al terminar este módulo debes ser capaz de:
+
+- Distinguir packet capture, flow export y logs, y decir qué conserva y qué pierde cada uno.
+- Definir un conjunto de per-flow features y justificar cómo trata cada caso límite.
+- Explicar por qué las per-host features sobre una ventana capturan actividad que ningún flow aislado revela.
+- Construir un baseline profile a partir de percentiles y explicar cuántas falsas alarmas cuesta un umbral percentil.
+- Nombrar las principales formas en que un sensor puede corromper su telemetría.
+
+## Contenido
+
+### Packets, flows y logs
+
+| Kind | What it keeps | Cost | Example |
+|---|---|---|---|
+| Packet capture | every byte, payload included | very high, kept for hours or days | tcpdump, a `.pcap` file |
+| Flow export | one summary per conversation | low, kept for months | NetFlow, IPFIX, `flows.csv` |
+| Logs | one event per protocol action | medium | Zeek, a web proxy, a DNS server |
+
+La mayoría de las organizaciones guarda flows y logs mucho tiempo y paquetes completos solo
+brevemente, o solo en unos pocos puntos de la red. Un detector suele tener que trabajar con los
+datos más baratos y resumidos.
+
+### Zeek logs
+
+Zeek lee los mismos paquetes que tu herramienta, pero escribe un log por protocolo en lugar de
+una única tabla:
+
+- `conn.log`: una línea por conexión, parecida a un flow record, con un campo `history` que
+  escribe los TCP flags vistos en cada dirección.
+- `dns.log`: cada query y su answer.
+- `http.log` y `ssl.log`: la URL solicitada, o el server name y el certificado de una sesión cifrada.
+- `notice.log`: cosas que los propios scripts de Zeek encontraron sospechosas.
+
+Cada línea lleva un **connection identifier**, así que los logs se pueden unir: la consulta DNS,
+el server name TLS y los byte counts de una conexión acaban en la misma fila.
+
+### Host telemetry
+
+Parte de la evidencia solo existe en el host. Los endpoint agents (EDR) y los logs del sistema
+operativo registran:
+
+- **process creation:** qué programa inició a cuál, con qué command line;
+- **network connections per process:** para ligar un flow al programa que lo abrió;
+- **file y registry changes**, logons y privilege changes.
+
+Un flow de una estación al puerto 443 se ve igual lo haya abierto un browser o un malware. El
+host sí sabe cuál fue. El curso se queda en la parte de red hasta sesiones posteriores.
+
+### Per-flow features
+
+Un modelo necesita cada ejemplo como un vector de números de longitud fija. El flow record ya
+está cerca, pero sus raw counts miden sobre todo cuánto duró el flow:
+
+- Dos descargas del mismo fichero, una por un link lento y otra por uno rápido, tienen el mismo
+  byte count y rates muy distintos.
+- Una probe de un port scan y un web request fallido pueden parecer idénticos por counts.
+
+Las features convierten los counts en rates, proporciones y formas del timing para que flows de
+distinto tamaño sean comparables.
+
+| Feature | Definition | Useful against |
+|---|---|---|
+| `bytes_per_s` | bytes / duration | floods, bulk transfers |
+| `pkts_per_s` | packets / duration | floods, scans |
+| `fwd_byte_share` | forward bytes / all bytes | uploads, one-sided traffic |
+| `mean_pkt_size` | bytes / packets | tunnels, bulk data |
+| `mean_iat`, `std_iat` | media y dispersión de los gaps entre paquetes | interactive versus automated traffic |
+| `syn_only_frac` | packets with SYN and no ACK / packets | scans, SYN floods |
+
+`duration`, `packets` y `bytes` permanecen también en la fila. Todo sale de los contadores que
+ya guarda la flow table, más una suma de cuadrados de los gaps para la desviación estándar.
+
+#### Edge cases
+
+- Un flow de un solo paquete tiene `duration = 0`, así que su rate no está definido. Ponerlo a
+  0 es una decisión, y el modelo aprenderá de ella como si fuera una medición.
+- La razón forward/backward bytes es infinita cuando no vuelve nada, que es justo el caso de una
+  probe de scan o de un flood. El **forward share** contiene la misma información y siempre está
+  entre 0 y 1.
+- Un flow con un paquete no tiene gaps: su `mean_iat` y su `std_iat` se ponen a 0.
+
+Ninguna decisión es errónea, pero cada una debe escribirse, porque el preprocesado de la pista
+de IA tratará esos valores como reales.
+
+#### CICFlowMeter y CIC-IDS2017
+
+- CICFlowMeter calcula unas **80 features** por flow, incluidas las anteriores, separadas por
+  dirección y por sub-flow. Produjo CIC-IDS2017, uno de los datasets más usados en investigación
+  en intrusion detection.
+- Trabajos posteriores encontraron errores en cómo la herramienta construía y cerraba los flows,
+  y esos errores acabaron convertidos en features del dataset. Algunos modelos aprendieron los
+  errores de la herramienta en lugar de los ataques.
+- La lección: conoce cómo se calcula cada feature, incluso qué pasa con un flow de un paquete, y
+  comprueba el extractor con tráfico cuya respuesta ya conoces.
+
+### Per-host windows
+
+#### Agregación por host
+
+- Un port scan envía un SYN a cada uno de cientos de puertos. Cada probe es su propio flow, de
+  uno o dos paquetes, y se parece mucho a una conexión rechazada de un programa corriente.
+- Lo que delata el scan es el **número de flows desde un host en poco tiempo** y cuántos puertos
+  distintos alcanza.
+- Lo mismo vale para un sweep across many hosts y para un SYN flood que usa un source port
+  distinto en cada paquete.
+
+Estas preguntas son sobre un host durante un periodo, así que las features se cuentan por host
+y por ventana de tiempo.
+
+#### Fixed frente a sliding windows
+
+- Las **fixed windows** cortan el tiempo en bloques iguales, **30 segundos en el practical**. Son
+  baratas: un set de contadores por host, reiniciado en cada frontera.
+- Un burst que cruza una frontera se parte en dos y cada mitad parece más pequeña que el todo.
+- Las **sliding windows** miran los últimos 30 segundos en cada momento y no tienen ese problema,
+  pero deben recordar cada evento dentro de la ventana.
+
+#### Window features
+
+| Feature | Counted per host, per window | Useful against |
+|---|---|---|
+| `pkts_sent` | packets enviados por el host | floods, bulk transfers |
+| `dst_hosts` | direcciones distintas a las que envió | host sweeps |
+| `dst_ports` | puertos distintos a los que envió | port scans |
+| `syn_sent` | SYNs enviados (sin ACK) | scans, floods |
+| `unanswered_syn` | SYNs enviados menos SYN+ACK recibidos | scans de puertos cerrados, floods |
+
+Los servidores hablan con muchos hosts por diseño: un `dst_hosts` alto del servidor DNS es
+normal y el mismo valor de una estación no lo es. El baseline tiene que capturar esa diferencia.
+
+### Baseline
+
+#### Perfil de normalidad
+
+Antes de decir que algo es extraño hace falta una descripción de lo usual. Un profile resume
+cada feature sobre un periodo de tráfico **believed to be clean**. El practical guarda, para
+cada feature, la media y dos percentiles: el **95th** y el **99th**. El percentil p es el valor
+por debajo del cual cae el p % de las observaciones. La sesión 4 usa el profile para fijar
+thresholds.
+
+“Believed to be clean” importa: si ya había un ataque mientras se construía el perfil, el ataque
+pasa a formar parte de lo normal.
+
+#### Mean frente a percentiles
+
+Duration de los flows en media hora de la quiet office capture del practical:
+
+| Estadístico | Valor |
+|---|---|
+| mean | 41,6 s |
+| 95th percentile | 12,8 s |
+| 99th percentile | 1774,1 s |
+
+La media supera al percentil 95 porque veinte conexiones de correo permanecen abiertas durante
+toda la captura y esos pocos flows la elevan muy por encima de lo que hace casi cualquier otro.
+Las features de red son casi siempre así de **skewed**: muchos valores pequeños y una cola larga
+de valores grandes, de modo que la media no describe casi ningún flow. Los percentiles sí
+describen la dispersión real.
+
+#### Coste en falsas alarmas
+
+Un threshold en el percentil 99 del tráfico limpio marca el 1 % de ese tráfico, por definición.
+En la captura tranquila del practical son **9 flows de 935**, y ninguno es un ataque. Una red
+mediana ve millones de flows al día: al 1 %, eso son decenas de miles de alertas diarias solo
+por tráfico normal. Es el base-rate problem de la sesión 1: cuando los ataques son raros, incluso
+una FPR pequeña produce muchas más falsas alarmas que detecciones reales.
+
+Una sola feature sobre un percentil es un punto de partida; combinar features y saber cómo es
+cada ataque es como la sesión 4 reduce las alarmas.
+
+### Sensor errors
+
+Cinco artefactos del sensor pueden distorsionar la telemetría:
+
+- **Sampling.** Los routers ocupados exportan un flow de cada N paquetes. Los flows cortos
+  desaparecen y los counts pasan a ser estimaciones.
+- **Asymmetric routing.** Si la respuesta toma otro camino, el sensor ve una sola dirección.
+  Entonces todo flow parece one-sided y todo SYN parece unanswered, que es también lo que
+  parece un scan.
+- **Packet loss en el sensor.** Bajo carga se pierden paquetes, y esas pérdidas ocurren en los
+  momentos más ocupados, que suelen ser los que importan.
+- **Clock differences.** Dos sensores cuyos relojes difieren unos segundos colocan los eventos
+  en orden equivocado al fusionar sus datos.
+- **Snap length.** Los sensores suelen guardar solo los primeros bytes de cada paquete. Las
+  capturas del practical guardan **64 bytes**: las cabeceras sobreviven y el campo IPv4 length
+  da el tamaño real.
+
+::: {.callout-note}
+## Cifras que hay que saber
+
+- **3** clases de telemetría: packet capture, flow export y logs; **5** logs de Zeek citados
+  (`conn.log`, `dns.log`, `http.log`, `ssl.log`, `notice.log`).
+- **6** per-flow features (`bytes_per_s`, `pkts_per_s`, `fwd_byte_share`, `mean_pkt_size`,
+  `mean_iat`/`std_iat`, `syn_only_frac`) más `duration`, `packets` y `bytes`.
+- **3** edge cases documentados: duration 0, ratio infinito y un paquete sin gaps.
+- **≈ 80** features de CICFlowMeter y el dataset **CIC-IDS2017**.
+- **30 segundos** de ventana en el practical y **5** window features.
+- **3** estadísticos del baseline: mean, 95th y 99th percentile.
+- Duración en la captura tranquila: mean **41,6 s**, p95 **12,8 s**, p99 **1774,1 s**
+  (veinte conexiones de correo abiertas todo el tiempo).
+- Un umbral en p99 cuesta el **1 %** de falsas alarmas: **9 de 935** flows en la captura tranquila.
+- **64 bytes** de snap length, con el campo IPv4 length para el tamaño real; **5** artefactos del sensor.
+:::
+
+::: {.callout-warning}
+## Trampas de examen
+
+- Los edge cases no son detalles de implementación: son decisiones que el modelo aprende como
+  datos. Un `duration = 0` no es “missing”, es un 0 que el clasificador usará.
+- Nunca uses la razón forward/backward bytes: es infinita justo en los ataques (scan probe, flood).
+  El `fwd_byte_share` está siempre entre 0 y 1.
+- La media **no** es un resumen fiable de tráfico skewed: 41,6 s de media contra 12,8 s en p95
+  por culpa de veinte conexiones de correo.
+- Un threshold en p99 no es “gratis”: por definición marca el 1 % del tráfico limpio (9 de 935).
+- El baseline solo es válido si el tráfico era realmente believed to be clean; un ataque durante
+  el perfilado queda incorporado a la normalidad.
+- Un `dst_hosts` alto no implica sweep: en un servidor DNS es esperable.
+- Fixed windows parten un burst en la frontera; las sliding no, pero recuerdan cada evento.
+- En CIC-IDS2017 los errores de la herramienta se convirtieron en features: el extractor debe
+  verificarse con tráfico de respuesta conocida.
+- Una asimetría de routing imita un scan, y el sampling elimina precisamente los flows cortos:
+  un valor raro puede ser un artefacto del sensor, no un ataque.
+:::
+
+## Ejercicios
+
+Calcula rates protegiendo el caso `duration = 0`, tal como exige el apartado de edge cases.
+
+```{pyodide}
+import numpy as np
+import pandas as pd
+
+flows = pd.DataFrame({
+    "bytes": [1200, 500, 9000],
+    "packets": [3, 1, 12],
+    "duration": [2.0, 0.0, 1.5],
+})
+flows["bytes_per_s"] = np.where(
+    flows.duration > 0, flows.bytes / flows.duration.replace(0, np.nan), 0.0
+)
+flows["mean_pkt_size"] = flows.bytes / flows.packets
+print(flows)
+```
+
+Reproduce el contraste mean frente a percentiles con la cola larga de la captura tranquila.
+
+```{pyodide}
+import numpy as np
+
+rng = np.random.default_rng(0)
+duraciones = np.concatenate([rng.exponential(5, 915), np.full(20, 950.0)])
+print("n =", len(duraciones))
+print("mean =", round(duraciones.mean(), 1))
+print("p95  =", round(np.percentile(duraciones, 95), 1))
+print("p99  =", round(np.percentile(duraciones, 99), 1))
+```
+
+Completa la definición de `syn_only_frac` para que cuente solo SYNs sin ACK.
+
+```{pyodide}
+#| exercise: s3_syn_frac_blanks
+import numpy as np
+
+paquetes = np.array([1, 1, 0, 1, 0])  # 1 = SYN sin ACK
+syn_only_frac = paquetes.sum() / ______
+print("syn_only_frac =", syn_only_frac)
+```
+
+::: {.hint exercise="s3_syn_frac_blanks"}
+::: {.callout-note}
+La definición de la tabla es “packets with SYN and no ACK / packets”: divide entre el número total de paquetes del flow.
+:::
+:::
+
+::: {.solution exercise="s3_syn_frac_blanks"}
+::: {.callout-tip}
+Escribe `len(paquetes)` (o `paquetes.size`). Hay 3 SYNs sin ACK de 5 paquetes, así que el resultado es 0,6.
+:::
+:::
+
+**Fuente:** [session-03-theory.pdf](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/docs/sessions/session-03/session-03-theory.pdf)

@@ -1,0 +1,58 @@
+project:
+  type: website
+
+website:
+  title: "Apuntes · AI in Cybersecurity"
+  description: "Apuntes teóricos para el examen de AI in Cybersecurity (UPV/EHU)"
+  site-url: https://jorge.are.fdz.gitlab.io/ehu-aic/
+  navbar:
+    background: primary
+    left:
+      - text: Inicio
+        href: index.qmd
+      - text: Fórmulas
+        href: recursos/formulas.qmd
+      - text: Cifras
+        href: recursos/cifras.qmd
+    right:
+      - text: Repo
+        href: https://gitlab.com/jorge.are.fdz/ehu-aic
+  sidebar:
+    - title: "Pista de IA"
+      contents:
+        - ai/01-aprendizaje-supervisado.qmd
+        - ai/02-preprocesado.qmd
+        - ai/03-evaluacion.qmd
+        - ai/04-no-supervisado.qmd
+        - ai/05-series-temporales.qmd
+        - ai/06-redes-neuronales.qmd
+        - ai/07-adversarial.qmd
+    - title: "Pista Cyber"
+      contents:
+        - cyber/01-panorama-amenazas.qmd
+        - cyber/02-paquetes-a-flows.qmd
+        - cyber/03-flows-a-features.qmd
+        - cyber/04-comportamiento-y-reglas.qmd
+        - cyber/05-mini-nids.qmd
+        - cyber/06a-dos-ataques.qmd
+        - cyber/06b-dos-botnets-defensa.qmd
+        - cyber/07-malware-como-datos.qmd
+
+format:
+  live-html:
+    theme:
+      light: cosmo
+      dark: darkly
+    toc: true
+    toc-depth: 3
+    code-fold: false
+    pyodide:
+      packages:
+        - numpy
+        - pandas
+        - matplotlib
+        - scikit-learn
+    live:
+      show-hints: true
+      show-solutions: true
+      show-grading: true

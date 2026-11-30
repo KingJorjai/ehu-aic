@@ -1,0 +1,183 @@
+---
+title: "04 · Aprendizaje no supervisado"
+---
+
+## Objetivos
+
+- Explicar la diferencia entre *supervised* y *unsupervised learning* y decir cuándo no hay etiquetas.
+- Usar PCA para visualización en 2D e interpretar la *explained variance* acumulada.
+- Elegir `k` en KMeans con el *elbow method* y la *silhouette*, y calcular la *inertia*.
+- Construir un dendrograma con `scipy.cluster.hierarchy.linkage` y saber dónde «cortarlo».
+- Ajustar DBSCAN con `eps` y `min_samples`, e identificar ruido (`−1`) y clusters no convexos.
+- Evaluar clusters contra etiquetas reales con mapeo por mayoría, ARI, NMI, *homogeneity* y *completeness*.
+
+## Contenido
+
+### Supervisado frente a no supervisado
+
+En todos los ejemplos anteriores el modelo tenía acceso a la etiqueta verdadera de cada punto: azul o naranja, clase 0 o clase 1. El aprendizaje no supervisado parte de datos **sin etiquetas**: no hay nadie que diga qué punto es de qué clase. El objetivo es descubrir patrones o estructuras por uno mismo, agrupando puntos similares según alguna noción de *similarity*.
+
+La pregunta que plantea `UL_Mushroom.ipynb` es exactamente esa: en `SL_Mushroom.ipynb` la etiqueta *edible/poisonous* era casi perfectamente predecible, pero eso usaba las etiquetas. ¿Se puede descubrir la misma separación sin verlas nunca? Los cuadernos usan **los mismos datos** para poder comparar las dos familias.
+
+Cuándo no hay etiquetas: cuando nadie las ha producido, cuando son caras o cuando se quiere explorar una estructura antes de decidir qué etiquetas existen. Las etiquetas vuelven más tarde, solo como juez externo.
+
+### PCA: visualización y varianza explicada
+
+117 dimensiones no se pueden dibujar, así que se comprimen a dos ejes con `PCA(n_components=2)`:
+
+- Los colores del gráfico vienen de las etiquetas ocultas y sirven **solo para guiar la vista**; los algoritmos nunca las ven.
+- Solapamiento en la proyección 2D **no** implica que el clustering vaya a fallar: la proyección tira casi toda la información.
+- En los hongos, dos componentes retienen solo ≈**31 %** de la varianza y hacen falta **31 componentes** para llegar al **90 %**. El *one-hot encoding* reparte la información muy finamente y, en ese espacio disperso, todas las distancias se parecen — algo que afectará a DBSCAN.
+- Con `PCA()` completo se dibuja la varianza acumulada (`np.cumsum(explained_variance_ratio_)`) y se lee cuántos componentes hacen falta para un umbral dado (90 % en el cuaderno de hongos, 95 % en el de preprocesado).
+- La tabla de *loadings* (`components_.T`) indica cuánto aporta cada atributo original a PC1, PC2, PC3 y PC4.
+
+### KMeans y la elección de k
+
+KMeans pide el número de clusters `k` por adelantado y coloca `k` centros de modo que cada punto quede lo más cerca posible de su centro. Dos herramientas para elegir `k`:
+
+- *Inertia*: distancia cuadrada total de cada punto a su centro. Añadir clusters **solo la reduce** (con suficientes centros, cada punto tiene el suyo y llega a cero), así que no se busca el mínimo sino el **codo** (*elbow*): el punto en que añadir más clusters deja de compensar.
+
+```latex
+inertia = \sum_{j=1}^{k} \sum_{x_i \in C_j} \left\| x_i - \mu_j \right\|^2
+```
+
+- *Silhouette*: para cada punto mide cuánto más cerca está de su propio cluster que del vecino más próximo; se promedia y da un número por `k`. Está en [−1, 1] y, a diferencia de la *inertia*, **tiene un máximo** que se puede buscar directamente.
+
+```latex
+s(i) = \frac{b(i) - a(i)}{\max\left(a(i),\ b(i)\right)}
+```
+
+donde `a(i)` es la distancia media al propio cluster y `b(i)` la distancia media al cluster vecino más cercano.
+
+En los blobs sintéticos hay ≈**10** grupos a simple vista; con `k=2` KMeans los fusiona, con `k=10` los recupera casi exactamente y con `k=15` tiene que partir algunos por la mitad. El codo y el pico de *silhouette* aparecen ambos cerca de 10. Regla práctica: `k` demasiado pequeño **une** grupos distintos; demasiado grande **divide** grupos reales.
+
+En los hongos se fuerza `k=2` como contraste de hipótesis: salen clusters de **3160** y **4964** puntos con *silhouette* ≈**0.16**, muy por debajo de lo que sugerían las curvas. Los dos grupos existen, pero no son bolas compactas y bien separadas.
+
+### Evaluar clusters frente a etiquetas reales
+
+En *supervised learning* se compara predicción con etiqueta directamente. Aquí no: el cluster `0` no es automáticamente *edible*, el algoritmo inventa sus propios IDs y podrían estar intercambiados.
+
+- **Métricas internas** (sin etiquetas): *inertia*, *silhouette*, tasa de ruido de DBSCAN.
+- **Métricas externas** (con etiquetas, solo al final): ARI (*adjusted Rand index*) y NMI (*normalized mutual information*), corregidas por azar; *homogeneity* (cada cluster contiene una sola clase) y *completeness* (cada clase está en un solo cluster); y la matriz de confusión **después** de un mapeo por mayoría.
+- *Mapeo por mayoría*: a cada cluster se le asigna la clase verdadera más frecuente en su interior; solo entonces tiene sentido hablar de *accuracy*.
+
+Resultados del cuaderno de hongos: KMeans `k=2` da **ARI ≈ 0.6** con *accuracy* mapeada ≈**0.89**; el aglomerativo da **ARI ≈ 0.63**. Uno de los clusters es casi puro venenoso y el otro casi puro comestible, pero aproximadamente una de cada diez piezas cae del lado equivocado.
+
+### Clustering aglomerativo y dendrograma
+
+El enfoque aglomerativo empieza con cada punto en su propio cluster y fusiona repetidamente los dos clusters más cercanos, construyendo un árbol de fusiones:
+
+- `linkage(X, method="ward")` de `scipy.cluster.hierarchy` produce la matriz de enlaces y `dendrogram(Z)` dibuja el árbol.
+- Cada unión vertical marca una fusión a la altura (distancia) en que ocurrió. Los **huecos verticales largos** cerca de arriba son buenos lugares para cortar.
+- `AgglomerativeClustering(n_clusters=2)` corta directamente en dos grupos; el mismo árbol se puede cortar en cualquier altura sin volver a ejecutar el algoritmo.
+- El árbol completo de 8124 puntos exigiría una memoria prohibitiva, así que el *fit* se hace sobre una muestra de **3000** puntos (y el dendrograma legible sobre **60**).
+
+### DBSCAN y densidad
+
+KMeans necesita `k` y dibuja clusters aproximadamente convexos. DBSCAN mira **densidad**:
+
+- `eps`: distancia máxima para considerar dos puntos vecinos.
+- `min_samples`: cuántos vecinos hacen falta para pertenecer a una región densa.
+- Los puntos que no llegan se etiquetan como ruido con `−1`; el número de clusters lo decide el algoritmo.
+
+Dos fallos simétricos: con `eps` demasiado pequeño casi todo es ruido; con `eps` demasiado grande los grupos se «puentean» y se fusionan en uno solo. En el cuaderno de blobs, `eps=0.05` deja casi todo como ruido y `eps=1.0` une blobs cercanos.
+
+En los hongos, un barrido con `eps = 1.0, 2.0, 3.0` y `min_samples=5` muestra `eps=1.0` → todo ruido, y después **21** y **13** islas de densidad con **ARI ≈ 0.28**. Es un resultado negativo explicable: la densidad euclídea tiene poco sentido en 117 dimensiones binarias y dispersas.
+
+La gran ventaja aparece con datos no convexos: en `make_moons`, KMeans parte las dos lunas por la mitad porque solo entiende «cerca de este centro o del otro»; DBSCAN sigue cadenas de puntos vecinos y traza las medias lunas correctamente. El clustering jerárquico con `linkage="single"` (fusiona por el par de puntos más cercano, no por centros) también lo consigue. No hay un algoritmo «mejor»: depende de la forma de la estructura.
+
+### Comparación final de las dos familias
+
+| Método | Métrica | Valor del cuaderno |
+|---|---|---|
+| Supervised best | F1 | **1.00** |
+| KMeans `k=2` | ARI | ≈**0.6** |
+| KMeans `k=2` | NMI / *mapped accuracy* | alto / ≈**0.89** |
+| Aglomerativo `k=2` (muestra de 3000) | ARI | ≈**0.63** |
+| DBSCAN en 117 dimensiones binarias | ARI | **< 0.3** |
+
+La conclusión no es una contradicción: *compactness* y *density* son objetivos distintos de predecir la etiqueta. El etiquetado supervisado optimiza directamente la frontera de clase y llega a 1.00; el no supervisado recupera la estructura en gran medida gracias a atributos dominantes como `odor`, pero no del todo.
+
+::: {.callout-note}
+## Cifras que hay que saber
+
+- Hongos: **8124** instancias, **22** atributos categóricos, **117** columnas tras *one-hot*; **2480** valores `?` en `stalk-root` (se tratan como una categoría más, sin imputar).
+- PCA: **2** componentes ≈**31 %** de varianza; **31** componentes para el **90 %**; referencias de **90 %** y **95 %** en los dos cuadernos.
+- KMeans: clusters de **3160** y **4964** con `k=2`, *silhouette* ≈**0.16**; ≈**10** blobs sintéticos con `k=10`; `k=15` parte grupos.
+- Evaluación: KMeans **ARI ≈ 0.6**, *mapped accuracy* ≈**0.89**; aglomerativo **ARI ≈ 0.63**; DBSCAN **ARI ≈ 0.28** con **21** y **13** clusters (`eps=2.0`, `3.0`); supervisado **F1 = 1.00**.
+- Muestras: dendrograma sobre **60** puntos; *fit* aglomerativo sobre **3000**.
+- Métricas internas: *inertia*, *silhouette* [−1, 1], tasa de ruido; externas: ARI, NMI, *homogeneity*, *completeness*, V-measure.
+:::
+
+::: {.callout-warning}
+## Trampas de examen
+
+- Comparar los IDs de los clusters con las etiquetas directamente: son arbitrarios y pueden estar invertidos; hace falta el mapeo por mayoría o métricas como ARI/NMI.
+- Suponer que `k=2` es el número «correcto»: hay que justificarlo con *elbow* y *silhouette*.
+- Pensar que la *silhouette* más alta debe coincidir con la etiqueta oculta: la compactabilidad es otro objetivo.
+- Creer que el solapamiento en el PCA 2D prueba que el clustering fallará: la proyección descarta información.
+- Olvidar que los colores del gráfico PCA son etiquetas usadas **solo para visualizar**, nunca en el *fit*.
+- Escoger `eps` sin mirar la escala: demasiado pequeño → todo ruido; demasiado grande → un único cluster puente.
+- Esperar que KMeans separe las `make_moons`: no existen clusters no convexos para un modelo basado en centros; usar DBSCAN o `linkage="single"`.
+- Construir el dendrograma completo de 8124 puntos: se usa una muestra por memoria.
+- Imputar los `?` de `stalk-root` antes del *one-hot*: el cuaderno los trata como una categoría más.
+:::
+
+## Ejercicios
+
+```{pyodide}
+import numpy as np
+from sklearn.datasets import make_blobs
+from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score
+
+X, _ = make_blobs(n_samples=400, centers=4, cluster_std=0.8, random_state=0)
+for k in range(2, 7):
+    km = KMeans(n_clusters=k, n_init=10, random_state=0).fit(X)
+    print(f"k={k}  inertia={km.inertia_:7.1f}  silhouette={silhouette_score(X, km.labels_):.3f}")
+```
+
+```{pyodide}
+import numpy as np
+from sklearn.datasets import make_moons
+from sklearn.cluster import DBSCAN
+
+X, _ = make_moons(n_samples=300, noise=0.06, random_state=0)
+for eps in [0.05, 0.2, 1.0]:
+    labels = DBSCAN(eps=eps, min_samples=5).fit_predict(X)
+    n_clusters = len(set(labels) - {-1})
+    noise_rate = (labels == -1).mean()
+    print(f"eps={eps}: clusters={n_clusters}, ruido={noise_rate:.3f}")
+```
+
+```{pyodide}
+#| exercise: ul_inertia
+import numpy as np
+from sklearn.datasets import make_blobs
+from sklearn.cluster import KMeans
+
+X, _ = make_blobs(n_samples=200, centers=3, random_state=0)
+km = KMeans(n_clusters=3, n_init=10, random_state=0).fit(X)
+centers = km.cluster_centers_
+manual = sum(np.sum((X[km.labels_ == j] - centers[j]) ** 2) for j in range(______))
+print("manual:", round(manual, 2), "inertia_:", round(km.inertia_, 2))
+```
+
+::: {.hint exercise="ul_inertia"}
+::: {.callout-note}
+Hay que recorrer tantos clusters como se pidieron al modelo; está guardado en `km.n_clusters`.
+:::
+:::
+
+::: {.solution exercise="ul_inertia"}
+::: {.callout-tip}
+El hueco es `3` (o, de forma general, `km.n_clusters`):
+
+```python
+manual = sum(np.sum((X[km.labels_ == j] - centers[j]) ** 2)
+             for j in range(km.n_clusters))
+```
+:::
+:::
+
+**Fuente:** [Unsupervised_LearningSt.ipynb](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseI/docs/Unsupervised_LearningSt.ipynb); el cuaderno de hongos es `UL_Mushroom.ipynb`.

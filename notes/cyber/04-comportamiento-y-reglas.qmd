@@ -1,0 +1,261 @@
+---
+title: "De features a comportamiento y reglas"
+---
+
+## Objetivos
+
+Al terminar este módulo debes ser capaz de:
+
+- Leer una conexión TCP como una secuencia de estados.
+- Distinguir conexiones completadas, rechazadas y sin respuesta.
+- Describir scans horizontales, verticales y lentos, y la forma que deja cada uno en el tiempo.
+- Explicar cómo funciona un SYN flood y cómo se ve en datos de flows.
+- Caracterizar un beacon por su intervalo y su jitter, y medir cuánto se regulariza.
+- Escribir una regla de umbral, elegir su threshold a partir de un baseline y evaluarla con precision y recall.
+
+## Contenido
+
+### Connections as sequences
+
+Una conexión TCP es una secuencia con tres fases:
+
+1. **Handshake:** SYN del cliente, SYN+ACK del servidor, ACK del cliente.
+2. **Transfer:** datos en ambos sentidos.
+3. **Teardown:** FIN o RST.
+
+Zeek escribe los paquetes vistos como una cadena en `conn.log`. Las mayúsculas vienen del cliente
+y las minúsculas del servidor:
+
+| `ShADadFf` | S | h | A | D | a | d | F | f |
+|---|---|---|---|---|---|---|---|---|
+| significado | SYN | SYN+ACK | ACK | data | ACK | data | FIN | FIN |
+| emisor | client | server | client | client | server | server | client | server |
+
+Es una conexión completa. `S` solo es un SYN sin respuesta; `Sr` es un SYN respondido con un
+reset (`r`).
+
+#### Resultados de una conexión
+
+| Sequence seen | Meaning | Common cause |
+|---|---|---|
+| SYN, SYN+ACK, ACK, data, FIN | completed connection | normal use |
+| SYN, then RST | port closed | a probe, or a misconfigured client |
+| SYN, no reply | host absent or port filtered | a probe, or a firewall |
+| SYN, SYN+ACK, then RST from the client | half-open connection | a SYN scan that only checks the port |
+| the same SYN several times | retransmission | packet loss, or a dead host |
+
+Una conexión rara dice poco. Muchas desde el mismo host en poco tiempo sí merecen una alerta.
+
+### Scans y floods
+
+#### Tipos de scan
+
+- **Vertical scan** sondea muchos puertos en un host para descubrir qué servicios corre. Se ve como
+  muchos destination ports desde una fuente.
+- **Horizontal scan**, o **sweep**, sondea un puerto en muchos hosts para encontrar toda máquina
+  que corre un servicio dado. Los gusanos que se propagan por SMB lo hacen en el puerto **445**.
+  Se ve como muchos destination hosts.
+- Ambos envían sobre todo SYNs, y la mayoría recibe un reset o ninguna respuesta.
+
+#### Timing del scan
+
+- Un **fast scan** envía cientos de probes en pocos segundos: fácil de ver en una ventana de 30 s.
+- Un **slow scan** envía una probe cada pocos segundos o minutos. Cada ventana guarda solo unas
+  pocas, muy por debajo del threshold, aunque el total en una hora sea el mismo.
+- Los scanners también pueden aleatorizar el orden de puertos y hosts y repartir las probes entre
+  varias direcciones de origen.
+
+Para cazar un slow scan hay que contar durante horas o usar un **sequential test** que se
+actualice después de cada probe en lugar de esperar a que se llene una ventana.
+
+#### SYN flood
+
+- Por cada SYN, el servidor mantiene una conexión half-open en una cola hasta que se completa el
+  handshake. La cola es pequeña.
+- Un SYN flood envía SYNs más rápido de lo que caducan y nunca completa el handshake. La cola se
+  llena y el servidor deja de responder a clientes legítimos.
+- En datos de flows es un burst de flows de un paquete hacia un puerto. Los SYN+ACK dejan de
+  aparecer cuando la cola se llena.
+- Los floods reales suelen falsificar una source address distinta en cada paquete, así que contar
+  por fuente no funciona. Se cuenta **por destino**: SYNs recibidos frente a handshakes completados.
+
+### Beacons
+
+Un malware en un host comprometido tiene que contactar con su operador para recibir órdenes. Lo
+hace a un intervalo fijo, un **beacon**, contra un servidor de command and control.
+
+- Cada beacon es una conexión corta con requests y answers pequeños. Aislado se parece a cualquier
+  otro HTTPS request.
+- Lo que destaca es la regularidad: una persona no se conecta al mismo servidor cada 60 segundos
+  durante una hora.
+- Un beacon tiene **interval**, **jitter** (cuánto varía el intervalo) y un tiempo que permanece
+  activo.
+
+#### Medir la regularidad
+
+Tomados los start times de las conexiones de un host a un servidor y puerto, en orden, se calculan
+los gaps. El coefficient of variation (CV) es la desviación estándar de los gaps dividida por su
+media:
+
+```latex
+CV = \frac{\sigma_{\text{gaps}}}{\mu_{\text{gaps}}}
+```
+
+Un beacon tiene CV cercano a 0; una persona navegando, cercano a 1. La autocorrelation de la
+actividad en el tiempo también funciona cuando el beacon salta algunos intervalos, y además
+encuentra el período.
+
+#### Jitter y periodicidad benigna
+
+- Los atacantes conocen estos detectores: la mayoría de los frameworks C2 añaden jitter aleatorio
+  al intervalo, a menudo del **20 al 50 %**. Eso eleva el CV hacia el del tráfico normal.
+- Mucho software legítimo es periódico también: update checks, monitoring agents, time
+  synchronisation e impresoras que informan de su estado. Por timing solo se ven igual que un beacon.
+- Por tanto hace falta una allowlist de servicios periódicos conocidos o una segunda señal, como un
+  destino que ningún otro host contacta.
+
+### DNS sequences
+
+- **Domain generation algorithms (DGA).** Algunos malware calculan cientos de nombres de dominio
+  aleatorios al día y los prueban hasta que uno resuelve. Se ve como un burst de failed lookups
+  (**NXDOMAIN**) para nombres que nadie escribiría.
+- **DNS tunnelling.** Los datos se esconden en los propios nombres, como etiquetas codificadas
+  largas bajo un dominio. Se ve como un flujo constante de queries largas y únicas a ese dominio.
+- Ambos son secuencias de queries y necesitan los nombres y las answers. Un flow record solo dice
+  que un host habló con el puerto 53: se detectan en DNS logs como Zeek's `dns.log`, no en flows.
+
+### Threshold detectors
+
+#### Estructura de una regla
+
+Una regla de umbral tiene tres partes:
+
+1. La **feature** que muestra el ataque, por ejemplo distinct destination ports para un vertical scan.
+2. Un **threshold** sobre ella, elegido muy por encima del tráfico normal.
+3. **Condiciones extra** que excluyen hosts normales con el mismo valor alto.
+
+Un servidor DNS puede enviar a veinte puertos distintos en una ventana solo por responder a veinte
+clients. Por port count parece un scan. Exigir además muchos SYNs lo elimina, porque un servidor
+responde conexiones, no las abre.
+
+#### Elección del threshold
+
+- Se parte del baseline profile de la sesión 3: el **99th percentile** del tráfico normal es el
+  valor mínimo que merece considerarse.
+- Se añade margen. En la quiet capture de la sesión 3 el p99 de SYNs enviados por host y ventana
+  es **2**; un threshold de **50** deja un hueco amplio.
+- Después se prueba con tráfico con ataques conocidos y se mueve si los pierde o si dispara sobre
+  hosts normales.
+- Un threshold ajustado en una red suele tener que ajustarse de nuevo en otra.
+
+#### Precision y recall de la regla
+
+Con labels que digan qué ataques ocurrieron realmente:
+
+- **Precision** es la fracción de alertas que apuntan a un ataque real. Si es baja, los analistas
+  quedan enterrados en falsas alarmas.
+- **Recall** es la fracción de ataques reales que levantaron al menos una alerta. Si es baja, los
+  ataques pasan desapercibidos.
+- Bajar el threshold suele subir el recall y bajar la precision. Ahí aprieta el compromiso con
+  slow scans y beacons con jitter.
+
+La pista de IA usa las mismas dos medidas para sus clasificadores, así que un modelo entrenado
+puede compararse con estas reglas.
+
+#### Attack chains
+
+Las alertas también son eventos en el tiempo, y una intrusión suele producirlas en un orden típico:
+
+`reconnaissance (sweep, portscan) → access (new SMB or SSH login) → action (beacon, large upload)`
+
+Agrupar las alertas de un host en orden temporal convierte una lista de alertas sueltas en una sola
+secuencia. Una alerta que encaja en una cadena merece más atención que la misma alerta aislada.
+
+::: {.callout-note}
+## Cifras que hay que saber
+
+- **3** fases de una conexión TCP (handshake, transfer, teardown) y **8** letras de `ShADadFf`.
+- **5** resultados de conexión en la tabla: completada, RST/puerto cerrado, sin respuesta,
+  half-open/restart y retransmisión.
+- **445**: puerto SMB de los gusanos en un horizontal scan; **30 s**: ventana del practical donde
+  un fast scan es visible.
+- **60 segundos**: intervalo del ejemplo de beacon; **20–50 %**: jitter típico de los frameworks C2.
+- **CV ≈ 0** para un beacon y **CV ≈ 1** para una persona; la autocorrelation además
+  encuentra el período.
+- **p99 = 2** SYNs por host y ventana en la captura tranquila → threshold de **50** con margen.
+- **3** partes de una regla de umbral y **3** fases de una attack chain (reconnaissance, access, action).
+:::
+
+::: {.callout-warning}
+## Trampas de examen
+
+- `S` es un SYN sin respuesta y `Sr` un SYN con reset; `ShADadFf` es la única conexión completa.
+  En `conn.log`, mayúscula = cliente y minúscula = servidor.
+- Un SYN flood falsifica la fuente en cada paquete: contar SYNs **por fuente** no detecta nada;
+  hay que contar por destino y comparar con handshakes completados.
+- Un slow scan queda por debajo del threshold en cada ventana de 30 s aunque su total por hora sea
+  idéntico al de un fast scan: hay que contar por horas o usar un sequential test.
+- El jitter del 20–50 % acerca el CV del beacon al del tráfico humano, y software legítimo
+  (updates, monitorización, sincronización, impresoras) es periódico: hace falta allowlist o segunda señal.
+- DGA y DNS tunnelling necesitan `dns.log`; un flow solo dice “host → puerto 53”. Buscarlos en
+  flows es un error de unidad de análisis.
+- El p99 es el punto de partida, no el threshold final: hace falta margen (2 → 50) y validación
+  con ataques conocidos.
+- Un threshold bueno en una red no se traslada automáticamente a otra.
+- Bajar el threshold no es gratis: sube el recall y baja la precision. Una alerta suelta pesa menos
+  que una alerta que encaja en una attack chain.
+:::
+
+## Ejercicios
+
+Mide la regularidad de una serie de gaps con el coefficient of variation.
+
+```{pyodide}
+import numpy as np
+
+beacon = np.array([60, 60, 59, 61, 60, 60, 60])
+persona = np.array([12, 95, 7, 140, 20, 310, 35])
+for nombre, gaps in [("beacon", beacon), ("persona", persona)]:
+    cv = gaps.std() / gaps.mean()
+    print(nombre, "mean =", round(gaps.mean(), 1), "CV =", round(cv, 3))
+```
+
+Cuenta SYNs por destino y puertos distintos para separar un vertical scan de un sweep.
+
+```{pyodide}
+import pandas as pd
+
+registros = pd.DataFrame({
+    "src": ["10.0.0.9"] * 6 + ["10.0.0.9"] * 4,
+    "dst": ["192.0.2.10"] * 6 + ["192.0.2.11", "192.0.2.12", "192.0.2.13", "192.0.2.14"],
+    "port": [21, 22, 23, 25, 80, 443] + [445] * 4,
+})
+por_destino = registros.groupby("dst").agg(syns=("port", "size"), puertos=("port", "nunique"))
+print(por_destino)
+print("sweep: puerto 445 en", registros[registros.port == 445].dst.nunique(), "hosts")
+```
+
+Completa el denominador del coefficient of variation.
+
+```{pyodide}
+#| exercise: s4_cv_blanks
+import numpy as np
+
+gaps = np.array([60, 60, 59, 61, 60])
+cv = gaps.std() / ______
+print("CV =", cv)
+```
+
+::: {.hint exercise="s4_cv_blanks"}
+::: {.callout-note}
+La diapositiva define el CV como la desviación estándar de los gaps dividida por su media.
+:::
+:::
+
+::: {.solution exercise="s4_cv_blanks"}
+::: {.callout-tip}
+Escribe `gaps.mean()`. La media es 60 y la desviación ≈ 0,75, así que el CV ≈ 0,012: claramente un beacon, no una persona.
+:::
+:::
+
+**Fuente:** [session-04-theory.pdf](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/docs/sessions/session-04/session-04-theory.pdf)

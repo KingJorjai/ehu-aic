@@ -1,0 +1,321 @@
+---
+title: "06a · DoS: ataques"
+---
+
+Un **denial-of-service (DoS)** no roba ni cambia nada: vuelve indisponible un servicio agotando un recurso que necesita. Esta tanda cubre cómo funciona cada ataque; la segunda (botnets, Mirai, detección, mitigación e IA) es otra sesión.
+
+## Objetivos
+
+Al terminar esta tanda debes ser capaz de:
+
+- nombrar el recurso que agota cada tipo de ataque;
+- calcular cuánto tráfico necesita un ataque;
+- explicar los ataques principales en cada capa, con su firma a nivel de paquete;
+- calcular el factor de amplificación de un ataque de reflexión;
+- decir qué hace de un protocolo un buen reflector;
+- nombrar la defensa habitual contra cada ataque.
+
+## Contenido
+
+### Definición y por qué distribuido
+
+- Seguridad = **confidentiality, integrity, availability**; el DoS ataca la **availability**: el usuario legítimo no consigue el servicio o lo consigue demasiado despacio. El atacante no necesita acceso a los datos ni un fallo lógico: basta con enviar peticiones que el servicio está hecho para aceptar.
+- En un **distributed DoS (DDoS)** el tráfico llega de muchas máquinas, normalmente un *botnet*. El daño se mide en *downtime*, ingresos perdidos y coste de defensa; también se usa como cobertura de otra intrusión, extorsión («paga o seguimos») o presión política.
+
+Cuatro razones de *why distributed*:
+
+1. **Capacidad agregada:** una máquina no llena un enlace de centro de datos; cien mil dispositivos a 1 Mbit/s sí.
+2. **No hay una sola fuente que bloquear:** filtrar por dirección funciona contra uno, no contra cien mil; cada uno envía poco para parecer normal.
+3. **Atribución difícil:** el tráfico sale de dueños inocentes de dispositivos infectados y lleva direcciones falsificadas.
+4. **Resiliencia:** perder bots no detiene el ataque.
+
+El detector de SYNs por fuente de la sesión 4 falla: la cuenta por fuente queda por debajo de los umbrales mientras la cuenta por destino explota.
+
+### Recursos agotables
+
+| Recurso | Unidad | Límite |
+|---|---|---|
+| link bandwidth | bit/s | uplink de 10 Gbit/s lleno a 10 Gbit/s de cualquier tráfico |
+| packet processing | packets/s | router o firewall reenvía un número fijo de paquetes por segundo, sea su tamaño |
+| connection state | entries | cola *half-open* del socket; tabla de *connection tracking* del firewall |
+| compute | CPU time | *handshake* TLS, consulta a base de datos, expresión regular |
+| memory | bytes | *buffers* para clientes lentos, *buffers* de reensamblado |
+| concurrency | workers | hilos del servidor web, conexiones del pool de base de datos |
+| money | cost | factura de un servicio cloud que escala hacia fuera |
+
+### Asimetría de coste
+
+```latex
+\text{asymmetry} = \frac{\text{work done by the victim}}{\text{work done by the attacker}}
+```
+
+- **Bytes:** reflexión DNS de 60 bytes a varios KB; Memcached de 15 bytes a hasta 750 KB.
+- **Estado:** un SYN de 60 bytes obliga a guardar una conexión *half-open* unos 1 minuto.
+- **Cómputo:** una petición HTTP/2 pequeña lanza una consulta cara; una regex manipulada consume minutos de CPU.
+- **Tiempo:** un cliente lento retiene un hilo con coste casi nulo para el atacante.
+
+Defenderse es reducir esa ratio o pagarla en otro sitio.
+
+### Árbol de ataques y ejes
+
+```text
+                        denial of service
+        volumetric         state and protocol         application
+     (bandwidth, pps)         (table entries)     (CPU, memory, workers)
+     floods directos,      SYN/ACK floods,          HTTP floods,
+     reflexión,            fragmentos, slow TCP     slow requests,
+     amplificación                                  complejidad algorítmica
+```
+
+Dos ejes cruzan el árbol: **quién envía** (una o muchas fuentes, real o *spoofed*) y **cuánto dura** (solo mientras ataca o permanente, como al destruir el firmware). Los ataques grandes mezclan *botnet*, *spoofing*, reflexión, amplificación y peticiones baratas de enviar pero caras de atender.
+
+### Spoofing y filtrado de origen
+
+- IP no comprueba la fuente: con un *raw socket* se escribe cualquier dirección y los routers enrutan solo por destino.
+- Funciona en UDP, ICMP y el primer SYN (lo que no espera respuesta); una conexión TCP completa no se falsifica desde lejos porque hay que ver las respuestas.
+- Direcciones aleatorias vencen el filtro por fuente; elegidas apuntan la respuesta a la víctima: base de la reflexión.
+- **Ingress filtering** (BCP 38, RFC 2827) descarta paquetes cuya fuente no es del cliente emisor; **uRPF** (RFC 3704) usa la tabla de rutas. Protege a otros, no a quien lo despliega, así que CAIDA *Spoofer* sigue hallando redes que dejan salir paquetes falsos.
+
+### Límite de paquetes por segundo
+
+Ethernet: 64 B de trama + 8 de *preamble* + 12 de *gap* = 84 B = **672 bit** en el cable. Un dispositivo tiene presupuesto en *packets per second*, así que los paquetes pequeños son el ataque más barato:
+
+```latex
+\mathrm{pps}_{\max} = \frac{\text{link rate}}{672\ \text{bit}}
+```
+
+| Enlace | Máximo | Tiempo/paquete |
+|---|---|---|
+| 1 Gbit/s | 1,49 millones pps | 672 ns |
+| 10 Gbit/s | 14,9 millones pps | 67 ns |
+| 100 Gbit/s | 149 millones pps | 6,7 ns |
+
+Un firewall catalogado para 100 Gbit/s de paquetes grandes puede fallar a 10 Gbit/s de pequeños. Se informa en Gbit/s, pps y (en aplicaciones) *requests per second*: cada cifra rompe un componente.
+
+### Floods de capa 3 y 4
+
+- **UDP flood:** datagramas a puertos aleatorios o fijos; el puerto cerrado genera *ICMP port unreachable* (CPU y ancho de banda de salida), el abierto entrega a la aplicación.
+- **Fragmented UDP:** datagramas sobre la MTU; solo el primer fragmento trae puertos, así que los filtros *stateless* no emparejan el resto y el destino guarda fragmentos en memoria.
+- **ICMP echo flood:** *pings* a velocidad máxima; simple y a menudo bloqueado, pero funciona contra hosts que responden por CPU.
+- **Random payload** para burlar filtros por *payload* de herramientas conocidas; floods **GRE, ESP e IP protocol 0**, que muchos firewalls pasan o inspeccionan mal (Mirai usa GRE).
+
+Ataques de paquete único contra errores de pila, hoy parcheados:
+
+| Nombre | Año | Mecanismo |
+|---|---|---|
+| Ping of Death | 1996 | ICMP echo fragmentado que supera 65 535 bytes y desborda el reensamblado |
+| Teardrop | 1997 | fragmentos solapados con offsets inconsistentes → longitud negativa |
+| Land | 1997 | SYN con fuente = destino (dirección y puerto): el host se habla a sí mismo |
+| Bonk, Boink | 1997 | fragmentos UDP solapados, variante de Teardrop |
+| WinNuke | 1997 | datos TCP *out-of-band* al puerto 139: cae NetBIOS |
+| Smurf | 1997 | ICMP echo a difusión con la víctima como fuente: todos le responden |
+| Fraggle | 1998 | igual con UDP echo o *chargen* |
+
+Smurf se frenó con RFC 2644 (los routers dejan de reenviar difusiones dirigidas); fue el primer ataque de amplificación masiva y su factor igualaba el número de hosts de la red. La clase de fallo persiste: **SegmentSmack** (CVE-2018-5390, 2018) hace al kernel de Linux gastar un núcleo reordenando segmentos TCP fuera de orden; **FragmentSmack** (CVE-2018-5391) con fragmentos IP; **SACK Panic** (CVE-2019-11477, 2019) usa un desbordamiento de entero en acknowledgement selectivo y unos pocos paquetes tumban el kernel. Necesitan poco tráfico: la detección por tasa no ve nada; la firma está en el contenido y la defensa es parchear.
+
+### Agotamiento de estado TCP
+
+Un socket a la escucha tiene dos colas acotadas: **SYN queue** (*half-open*, SYN_RECV) y **accept queue** (completadas que la aplicación aún no acepta, ESTABLISHED). Cualquiera que se llene hace descartar conexiones; cada entrada *half-open* cuesta memoria y un temporizador del SYN+ACK.
+
+- **SYN flood:** SYNs sin el ACK final, desde fuentes falsificadas. `tcp_synack_retries=5` en Linux: esperas 1, 2, 4, 8, 16 y 32 s → entrada viva ~**63 s**; con cola de 1024, `rate ≥ 1024/63 ≈ 16 SYN/s`, unos **10 kbit/s** a 74 B/trama. No va de bandwidth: un flujo lento basta. Firma en *flow data*: *flows* de un paquete a un puerto, muchos SYNs sin respuesta y muchas fuentes. Los floods grandes atacan la CPU de la pila y de los firewalls.
+- **SYN cookies** (Bernstein, 1996): con la cola llena no se guarda nada; el estado va en el número de secuencia inicial del SYN+ACK (hash con clave de la 4-tupla, contador de tiempo grueso, índice en tabla de MSS). Al llegar el ACK, `ack − 1` debe coincidir con el hash de un contador reciente; una fuente falsa nunca lo envía. Costes: se pierden TCP options (*window scale*, SACK salvo *timestamps*) y sigue gastando CPU; `tcp_syncookies=1` las activa solo al desbordar. El **SYN proxy** (firewall o *load balancer*) responde con cookies y abre la conexión real solo tras la respuesta del cliente.
+- **ACK, RST y FIN floods:** paquetes sin conexión; el host responde con reset o descarta (barato), pero el dispositivo *stateful* va por la vía lenta (lookup, veredicto, log). Un flood SYN+ACK hace responder con resets; flags raros (todos, ninguno, SYN con FIN) prueban casos límite. Defensa: filtrado *stateless* a velocidad de línea delante y SYN proxy.
+- **Connection tracking exhaustion:** firewalls, NAT y *load balancers* guardan una entrada por *flow* (segundos para TCP a medio abrir, días para establecido); en Linux `nf_conntrack_max` y al llenarse «table full, dropping packet». Un paquete UDP a un puerto nuevo crea una entrada que vive decenas de segundos y se caen también flujos legítimos. Defensa: dimensionar tablas, *timeouts* cortos, no hacer *tracking* donde no hace falta y filtrar antes del salto *stateful*.
+- **Connection floods:** completan el *handshake* desde direcciones reales y lo mantienen abierto; cookies y filtros de *spoofing* no ayudan, se agotan *file descriptors*, hilos o memoria. **TCP STOMP** inunda ACK y PUSH dentro de la conexión (Mirai). **Sockstress** (2008) anuncia ventana de recepción cero: pocos paquetes, mucha memoria. Defensa: límite por fuente, *timeouts* cortos y detección por comportamiento.
+
+### Baja tasa y TLS
+
+- **Shrew attack** (Kuzmanovic y Knightly, 2003): TCP retransmite tras *timeout* ≥ 1 s; un *burst* de ~un RTT cada segundo llena la cola del cuello de botella, los flujos esperan y reinician justo para el siguiente. Tasa media baja, *throughput* casi cero: los detectores que promedian segundos no ven nada.
+- **Pulse wave:** *bursts* muy fuertes cada pocos minutos; cada uno desborda una mitigación que tarda en reaccionar y las pausas hacen parecer innecesario el filtrado permanente. Se detecta con resolución de milisegundos, análisis espectral de la tasa o retransmisiones por *flow*.
+
+El *handshake* TLS cuesta al servidor una operación con clave privada: con **RSA** la asimetría era enorme; con **ECDHE** ambas partes trabajan y la ratio baja, pero el servidor sigue pagando más. **THC-SSL-DOS** (2011) pide reiterados *handshakes* dentro de una conexión (*renegotiation*); hoy se limitan o desactivan. Un **handshake flood** abre y detiene conexiones o envía datos inválidos tras el primer mensaje. Cifrado: el defensor solo ve tasas, tamaños y *timing*. Defensa: terminar TLS en una capa que escale (CDN, *load balancer* con aceleración), limitar por fuente y usar *session resumption*.
+
+### Reflexión y amplificación
+
+El atacante falsifica la fuente de peticiones pequeñas a servidores públicos, que responden a la víctima:
+
+```text
+attacker / bots → small request, source = victim → reflectors → large reply → victim
+```
+
+La víctima ve servidores legítimos con direcciones válidas y nunca al atacante: bloquear esas fuentes bloquearía servidores que quizá necesita. Hace falta UDP (o protocolo que responda antes de verificar) y poder falsificar la fuente. La **reflexión** esconde; la **amplificación** agranda.
+
+```latex
+\mathrm{BAF} = \frac{\text{UDP payload bytes sent by reflector}}{\text{UDP payload bytes of request}}, \qquad \mathrm{PAF} = \frac{\#\text{ reply packets}}{\#\text{ request packets}}
+```
+
+BAF importa si el límite es bandwidth, PAF si es pps. Con `b` bit/s de peticiones, la víctima recibe ~`b × BAF`: **10 Mbit/s × 50 = 500 Mbit/s**; 10 Gbit/s a Memcached superaría cualquier enlace (en la práctica limitan los reflectores y sus uplinks). Se informa del factor de la mejor petición conocida. Factores de Rossow (2014), US-CERT TA14-017A y TA18-057A:
+
+| Protocolo | Puerto | Petición | BAF |
+|---|---|---|---|
+| Memcached | 11211 | `get` de valor grande | 10 000–51 200 |
+| NTP | 123 | `monlist` (600 clientes) | 557 |
+| CharGen | 19 | cualquier datagrama | 359 |
+| QOTD | 17 | cualquier datagrama | 140 |
+| Quake 3 | 27960 | *server status* | 64 |
+| CLDAP | 389 | rootDSE search | 56–70 |
+| DNS | 53 | ANY / DNSSEC con EDNS0 | 28–54 |
+| SSDP | 1900 | M-SEARCH | 31 |
+| Kad | 4672 | peer list | 16 |
+| Portmap | 111 | GETPORT, DUMP | 7–28 |
+| SNMPv2 | 161 | GetBulk | 6 |
+| NetBIOS, BitTorrent | 137, 6881 | name query, file search | 4 |
+
+- **NTP monlist:** 8 bytes devuelven las últimas 600 direcciones, seis por paquete hasta 100; `ntpd 4.2.7p26` eliminó el comando.
+- **Memcached:** antes de 1.5.6 escuchaba UDP; se guarda un valor de hasta 1 MB y se envía `get` falsificado, partido en muchos datagramas; desactivar UDP lo acabó.
+- **CLDAP** en controladores Windows, **SSDP**/WS-Discovery de dispositivos domésticos, **DNS** con EDNS0 para pasar de 512 bytes, **CharGen/QOTD** en impresoras viejas, y Ubiquiti discovery (10001), mDNS, TFTP, RIPv1, SNMP.
+
+Buen reflector cumple cuatro condiciones: UDP o responde antes de verificar; sin autenticación; respuesta mayor en bytes, paquetes o ambos; muchos servidores expuestos (servicio no pensado para ser público). La lista cambia cada año, el mecanismo no. TCP también refleja: **SYN+ACK reflection** (falsos SYNs → SYN+ACK retransmitidos, ganancia en paquetes no en bytes) y **middlebox reflection** (Bock et al., 2021: firewalls y censura responden con página grande sin handshake, cientos de miles de dispositivos). En la práctica: **multi-vector**, **carpet bombing** (cientos de Mbit/s por dirección de un prefijo, ninguna salta su umbral), listas de reflectores y **AmpPot** (Krämer et al., 2015: reflector falso que aprende víctimas y protocolos, no ve el tráfico de ellas). Defensa en el reflector: cerrar, restringir direcciones o **response rate limiting (RRL)** en DNS.
+
+### Ataques a DNS
+
+DNS es dependencia de casi todo servicio (caen sus name servers y el dominio entero es inalcanzable) y herramienta del atacante (resolvers abiertos que reflejan y amplifican). Peticiones pequeñas y válidas, respuestas desde unos pocos resolvers grandes. Tres grupos: floods al autoritativo, floods al resolver y ataques a la complejidad del protocolo.
+
+- **Random subdomain / water torture:** nombres inexistentes aleatorios (`A1I2C3.ehu.eus`) bajo el dominio víctima; sin caché, todos los resolvers reenvían y llegan **NXDOMAIN**. El tráfico sale de resolvers legítimos (origen inútil) y se saturan los ISP; Mirai lo trae como vector `dns` y estuvo en el ataque a Dyn. Firma: muchas consultas con etiquetas de alta entropía y mucho NXDOMAIN; el *negative caching* no ayuda porque cada nombre es nuevo.
+
+| Ataque | Año | Mecanismo |
+|---|---|---|
+| NXNSAttack | 2020 | referral con muchos NS y sin direcciones: una consulta da > 1000 paquetes a la víctima |
+| TsuNAME | 2021 | dos zonas con name servers en bucle: resolvers sin detección vuelven a preguntar |
+| KeyTrap | 2024 | DNSKEY y RRSIG con el mismo *key tag*: probar cada clave con cada firma; 1 paquete = 2 000 000× instrucciones CPU y 16 h de parada (CVE-2023-50387) |
+
+Son complejidad algorítmica: cuestan un paquete y se arreglan con un límite en el código, no con un filtro de red.
+
+### Capa 7: aplicación
+
+«Layer 7» es la capa de aplicación OSI (el modelo TCP/IP de las demás diapositivas no separa sesión, presentación y aplicación). Peticiones y conexiones válidas desde direcciones reales: el filtro de red no ve nada raro y unos pocos miles de rps bastan. El coste está detrás (consulta, plantilla, búsqueda, login, llamada a otro servicio). El atacante imita personas con cabeceras y cookies reales, secuencias realistas y *headless browsers*; sobre TLS el dispositivo de red no lee la petición y la defensa debe estar donde se descifra.
+
+- **GET flood** con *cache busting* (query aleatoria) para forzar *miss* e ir al *origin*; **POST flood** con cuerpo que hay que procesar; **expensive endpoints** (búsqueda, exportación, informe); *user agents* y *headers* aleatorios; **browser bots** que resuelven JavaScript; **direct to origin** evitando el CDN.
+
+| Ataque | Mecanismo | Recurso |
+|---|---|---|
+| Slowloris (2009) | cabeceras una línea cada 10–15 s, sin terminar la petición | hilos del servidor |
+| R.U.D.Y. | POST con Content-Length enorme, cuerpo a un byte por vez | workers, buffers |
+| Slow read (2012) | petición normal y ventana TCP de recepción diminuta | memoria, send buffers, workers |
+| Slow range | muchas peticiones Range pequeñas de un archivo grande | I/O, workers |
+
+Pocos bytes por segundo y conexión: ancho de banda mínimo, víctimas fácil son servidores con un hilo por conexión (Apache prefork/worker). Defensa: *timeouts* de cabeceras y cuerpo, tasa mínima, límite por fuente y *reverse proxy* que bufferice la petición completa.
+
+**HTTP/2** multiplexa *streams* en una conexión y el servidor limita los abiertos a ~100. **Rapid Reset** (CVE-2023-44487, ago–oct 2023) abre y cancela con RST_STREAM: el cancelado no cuenta, el límite nunca se aplica, **398 M rps** contra Google. **CONTINUATION flood** (2024) nunca envía END_HEADERS y el servidor acumula cabeceras sin límite (CVE-2024-27983 en Node.js). **MadeYouReset** (2025, CVE-2025-8671) provoca un error que hace que el servidor envíe el reset: stream cerrado, trabajo continuo. Causa común: limitar streams abiertos no acota el trabajo por conexión; defensa: límite de resets y de tamaño de cabeceras, y parches.
+
+- **HashDoS** (2011): parámetros que colisionan en la tabla hash, n inserciones en `O(n²)`; semilla aleatoria lo arregla. **ReDoS**: regex con grupo anidado como `(a+)+` y ancla de fin de línea retrocede exponencialmente con `aaaa...!` y retiene una CPU minutos; los apagones de Stack Overflow (2016) y Cloudflare (2019) vinieron de regex y **no fueron ataques**. Ordenaciones, parseos y plantillas tienen el mismo problema (SegmentSmack). Defensa: regex de tiempo lineal, hashing aleatorizado y presupuesto por petición.
+- **Bombas:** entity expansion XML (»billion laughs«, 1 KB → GB), compresión (**42.zip**, 42 KB → 4,5 PB), GraphQL con anidación/alias/páginas sin límite y **Apache Range** (2011, CVE-2011-3192) con cientos de rangos solapados. Defensa: límites de tamaño, profundidad y expansión, parsers con presupuesto.
+- **Amplificación de aplicación:** pingback de WordPress (`pingback.ping`) hace que miles de sitios hagan fetch de una URL; también webhooks, previsualizaciones y proxies de imagen. Un *request* al front genera muchos a servicios internos (*cache miss storm*). **XML-RPC multicall** mete cientos de logins en una petición: el rate limit no limita intentos. Formularios de email/SMS inundan buzones y teléfonos (**SMS pumping**).
+- **Business logic:** login flood (bcrypt lento por intento), account lockout (bloquear todas las cuentas), denial of inventory (bots llenan cestas), scraping de baja tasa y muchas direcciones, creación de recursos (registros, subidas, trabajos). Sin tráfico mal formado: hay que saber qué es uso normal.
+- **Denial of wallet** (*economic denial of sustainability*): el servicio escala y envía la factura; afecta a serverless, object storage, API gateways y llamadas a modelos externos. Defensa: presupuestos y alarmas, rate limits, autenticación antes de operaciones caras y filtro delante de la capa que escala.
+
+### Otras capas
+
+- **Local/radio:** los *management frames* 802.11 no están autenticados (falsificar *deauthentication* desconecta; 802.11w lo arregla); *jamming* (Wi-Fi, GSM, GNSS, sensores, con hardware); **DHCP starvation** con MAC falsas; **MAC flooding** (switch en modo *hub*); flood de **router advertisements** IPv6. Solo desde dentro o en alcance de radio: *port security*, DHCP snooping, RA guard.
+- **Enrutamiento/control plane:** **BGP hijack/leak** (Pakistan Telecom 2008 anunció un prefijo de YouTube y lo tumó horas; Facebook oct 2021 retiró sus rutas y su DNS quedó inalcanzable, sin ser ataque); floods a la CPU de gestión del router; abuso de *blackholing* (detiene ataque y servicio). Defensa: **RPKI**, filtrado de rutas, *control-plane policing* y autenticación de sesiones.
+- **Permanente:** *phlashing* borra el firmware; **BrickerBot** (2017) entraba por Telnet con claves por defecto, borraba almacenamiento y ajustes del kernel (miles de dispositivos; su autor quería quitar los que Mirai podía usar). Defensa: firmware firmado, *secure boot*, sin gestión en Internet y modo de recuperación.
+
+### Catálogo y recap
+
+| Ataque | Capa | Recurso | Spoof | Defensa |
+|---|---|---|---|---|
+| UDP, ICMP flood | 3, 4 | bandwidth, pps | sí | filtrado upstream |
+| GRE, ESP flood | 3 | pps | sí | filtrar protocolos sin uso |
+| fragment flood | 3 | memoria, ACLs | sí | descartar fragmentos, límites |
+| Ping of Death, Teardrop, Land | 3, 4 | fallo de pila | sí | parche |
+| Smurf, Fraggle | 3 | bandwidth | necesario | sin difusión dirigida |
+| SYN flood | 4 | SYN queue | sí | cookies, proxy |
+| ACK, RST, FIN flood | 4 | devices stateful | sí | filtro stateless |
+| connection flood, STOMP | 4 | conexiones | no | límites por fuente |
+| Sockstress | 4 | memoria | no | timeouts, parches |
+| conntrack exhaustion | 3, 4 | entradas de tabla | sí | dimensionar, no tracking |
+| Shrew, pulse wave | 4 | colas, timers | no | detección con tiempo fino |
+| reflection, amplification | 3, 4, 7 | bandwidth | necesario | cerrar reflectores, scrubbing |
+| SYN+ACK, middlebox reflection | 4 | pps, bandwidth | necesario | ingress filtering |
+| TLS handshake, renegotiation | 5, 6 | CPU | no | offload, límites |
+
+| Ataque | Capa | Recurso | Defensa |
+|---|---|---|---|
+| HTTP GET, POST flood | 7 | CPU, back end | caché, rate limit, challenge |
+| Slowloris, R.U.D.Y., slow read | 7 | workers, memoria | timeouts, servidor event-driven |
+| Rapid Reset, CONTINUATION, MadeYouReset | 7 | CPU, memoria | límites de resets y cabeceras, parches |
+| HashDoS, ReDoS, XML bomb, zip bomb | 7 | CPU, memoria | límites de entrada, parseos seguros |
+| pingback, URL fetch abuse | 7 | bandwidth | desactivar, allowlist |
+| login, lockout, SMS pumping, scraping, inventory | 7 | CPU, dinero, cuentas | rate limit, identidad, challenge |
+| random subdomain | 7, DNS | autoritativos | filtrado en resolver, anycast |
+| NXNSAttack, TsuNAME, KeyTrap | 7, DNS | CPU del resolver | parches, límites |
+| denial of sustainability | 7 | dinero | presupuestos, filtros |
+| Wi-Fi deauth, jamming | 1, 2 | radio | 802.11w, detección |
+| DHCP starvation, MAC flood, RA flood | 2, 3 | tablas | funciones del switch |
+| BGP hijack, leak, blackhole abuse | 3 | enrutamiento | RPKI, filtros |
+| BrickerBot, phlashing | firmware | el dispositivo | firmware firmado |
+
+**Recap:** (1) DoS agota bandwidth, paquetes, estado, CPU, memoria, workers o dinero y la asimetría fija el tráfico necesario; (2) floods y ataques de estado están en capas 3–4 y un SYN flood solo necesita ~16 SYN/s para llenar 1024 entradas (cookies y proxies quitan el estado); (3) reflexión y amplificación usan *spoofing* y servidores abiertos, factor de unos pocos a 51 200, cura en reflectores e *ingress filtering*; (4) aplicación = peticiones válidas y coste algorítmico (HTTP floods, slow, Rapid Reset, ReDoS, DNS); (5) radio, switch, enrutamiento y firmware exigen acceso local y la defensa está ahí.
+
+::: {.callout-note}
+## Cifras que hay que saber
+
+- **7** recursos: bandwidth (bit/s), packet processing (pps), connection state (entries), compute (CPU), memory (bytes), concurrency (workers), money (cost).
+- Ethernet **84 B = 672 bit** (64 + 8 + 12): 1 Gbit/s → **1,49 M pps** (672 ns); 10 Gbit/s → **14,9 M pps** (67 ns); 100 Gbit/s → **149 M pps** (6,7 ns).
+- SYN flood: `tcp_synack_retries=5`, esperas 1/2/4/8/16/32 s → **~63 s**; `1024/63 ≈ 16 SYN/s` ≈ **10 kbit/s** a 74 B/trama.
+- **12** reflectores; Memcached **10 000–51 200**, NTP **557** (8 bytes, 600 clientes, `4.2.7p26`), CharGen **359**, QOTD **140**, DNS **28–54**, CLDAP **56–70**; **10 Mbit/s × 50 = 500 Mbit/s**.
+- KeyTrap: **2 000 000×** instrucciones, **16 h**, CVE-2023-50387. HTTP/2: **100 streams**, Rapid Reset **398 M rps** (CVE-2023-44487), MadeYouReset CVE-2025-8671. 42.zip: **42 KB → 4,5 PB**. Smurf 1997 / Fraggle 1998, RFC 2644.
+:::
+
+::: {.callout-warning}
+## Trampas de examen
+
+- DoS **no roba ni modifica datos** ni necesita fallo lógico: ataca la *availability*.
+- El detector de SYNs **por fuente** falla en un DDoS: cada fuente está por debajo del umbral mientras el destino se hunde.
+- Un SYN flood **no va de bandwidth** (16 SYN/s ≈ 10 kbit/s); no lo confundas con floods de paquetes pequeños, que agotan pps.
+- La detección **por tasa** no ve SegmentSmack, SACK Panic, Shrew, KeyTrap ni ReDoS: la firma está en el contenido, en el *timing* de milisegundos o en la complejidad; la solución suele ser parche o límite en código.
+- El *spoofing* funciona solo **antes de la respuesta** (UDP, ICMP, primer SYN), nunca en una conexión TCP completa a distancia.
+- No confundas **BAF** (bytes de payload) con **PAF** (número de paquetes): dependen de qué límite tenga la víctima.
+- BCP 38 y uRPF **protegen a otros**, no a quien los despliega; por eso CAIDA sigue viendo fuentes falsas.
+- Las SYN cookies evitan estado pero **pierden TCP options** y siguen gastando CPU; con `tcp_syncookies=1` solo actúan al desbordar la cola. No sirven contra connection floods (conexiones válidas).
+- Limitar *streams* abiertos en HTTP/2 **no acota el trabajo por conexión**: de ahí Rapid Reset, CONTINUATION y MadeYouReset.
+- Los apagones de Stack Overflow (2016) y Cloudflare (2019) por ReDoS **no fueron ataques**.
+- El DoS normal se recupera al parar; *phlashing* es permanente; el retiro de rutas de Facebook (2021) no fue un ataque.
+- Las 4 diapositivas finales del PDF (PHP, oct 2026, CVE-2026-109618/109619) son RCE y el propio material dice que **no es DoS ni está en el temario**.
+:::
+
+## Ejercicios
+
+Límite de paquetes de un enlace de 10 Gbit/s con tramas mínimas:
+
+```{pyodide}
+import numpy as np
+tasa = 10e9
+bits = (64 + 8 + 12) * 8
+pps = tasa / bits
+print(f"bits por trama: {bits}, pps_max: {pps / 1e6:.2f} M, ns/paquete: {1e9 / pps:.1f}")
+```
+
+Factor de amplificación y tráfico en la víctima:
+
+```{pyodide}
+import numpy as np
+peticion = np.array([60, 8, 15])
+respuesta = np.array([3000, 4456, 750_000])
+print("BAF:", np.round(respuesta / peticion, 1))
+print("victima con factor 50:", 10e6 * 50 / 1e6, "Mbit/s")
+```
+
+Completa la tasa mínima de SYN que llena una cola de 1024 entradas:
+
+```{pyodide}
+#| exercise: syn_rate
+Q = 1024
+lifetime_s = 63
+rate = ______ / ______
+print(f"rate ≥ {rate:.1f} SYN/s; a 74 B/trama: {rate * 74 * 8 / 1000:.1f} kbit/s")
+```
+
+::: {.hint exercise="syn_rate"}
+::: {.callout-note}
+La cola admite Q entradas y cada una ocupa un hueco durante `lifetime_s` segundos: divide capacidad entre tiempo de vida.
+:::
+:::
+
+::: {.solution exercise="syn_rate"}
+::: {.callout-tip}
+`rate = Q / lifetime_s = 1024 / 63 ≈ 16,25 SYN/s` → unas **16 SYN/s**, que a 74 B/trama son ~**10 kbit/s**: un SYN flood no es un problema de ancho de banda.
+:::
+:::
+
+**Fuente:** [session-06-theory-1-attacks.pdf](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/docs/sessions/session-06/session-06-theory-1-attacks.pdf)

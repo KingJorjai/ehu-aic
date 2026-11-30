@@ -1,0 +1,206 @@
+---
+title: "05 · Series temporales"
+---
+
+## Objetivos
+
+- Definir una serie temporal y explicar por qué **el orden es información**.
+- Leer y visualizar una serie mensual con `pandas`, y preparar el índice para `skforecast`.
+- Detectar anomalías con media móvil, bandas de confianza y descomposición STL.
+- Crear ventanas deslizantes para convertir la serie en pares `(X, y)`.
+- Pronosticar con `LinearRegression`, `MLPRegressor`, `RandomForestRegressor`, `ForecasterRecursive`, `AutoETS` y `STL`.
+- Medir el error con MAE y RMSE, y validar con ventanas expansivas sin barajar.
+- Distinguir clasificación ordenada frente a barajada, y usar bandas móviles sobre conteos por minuto.
+
+## Contenido
+
+### Qué define una serie temporal
+
+Una serie temporal es una secuencia de observaciones indexadas por el tiempo. La respuesta del material es corta y decisiva: *What defines a time series? An order*. En el cuaderno se dibuja `y = log(a)` con `a = np.arange(0.01, 5, 0.01)`: la curva es limpia y creciente. Después se aplica `np.random.shuffle(y)` y se vuelve a dibujar sobre el mismo eje: los valores son idénticos, pero la gráfica se convierte en ruido. Lo que se destruye no son los datos, es la estructura temporal.
+
+| Vista | Misma serie | Qué cambia |
+|---|---|---|
+| Orden real | `plt.plot(a, y)` | tendencia visible, suavidad |
+| Barajada | `np.random.shuffle(y)` | la forma desaparece; queda una nube |
+| Barajada con índice original | `data["y"].sample(frac=1)` | el eje sigue siendo cronológico, pero los valores ya no |
+
+La consecuencia operativa: cada vez que se divida o se entrene una serie, el corte debe respetar la cronología.
+
+### Leer y visualizar los datos
+
+El fichero `h2o.csv` trae cuatro columnas: `fecha`, `y`, `exog_1`, `exog_2`.
+
+```python
+data = pd.read_csv('h2o.csv', sep=',', index_col=['fecha'], parse_dates=['fecha'])
+data = data.asfreq('MS')   # datos mensuales
+```
+
+`asfreq('MS')` fija una frecuencia mensual al índice. El material lo exige de forma explícita: `ForecasterRecursive` necesita que el índice tenga una frecuencia definida. Después se dibujan `exog_1`, `exog_2` e `y` en el mismo gráfico para ver si las variables exógenas acompañan a la serie objetivo.
+
+### Suavizado para detección de anomalías
+
+La idea es comparar cada observación con la media de las últimas `window` observaciones. El helper `mostrar_media_movil` de `auxiliary.py` calcula `series.rolling(window=window).mean()` y, si se piden intervalos, construye unas bandas a partir del error absoluto medio y de la desviación de los residuos:
+
+```latex
+\text{rolling}_t(w) = \frac{1}{w}\sum_{i=0}^{w-1} y_{t-i}
+```
+
+```latex
+\begin{aligned}
+\mathrm{MAE}_{\text{bandas}} &= \mathrm{mean}\left|y_t - \mathrm{rolling}_t(w)\right| \\
+\mathrm{dev} &= \mathrm{std}\left(y_t - \mathrm{rolling}_t(w)\right) \\
+\text{banda}_{\pm} &= \mathrm{rolling}_t(w) \pm \left(\mathrm{MAE}_{\text{bandas}} + 1.96\,\mathrm{dev}\right)
+\end{aligned}
+```
+
+Un punto se marca como anomalía si cae fuera de esas bandas. El cuaderno prueba ventanas de 2, 6, 12 y 24 meses: con ventanas cortas la media sigue demasiado de cerca a la serie; con ventanas largas se pierden detalles. La versión "a mano" reconstruye la componente suave desplazando la media (`media[w_size//2:-w_size//2] = media[w_size:]`, con `bfill`/`ffill`) y vuelve a aplicar el mismo test sobre `data[["y"]] - media`.
+
+### Descomposición STL
+
+`STL` (Seasonal-Trend decomposition using Loess) automatiza lo que antes se hacía a mano: separa la serie en tendencia, estacionalidad y residuo.
+
+```latex
+y_t = T_t + S_t + R_t
+```
+
+```python
+stl = STL(data["y"], period=12, robust=True)
+stl_result = stl.fit()          # .trend, .seasonal, .resid
+threshold = 2 * stl_result.resid.std()
+anomalias = stl_result.resid[np.abs(stl_result.resid) > threshold]
+```
+
+El panel inferior (`resid`) es exactamente la señal que se reconstruía restando la media móvil. El material subraya que ambos métodos coinciden en los mismos puntos raros: la media móvil hace transparentes los mecanismos; STL es la versión seria, porque modela la estacionalidad explícitamente y necesita menos ajuste manual.
+
+### Forecasting: ventanas, modelos y validación
+
+La función `cv(fold, model, window, exog_cols=None, variable="y")` construye cada fila como una ventana de `window` valores pasados más el valor objetivo:
+
+```latex
+\text{fila}_i = \big[\,y_i,\,y_{i+1},\,\ldots,\,y_{i+w-1},\,y_{i+w}\,\big]
+```
+
+Entrena con `new_data[:, :-1]` contra `new_data[:, -1]` y pronostica de forma recursiva: la predicción de un paso se concatena al final de la ventana (`np.append(pred_data[1:], pred)`) y se convierte en entrada del siguiente. Con `exog_cols=["exog_1", "exog_2"]` la ventana se acorta a 3 y las columnas exógenas se alinean en `i+1:i+window+1`.
+
+| Enfoque | Código | Idea |
+|---|---|---|
+| Regresores sobre lags | `LinearRegression`, `RandomForestRegressor`, `MLPRegressor` | ventanas creadas a mano |
+| `skforecast` | `ForecasterRecursive(estimator=..., lags=10)` | `fit` / `predict(steps=...)` / `predict_interval` |
+| Backtesting | `backtesting_forecaster` + `TimeSeriesFold` | ventanas expansivas en una sola llamada |
+| `sktime` | `AutoETS(auto=True, sp=12, n_jobs=-1)` | modelo estadístico, `fh = np.arange(1, cut+1)` |
+| `statsmodels` | `STL(..., period=12, robust=True)` | descomposición y residuos |
+
+La validación usa `cvs = 4`: el índice se parte en `cvs+1 = 5` bloques y cada fold entrena con los bloques anteriores y prueba con el siguiente. Es una ventana expansiva: el conjunto de entrenamiento crece, el de test nunca se baraja y nunca se usa para ajustar.
+
+### Métricas
+
+```latex
+\mathrm{MAE} = \frac{1}{n}\sum_{i=1}^{n}\left|y_i - \hat{y}_i\right|
+```
+
+```latex
+\mathrm{RMSE} = \sqrt{\frac{1}{n}\sum_{i=1}^{n}\left(y_i - \hat{y}_i\right)^2}
+```
+
+El cuaderno guarda el MAE medio de cada enfoque en `model_results` y ordena el `Series` resultante al final. Aviso del propio material: los números vienen de tamaños de fold y ventanas distintos (los modelos con exógenas usan lags de 3, no de 10), así que sirven como guía aproximada, no como benchmark riguroso.
+
+### Clasificación ordenada frente a barajada; bandas móviles
+
+Cuando el objetivo es categórico, la traducción del *forecasting* es entrenar con flujos pasados y predecir los futuros, y comparar contra el mismo presupuesto barajado. El material propone 8 trozos (`cuts = np.linspace(0, n, 9, dtype=int)`) y 4 folds expansivos, con un `DecisionTreeClassifier(max_depth=10)` y macro-F1. El resultado honesto puede ser bajo porque una ventana de test de una sola clase hunde el macro-F1: es una propiedad del diseño, no un error de código.
+
+Para anomalías sobre conteos por minuto se usa la misma receta de bandas: `per_min = serie.resample("1min").size()`, media móvil de `w = 15` minutos y bandas `roll ± (mae + 1.96·dev)`. Los minutos fuera de banda se marcan y se comparan con las etiquetas disponibles.
+
+::: {.callout-note}
+## Cifras que hay que saber
+
+- `h2o.csv`: 195 observaciones **mensuales**, de 1992-04-01 a 2008-06-01; columnas `fecha`, `y`, `exog_1`, `exog_2`.
+- `data.asfreq('MS')`: frecuencia mensual obligatoria para `ForecasterRecursive`.
+- Ventanas de media móvil probadas: **2, 6, 12 y 24**; bandas con factor **1.96** sobre `MAE + dev`.
+- `STL(..., period=12, robust=True)`: estacionalidad anual; umbral de anomalía `2 * resid.std()`.
+- `cvs = 4` folds sobre `cvs+1 = 5` bloques; `lags = 10` sin exógenas, `window = 3` con `exog_1`/`exog_2`.
+- `predict_interval(interval=[0.01, 0.99], n_boot=50)`; `TimeSeriesFold(steps=chunk, initial_train_size=chunk, refit=True)`.
+- `AutoETS(auto=True, sp=12, n_jobs=-1)`, horizonte `fh = np.arange(1, cut+1)`.
+- Bandas sobre conteos: media móvil de **15 minutos** y bandas `mae + 1.96·std`.
+:::
+
+::: {.callout-warning}
+## Trampas de examen
+
+- **Barajar antes de dividir** es el error central: filtrar el futuro para predecir el pasado invalida cualquier métrica. `train_test_split` aleatoria no sirve aquí.
+- **Olvidar `asfreq('MS')`**: `ForecasterRecursive` exige índice con frecuencia definida.
+- **La media móvil tiene desfase**: restarla sin alinear (`w_size//2`) deja artefactos; el cuaderno rellena los extremos con `bfill`/`ffill`.
+- **Cuidado con los nombres de `mostrar_media_movil`**: en `auxiliary.py` la firma es `intervals`, `anomalies`, `scale` (en inglés), y dentro del cuerpo se usa `escala`; copiar llamadas con `anomalias=` / `intervalos=` dará error de palabra clave.
+- **`period=12` en STL** debe coincidir con la estacionalidad real; cambiarlo sin motivo cambia qué se considera residuo.
+- **Un paso no es multi-paso**: las predicciones recursivas realimentan al modelo y acumulan error; no se comparan con el pronóstico de un paso.
+- **RMSE no es MAE**: al elevar al cuadrado, penaliza mucho más los errores grandes.
+- **El scoreboard no es una comparación justa**: folds y ventanas distintos; úsalo para decidir por dónde seguir, no para citar una cifra definitiva.
+- **Macro-F1 con una sola clase en test** puede caer aunque el modelo sea razonable: revisa la composición del fold.
+:::
+
+## Ejercicios
+
+### Suavizado con media móvil y bandas
+
+```{pyodide}
+import numpy as np
+import pandas as pd
+
+rng = np.random.default_rng(0)
+n = 120
+serie = pd.Series(20 + 0.05 * np.arange(n) + 3 * np.sin(2 * np.pi * np.arange(n) / 12)
+                  + rng.normal(0, 1, n))
+w = 12
+media = serie.rolling(window=w).mean()
+mae = np.abs(serie[w:] - media[w:]).mean()
+dev = (serie[w:] - media[w:]).std()
+upper, lower = media + (mae + 1.96 * dev), media - (mae + 1.96 * dev)
+marcados = serie[(serie > upper) | (serie < lower)].dropna()
+print("media de bandas:", round(mae, 3), "| puntos marcados:", len(marcados))
+```
+
+### Crear ventanas con numpy
+
+```{pyodide}
+import numpy as np
+
+def create_windows(serie, window_size):
+    X, y = [], []
+    for i in range(len(serie) - window_size):
+        X.append(serie[i:i + window_size])
+        y.append(serie[i + window_size])
+    return np.array(X), np.array(y)
+
+s = np.arange(10, dtype=float)
+X, y = create_windows(s, 3)
+print("X:", X.tolist())
+print("y:", y.tolist(), "| forma X:", X.shape)
+```
+
+### Completar el MAE
+
+```{pyodide}
+#| exercise: mae_media05
+import numpy as np
+
+real = np.array([1.0, 2.0, 3.0, 4.0])
+pred = np.array([1.5, 1.8, 3.4, 3.0])
+mae = ______
+print("MAE =", mae)   # esperado: 0.525
+```
+
+::: {.hint exercise="mae_media05"}
+::: {.callout-note}
+Es la media de los valores absolutos de `real - pred`. También existe `sklearn.metrics.mean_absolute_error(real, pred)`.
+:::
+:::
+
+::: {.solution exercise="mae_media05"}
+::: {.callout-tip}
+```python
+mae = np.abs(real - pred).mean()
+```
+Las diferencias son 0.5, 0.2, 0.4 y 1.0; la media es 2.1 / 4 = 0.525.
+:::
+:::
+
+**Fuente:** [Sequential_Data1.ipynb](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseII/docs/sequential/Sequential_Data1.ipynb), [auxiliary.py](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseII/docs/sequential/auxiliary.py), [h2o.csv](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseII/docs/sequential/h2o.csv) y [fase1_secuencial.ipynb](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseI/edu/fase1_secuencial.ipynb).
