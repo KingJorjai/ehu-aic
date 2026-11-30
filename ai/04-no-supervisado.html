@@ -118,6 +118,35 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script type="module" src="../site_libs/quarto-ojs/quarto-ojs-runtime.js"></script>
 <link href="../site_libs/quarto-ojs/quarto-ojs.css" rel="stylesheet">
 
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 
 </head>
 
@@ -476,11 +505,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <ul>
 <li><em>Inertia</em>: distancia cuadrada total de cada punto a su centro. Añadir clusters <strong>solo la reduce</strong> (con suficientes centros, cada punto tiene el suyo y llega a cero), así que no se busca el mínimo sino el <strong>codo</strong> (<em>elbow</em>): el punto en que añadir más clusters deja de compensar.</li>
 </ul>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>inertia = <span class="fu">\sum</span>_{j=1}^{k} <span class="fu">\sum</span>_{x_i <span class="fu">\in</span> C_j} <span class="fu">\left\|</span> x_i - <span class="fu">\mu</span>_j <span class="fu">\right\|</span>^2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+inertia = \sum_{j=1}^{k} \sum_{x_i \in C_j} \left\| x_i - \mu_j \right\|^2
+\]</span></p>
 <ul>
 <li><em>Silhouette</em>: para cada punto mide cuánto más cerca está de su propio cluster que del vecino más próximo; se promedia y da un número por <code>k</code>. Está en [−1, 1] y, a diferencia de la <em>inertia</em>, <strong>tiene un máximo</strong> que se puede buscar directamente.</li>
 </ul>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>s(i) = <span class="fu">\frac</span>{b(i) - a(i)}{<span class="fu">\max\left</span>(a(i),<span class="fu">\ </span>b(i)<span class="fu">\right</span>)}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+s(i) = \frac{b(i) - a(i)}{\max\left(a(i),\ b(i)\right)}
+\]</span></p>
 <p>donde <code>a(i)</code> es la distancia media al propio cluster y <code>b(i)</code> la distancia media al cluster vecino más cercano.</p>
 <p>En los blobs sintéticos hay ≈<strong>10</strong> grupos a simple vista; con <code>k=2</code> KMeans los fusiona, con <code>k=10</code> los recupera casi exactamente y con <code>k=15</code> tiene que partir algunos por la mitad. El codo y el pico de <em>silhouette</em> aparecen ambos cerca de 10. Regla práctica: <code>k</code> demasiado pequeño <strong>une</strong> grupos distintos; demasiado grande <strong>divide</strong> grupos reales.</p>
 <p>En los hongos se fuerza <code>k=2</code> como contraste de hipótesis: salen clusters de <strong>3160</strong> y <strong>4964</strong> puntos con <em>silhouette</em> ≈<strong>0.16</strong>, muy por debajo de lo que sugerían las curvas. Los dos grupos existen, pero no son bolas compactas y bien separadas.</p>
@@ -654,8 +687,8 @@ Tip
 </div>
 <div class="callout-body-container callout-body">
 <p>El hueco es <code>3</code> (o, de forma general, <code>km.n_clusters</code>):</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>manual <span class="op">=</span> <span class="bu">sum</span>(np.<span class="bu">sum</span>((X[km.labels_ <span class="op">==</span> j] <span class="op">-</span> centers[j]) <span class="op">**</span> <span class="dv">2</span>)</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>             <span class="cf">for</span> j <span class="kw">in</span> <span class="bu">range</span>(km.n_clusters))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>manual <span class="op">=</span> <span class="bu">sum</span>(np.<span class="bu">sum</span>((X[km.labels_ <span class="op">==</span> j] <span class="op">-</span> centers[j]) <span class="op">**</span> <span class="dv">2</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>             <span class="cf">for</span> j <span class="kw">in</span> <span class="bu">range</span>(km.n_clusters))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
@@ -814,7 +847,7 @@ window._ojs.runtime.interpretFromScriptTags();
     }
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);
-        var filterRegex = new RegExp("https:\/\/kingjorjai\.github\.io\/ehu-aic\/");
+        var filterRegex = new RegExp("https:\/\/jorge\.are\.fdz\.gitlab\.io\/ehu-aic\/");
       var isInternal = (href) => {
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }

@@ -26,41 +26,6 @@ ul.task-list li input[type="checkbox"] {
   margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
   vertical-align: middle;
 }
-/* CSS for syntax highlighting */
-html { -webkit-text-size-adjust: 100%; }
-pre > code.sourceCode { white-space: pre; position: relative; }
-pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
-pre > code.sourceCode > span:empty { height: 1.2em; }
-.sourceCode { overflow: visible; }
-code.sourceCode > span { color: inherit; text-decoration: inherit; }
-div.sourceCode { margin: 1em 0; }
-pre.sourceCode { margin: 0; }
-@media screen {
-div.sourceCode { overflow: auto; }
-}
-@media print {
-pre > code.sourceCode { white-space: pre-wrap; }
-pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
-}
-pre.numberSource code
-  { counter-reset: source-line 0; }
-pre.numberSource code > span
-  { position: relative; left: -4em; counter-increment: source-line; }
-pre.numberSource code > span > a:first-child::before
-  { content: counter(source-line);
-    position: relative; left: -1em; text-align: right; vertical-align: baseline;
-    border: none; display: inline-block;
-    -webkit-touch-callout: none; -webkit-user-select: none;
-    -khtml-user-select: none; -moz-user-select: none;
-    -ms-user-select: none; user-select: none;
-    padding: 0 4px; width: 4em;
-  }
-pre.numberSource { margin-left: 3em;  padding-left: 4px; }
-div.sourceCode
-  {   }
-@media screen {
-pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
-}
 </style>
 
 
@@ -118,6 +83,35 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script type="module" src="../site_libs/quarto-ojs/quarto-ojs-runtime.js"></script>
 <link href="../site_libs/quarto-ojs/quarto-ojs.css" rel="stylesheet">
 
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 
 </head>
 
@@ -539,7 +533,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="asimetría-de-coste" class="level3">
 <h3 class="anchored" data-anchor-id="asimetría-de-coste">Asimetría de coste</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">\text</span>{asymmetry} = <span class="fu">\frac</span>{<span class="fu">\text</span>{work done by the victim}}{<span class="fu">\text</span>{work done by the attacker}}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+\text{asymmetry} = \frac{\text{work done by the victim}}{\text{work done by the attacker}}
+\]</span></p>
 <ul>
 <li><strong>Bytes:</strong> reflexión DNS de 60 bytes a varios KB; Memcached de 15 bytes a hasta 750 KB.</li>
 <li><strong>Estado:</strong> un SYN de 60 bytes obliga a guardar una conexión <em>half-open</em> unos 1 minuto.</li>
@@ -570,7 +566,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="límite-de-paquetes-por-segundo" class="level3">
 <h3 class="anchored" data-anchor-id="límite-de-paquetes-por-segundo">Límite de paquetes por segundo</h3>
 <p>Ethernet: 64 B de trama + 8 de <em>preamble</em> + 12 de <em>gap</em> = 84 B = <strong>672 bit</strong> en el cable. Un dispositivo tiene presupuesto en <em>packets per second</em>, así que los paquetes pequeños son el ataque más barato:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">\mathrm</span>{pps}_{<span class="fu">\max</span>} = <span class="fu">\frac</span>{<span class="fu">\text</span>{link rate}}{672<span class="fu">\ \text</span>{bit}}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+\mathrm{pps}_{\max} = \frac{\text{link rate}}{672\ \text{bit}}
+\]</span></p>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -685,7 +683,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>El atacante falsifica la fuente de peticiones pequeñas a servidores públicos, que responden a la víctima:</p>
 <pre class="text"><code>attacker / bots → small request, source = victim → reflectors → large reply → victim</code></pre>
 <p>La víctima ve servidores legítimos con direcciones válidas y nunca al atacante: bloquear esas fuentes bloquearía servidores que quizá necesita. Hace falta UDP (o protocolo que responda antes de verificar) y poder falsificar la fuente. La <strong>reflexión</strong> esconde; la <strong>amplificación</strong> agranda.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">\mathrm</span>{BAF} = <span class="fu">\frac</span>{<span class="fu">\text</span>{UDP payload bytes sent by reflector}}{<span class="fu">\text</span>{UDP payload bytes of request}}, <span class="fu">\qquad</span> <span class="fu">\mathrm</span>{PAF} = <span class="fu">\frac</span>{<span class="fu">\#\text</span>{ reply packets}}{<span class="fu">\#\text</span>{ request packets}}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+\mathrm{BAF} = \frac{\text{UDP payload bytes sent by reflector}}{\text{UDP payload bytes of request}}, \qquad \mathrm{PAF} = \frac{\#\text{ reply packets}}{\#\text{ request packets}}
+\]</span></p>
 <p>BAF importa si el límite es bandwidth, PAF si es pps. Con <code>b</code> bit/s de peticiones, la víctima recibe ~<code>b × BAF</code>: <strong>10 Mbit/s × 50 = 500 Mbit/s</strong>; 10 Gbit/s a Memcached superaría cualquier enlace (en la práctica limitan los reflectores y sus uplinks). Se informa del factor de la mejor petición conocida. Factores de Rossow (2014), US-CERT TA14-017A y TA18-057A:</p>
 <table class="caption-top table">
 <thead>
@@ -1355,7 +1355,7 @@ window._ojs.runtime.interpretFromScriptTags();
     }
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);
-        var filterRegex = new RegExp("https:\/\/kingjorjai\.github\.io\/ehu-aic\/");
+        var filterRegex = new RegExp("https:\/\/jorge\.are\.fdz\.gitlab\.io\/ehu-aic\/");
       var isInternal = (href) => {
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }

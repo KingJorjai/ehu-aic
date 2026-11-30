@@ -118,6 +118,35 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script type="module" src="../site_libs/quarto-ojs/quarto-ojs-runtime.js"></script>
 <link href="../site_libs/quarto-ojs/quarto-ojs.css" rel="stylesheet">
 
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 
 </head>
 
@@ -505,28 +534,36 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="suavizado-para-detección-de-anomalías" class="level3">
 <h3 class="anchored" data-anchor-id="suavizado-para-detección-de-anomalías">Suavizado para detección de anomalías</h3>
 <p>La idea es comparar cada observación con la media de las últimas <code>window</code> observaciones. El helper <code>mostrar_media_movil</code> de <code>auxiliary.py</code> calcula <code>series.rolling(window=window).mean()</code> y, si se piden intervalos, construye unas bandas a partir del error absoluto medio y de la desviación de los residuos:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">\text</span>{rolling}_t(w) = <span class="fu">\frac</span>{1}{w}<span class="fu">\sum</span>_{i=0}^{w-1} y_{t-i}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">\begin</span>{<span class="ex">aligned</span>}</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">\mathrm</span>{MAE}_{<span class="fu">\text</span>{bandas}} &amp;= <span class="fu">\mathrm</span>{mean}<span class="fu">\left</span>|y_t - <span class="fu">\mathrm</span>{rolling}_t(w)<span class="fu">\right</span>| <span class="fu">\\</span></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="fu">\mathrm</span>{dev} &amp;= <span class="fu">\mathrm</span>{std}<span class="fu">\left</span>(y_t - <span class="fu">\mathrm</span>{rolling}_t(w)<span class="fu">\right</span>) <span class="fu">\\</span></span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="fu">\text</span>{banda}_{<span class="fu">\pm</span>} &amp;= <span class="fu">\mathrm</span>{rolling}_t(w) <span class="fu">\pm</span> <span class="fu">\left</span>(<span class="fu">\mathrm</span>{MAE}_{<span class="fu">\text</span>{bandas}} + 1.96<span class="fu">\,\mathrm</span>{dev}<span class="fu">\right</span>)</span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="kw">\end</span>{<span class="ex">aligned</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+\text{rolling}_t(w) = \frac{1}{w}\sum_{i=0}^{w-1} y_{t-i}
+\]</span></p>
+<p><span class="math display">\[
+\begin{aligned}
+\mathrm{MAE}_{\text{bandas}} &amp;= \mathrm{mean}\left|y_t - \mathrm{rolling}_t(w)\right| \\
+\mathrm{dev} &amp;= \mathrm{std}\left(y_t - \mathrm{rolling}_t(w)\right) \\
+\text{banda}_{\pm} &amp;= \mathrm{rolling}_t(w) \pm \left(\mathrm{MAE}_{\text{bandas}} + 1.96\,\mathrm{dev}\right)
+\end{aligned}
+\]</span></p>
 <p>Un punto se marca como anomalía si cae fuera de esas bandas. El cuaderno prueba ventanas de 2, 6, 12 y 24 meses: con ventanas cortas la media sigue demasiado de cerca a la serie; con ventanas largas se pierden detalles. La versión “a mano” reconstruye la componente suave desplazando la media (<code>media[w_size//2:-w_size//2] = media[w_size:]</code>, con <code>bfill</code>/<code>ffill</code>) y vuelve a aplicar el mismo test sobre <code>data[["y"]] - media</code>.</p>
 </section>
 <section id="descomposición-stl" class="level3">
 <h3 class="anchored" data-anchor-id="descomposición-stl">Descomposición STL</h3>
 <p><code>STL</code> (Seasonal-Trend decomposition using Loess) automatiza lo que antes se hacía a mano: separa la serie en tendencia, estacionalidad y residuo.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>y_t = T_t + S_t + R_t</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>stl <span class="op">=</span> STL(data[<span class="st">"y"</span>], period<span class="op">=</span><span class="dv">12</span>, robust<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>stl_result <span class="op">=</span> stl.fit()          <span class="co"># .trend, .seasonal, .resid</span></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>threshold <span class="op">=</span> <span class="dv">2</span> <span class="op">*</span> stl_result.resid.std()</span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>anomalias <span class="op">=</span> stl_result.resid[np.<span class="bu">abs</span>(stl_result.resid) <span class="op">&gt;</span> threshold]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+y_t = T_t + S_t + R_t
+\]</span></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>stl <span class="op">=</span> STL(data[<span class="st">"y"</span>], period<span class="op">=</span><span class="dv">12</span>, robust<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>stl_result <span class="op">=</span> stl.fit()          <span class="co"># .trend, .seasonal, .resid</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>threshold <span class="op">=</span> <span class="dv">2</span> <span class="op">*</span> stl_result.resid.std()</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>anomalias <span class="op">=</span> stl_result.resid[np.<span class="bu">abs</span>(stl_result.resid) <span class="op">&gt;</span> threshold]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>El panel inferior (<code>resid</code>) es exactamente la señal que se reconstruía restando la media móvil. El material subraya que ambos métodos coinciden en los mismos puntos raros: la media móvil hace transparentes los mecanismos; STL es la versión seria, porque modela la estacionalidad explícitamente y necesita menos ajuste manual.</p>
 </section>
 <section id="forecasting-ventanas-modelos-y-validación" class="level3">
 <h3 class="anchored" data-anchor-id="forecasting-ventanas-modelos-y-validación">Forecasting: ventanas, modelos y validación</h3>
 <p>La función <code>cv(fold, model, window, exog_cols=None, variable="y")</code> construye cada fila como una ventana de <code>window</code> valores pasados más el valor objetivo:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">\text</span>{fila}_i = <span class="fu">\big</span>[<span class="fu">\,</span>y_i,<span class="fu">\,</span>y_{i+1},<span class="fu">\,\ldots</span>,<span class="fu">\,</span>y_{i+w-1},<span class="fu">\,</span>y_{i+w}<span class="fu">\,\big</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+\text{fila}_i = \big[\,y_i,\,y_{i+1},\,\ldots,\,y_{i+w-1},\,y_{i+w}\,\big]
+\]</span></p>
 <p>Entrena con <code>new_data[:, :-1]</code> contra <code>new_data[:, -1]</code> y pronostica de forma recursiva: la predicción de un paso se concatena al final de la ventana (<code>np.append(pred_data[1:], pred)</code>) y se convierte en entrada del siguiente. Con <code>exog_cols=["exog_1", "exog_2"]</code> la ventana se acorta a 3 y las columnas exógenas se alinean en <code>i+1:i+window+1</code>.</p>
 <table class="caption-top table">
 <colgroup>
@@ -573,8 +610,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="métricas" class="level3">
 <h3 class="anchored" data-anchor-id="métricas">Métricas</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">\mathrm</span>{MAE} = <span class="fu">\frac</span>{1}{n}<span class="fu">\sum</span>_{i=1}^{n}<span class="fu">\left</span>|y_i - <span class="fu">\hat</span>{y}_i<span class="fu">\right</span>|</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">\mathrm</span>{RMSE} = <span class="fu">\sqrt</span>{<span class="fu">\frac</span>{1}{n}<span class="fu">\sum</span>_{i=1}^{n}<span class="fu">\left</span>(y_i - <span class="fu">\hat</span>{y}_i<span class="fu">\right</span>)^2}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+\mathrm{MAE} = \frac{1}{n}\sum_{i=1}^{n}\left|y_i - \hat{y}_i\right|
+\]</span></p>
+<p><span class="math display">\[
+\mathrm{RMSE} = \sqrt{\frac{1}{n}\sum_{i=1}^{n}\left(y_i - \hat{y}_i\right)^2}
+\]</span></p>
 <p>El cuaderno guarda el MAE medio de cada enfoque en <code>model_results</code> y ordena el <code>Series</code> resultante al final. Aviso del propio material: los números vienen de tamaños de fold y ventanas distintos (los modelos con exógenas usan lags de 3, no de 10), así que sirven como guía aproximada, no como benchmark riguroso.</p>
 </section>
 <section id="clasificación-ordenada-frente-a-barajada-bandas-móviles" class="level3">
@@ -688,7 +729,7 @@ Tip
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>mae <span class="op">=</span> np.<span class="bu">abs</span>(real <span class="op">-</span> pred).mean()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>mae <span class="op">=</span> np.<span class="bu">abs</span>(real <span class="op">-</span> pred).mean()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Las diferencias son 0.5, 0.2, 0.4 y 1.0; la media es 2.1 / 4 = 0.525.</p>
 </div>
 </div>
@@ -849,7 +890,7 @@ window._ojs.runtime.interpretFromScriptTags();
     }
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);
-        var filterRegex = new RegExp("https:\/\/kingjorjai\.github\.io\/ehu-aic\/");
+        var filterRegex = new RegExp("https:\/\/jorge\.are\.fdz\.gitlab\.io\/ehu-aic\/");
       var isInternal = (href) => {
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }

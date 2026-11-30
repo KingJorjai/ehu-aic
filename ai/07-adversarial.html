@@ -118,6 +118,35 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script type="module" src="../site_libs/quarto-ojs/quarto-ojs-runtime.js"></script>
 <link href="../site_libs/quarto-ojs/quarto-ojs.css" rel="stylesheet">
 
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 
 </head>
 
@@ -512,32 +541,36 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li>Calcular el gradiente de esa pérdida respecto a <strong>cada píxel</strong>.</li>
 <li>Empujar cada píxel <code>eps</code> en la dirección que aumenta la pérdida: el <strong>signo</strong> del gradiente.</li>
 </ol>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>x_{<span class="fu">\mathrm</span>{adv}} = <span class="fu">\mathrm</span>{clip}<span class="fu">\Big</span>(x + <span class="fu">\varepsilon\,\mathrm</span>{sign}<span class="fu">\big</span>(<span class="fu">\nabla</span>_x<span class="fu">\,\mathcal</span>{L}(f(x), y)<span class="fu">\big</span>),<span class="fu">\ </span>0,<span class="fu">\ </span>1<span class="fu">\Big</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> fgsm(model, x, y, eps):</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    x <span class="op">=</span> x.clone().requires_grad_(<span class="va">True</span>)</span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    loss <span class="op">=</span> F.cross_entropy(model(x), y)</span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    grad, <span class="op">=</span> torch.autograd.grad(loss, x)     <span class="co"># gradiente respecto a los PÍXELES</span></span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (x <span class="op">+</span> eps <span class="op">*</span> grad.sign()).clamp(<span class="dv">0</span>, <span class="dv">1</span>).detach()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+x_{\mathrm{adv}} = \mathrm{clip}\Big(x + \varepsilon\,\mathrm{sign}\big(\nabla_x\,\mathcal{L}(f(x), y)\big),\ 0,\ 1\Big)
+\]</span></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> fgsm(model, x, y, eps):</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    x <span class="op">=</span> x.clone().requires_grad_(<span class="va">True</span>)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    loss <span class="op">=</span> F.cross_entropy(model(x), y)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    grad, <span class="op">=</span> torch.autograd.grad(loss, x)     <span class="co"># gradiente respecto a los PÍXELES</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (x <span class="op">+</span> eps <span class="op">*</span> grad.sign()).clamp(<span class="dv">0</span>, <span class="dv">1</span>).detach()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Con el mismo <code>eps = 0.1</code> el efecto es radicalmente distinto: la precisión cae mucho y el modelo suele no solo equivocarse, sino hacerlo con alta confianza. La perturbación, al amplificarse para visualizarla, tiene <strong>estructura</strong>: es un patrón confeccionado para cruzar la frontera de decisión de esa imagen concreta. El barrido de <code>eps</code> en <code>[0, 0.02, 0.05, 0.1, 0.15, 0.2]</code> muestra dos curvas muy separadas: ruido aleatorio casi plano, FGSM descendente.</p>
 </section>
 <section id="ataque-3-pgd-y-versiones-dirigidas" class="level3">
 <h3 class="anchored" data-anchor-id="ataque-3-pgd-y-versiones-dirigidas">Ataque 3: PGD y versiones dirigidas</h3>
 <p>FGSM da un paso grande. Un atacante paciente da <strong>muchos pasos pequeños</strong>, recalculando el gradiente cada vez y sin salirse nunca de la caja <code>±eps</code> alrededor de la imagen original. Eso es PGD (<em>Projected Gradient Descent</em>, aunque aquí se asciende la pérdida) y es el ataque estándar para medir robustez.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">\begin</span>{<span class="ex">aligned</span>}</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>x^{(0)} &amp;<span class="fu">\sim</span> U[x-<span class="fu">\varepsilon</span>,<span class="fu">\,</span>x+<span class="fu">\varepsilon</span>] <span class="fu">\\</span></span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>x^{(t+1)} &amp;= <span class="fu">\Pi</span>_{[x-<span class="fu">\varepsilon</span>,<span class="fu">\,</span>x+<span class="fu">\varepsilon</span>]}<span class="fu">\Big</span>(x^{(t)} + <span class="fu">\alpha\,\mathrm</span>{sign}<span class="fu">\big</span>(<span class="fu">\nabla</span>_x<span class="fu">\,\mathcal</span>{L}(f(x^{(t)}), y)<span class="fu">\big</span>)<span class="fu">\Big</span>)</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="kw">\end</span>{<span class="ex">aligned</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> pgd(model, x, y, eps, steps<span class="op">=</span><span class="dv">10</span>, alpha<span class="op">=</span><span class="va">None</span>, targeted<span class="op">=</span><span class="va">False</span>):</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    alpha <span class="op">=</span> alpha <span class="cf">if</span> alpha <span class="kw">is</span> <span class="kw">not</span> <span class="va">None</span> <span class="cf">else</span> <span class="fl">2.5</span> <span class="op">*</span> eps <span class="op">/</span> steps</span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    x_adv <span class="op">=</span> (x <span class="op">+</span> torch.empty_like(x).uniform_(<span class="op">-</span>eps, eps)).clamp(<span class="dv">0</span>, <span class="dv">1</span>)</span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(steps):</span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>        x_adv.requires_grad_(<span class="va">True</span>)</span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>        loss <span class="op">=</span> F.cross_entropy(model(x_adv), y)</span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>        grad, <span class="op">=</span> torch.autograd.grad(loss, x_adv)</span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>        step <span class="op">=</span> <span class="op">-</span>alpha <span class="op">*</span> grad.sign() <span class="cf">if</span> targeted <span class="cf">else</span> alpha <span class="op">*</span> grad.sign()</span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>        x_adv <span class="op">=</span> x_adv.detach() <span class="op">+</span> step</span>
-<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>        x_adv <span class="op">=</span> torch.<span class="bu">min</span>(torch.<span class="bu">max</span>(x_adv, x <span class="op">-</span> eps), x <span class="op">+</span> eps).clamp(<span class="dv">0</span>, <span class="dv">1</span>)</span>
-<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> x_adv.detach()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+\begin{aligned}
+x^{(0)} &amp;\sim U[x-\varepsilon,\,x+\varepsilon] \\
+x^{(t+1)} &amp;= \Pi_{[x-\varepsilon,\,x+\varepsilon]}\Big(x^{(t)} + \alpha\,\mathrm{sign}\big(\nabla_x\,\mathcal{L}(f(x^{(t)}), y)\big)\Big)
+\end{aligned}
+\]</span></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> pgd(model, x, y, eps, steps<span class="op">=</span><span class="dv">10</span>, alpha<span class="op">=</span><span class="va">None</span>, targeted<span class="op">=</span><span class="va">False</span>):</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    alpha <span class="op">=</span> alpha <span class="cf">if</span> alpha <span class="kw">is</span> <span class="kw">not</span> <span class="va">None</span> <span class="cf">else</span> <span class="fl">2.5</span> <span class="op">*</span> eps <span class="op">/</span> steps</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    x_adv <span class="op">=</span> (x <span class="op">+</span> torch.empty_like(x).uniform_(<span class="op">-</span>eps, eps)).clamp(<span class="dv">0</span>, <span class="dv">1</span>)</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(steps):</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>        x_adv.requires_grad_(<span class="va">True</span>)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>        loss <span class="op">=</span> F.cross_entropy(model(x_adv), y)</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>        grad, <span class="op">=</span> torch.autograd.grad(loss, x_adv)</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>        step <span class="op">=</span> <span class="op">-</span>alpha <span class="op">*</span> grad.sign() <span class="cf">if</span> targeted <span class="cf">else</span> alpha <span class="op">*</span> grad.sign()</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>        x_adv <span class="op">=</span> x_adv.detach() <span class="op">+</span> step</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>        x_adv <span class="op">=</span> torch.<span class="bu">min</span>(torch.<span class="bu">max</span>(x_adv, x <span class="op">-</span> eps), x <span class="op">+</span> eps).clamp(<span class="dv">0</span>, <span class="dv">1</span>)</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> x_adv.detach()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Tres detalles del código que suelen preguntarse: el <strong>inicio aleatorio</strong> dentro de la caja, el tamaño de paso <code>alpha = 2.5*eps/steps</code>, y la <strong>proyección</strong> <code>min(max(x_adv, x-eps), x+eps)</code> tras cada paso. En la versión <strong>dirigida</strong> se invierte el signo y la etiqueta <code>y</code> pasa a ser la clase deseada: el ejemplo del material toma 1000 imágenes que no son <em>Sneaker</em> (clase 7) y las empuja a que el modelo diga “Sneaker” con <code>eps=0.15</code> y 20 pasos.</p>
 </section>
 <section id="white-box-transferibilidad-y-por-qué-funcionan" class="level3">
@@ -553,12 +586,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="defensa-adversarial-training" class="level3">
 <h3 class="anchored" data-anchor-id="defensa-adversarial-training">Defensa: adversarial training</h3>
 <p>La defensa más fiable es casi trivial: <strong>atacar el batch primero</strong> y entrenar para clasificar correctamente las imágenes atacadas.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> xb, yb <span class="kw">in</span> batches(X_train, y_train):</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    xb <span class="op">=</span> pgd(robust_model, xb, yb, ADV_EPS, steps<span class="op">=</span><span class="dv">5</span>)   <span class="co"># la línea extra</span></span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    loss <span class="op">=</span> F.cross_entropy(robust_model(xb), yb)</span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    optimizer.zero_grad()<span class="op">;</span> loss.backward()<span class="op">;</span> optimizer.step()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> xb, yb <span class="kw">in</span> batches(X_train, y_train):</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    xb <span class="op">=</span> pgd(robust_model, xb, yb, ADV_EPS, steps<span class="op">=</span><span class="dv">5</span>)   <span class="co"># la línea extra</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    loss <span class="op">=</span> F.cross_entropy(robust_model(xb), yb)</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    optimizer.zero_grad()<span class="op">;</span> loss.backward()<span class="op">;</span> optimizer.step()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Es un juego de dos jugadores como el GAN: un atacante que maximiza la pérdida y un modelo que la minimiza; aquí el oponente no es otra red, sino unos pasos de gradiente.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">\min</span>_{<span class="fu">\theta</span>}<span class="fu">\ \mathbb</span>{E}_{(x,y)}<span class="fu">\Big</span>[<span class="fu">\max</span>_{<span class="fu">\|\delta\|</span>_{<span class="fu">\infty</span>}<span class="fu">\le</span> <span class="fu">\varepsilon</span>}<span class="fu">\ \mathcal</span>{L}<span class="fu">\big</span>(f_{<span class="fu">\theta</span>}(x+<span class="fu">\delta</span>),<span class="fu">\,</span>y<span class="fu">\big</span>)<span class="fu">\Big</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+\min_{\theta}\ \mathbb{E}_{(x,y)}\Big[\max_{\|\delta\|_{\infty}\le \varepsilon}\ \mathcal{L}\big(f_{\theta}(x+\delta),\,y\big)\Big]
+\]</span></p>
 <p>El entrenamiento tarda más (cada paso incluye 5 pasos de ataque) y la evaluación debe hacerse con un ataque <strong>más fuerte</strong> que el practicado: PGD-20 frente a PGD-5 en entrenamiento. Así se ve la mejora bajo ataque, pero también el peaje en la columna limpia (<code>eps = 0</code>): la robustez cuesta exactitud ordinaria. Las perturbaciones contra el modelo robusto se parecen menos a grano aleatorio y más a trazos y bordes de la prenda: para engañarlo hay que cambiar lo que la imagen parece ser. Es una pista sugestiva, no una ley.</p>
 <p><strong>Límites honestos:</strong> cubre el tipo de ataque con el que se entrenó (aquí <code>eps = 0.1</code>); presupuestos mayores u otros ataques siguen funcionando; cuesta precisión limpia y tiempo; muchas defensas publicadas resultaron rompibles con un atacante más listo; las defensas <em>certified</em> solo cubren presupuestos pequeños o modelos simples. No hay garantías.</p>
 </section>
@@ -716,7 +751,7 @@ Tip
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>x_adv <span class="op">=</span> np.clip(x_adv, x <span class="op">-</span> eps, x <span class="op">+</span> eps)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>x_adv <span class="op">=</span> np.clip(x_adv, x <span class="op">-</span> eps, x <span class="op">+</span> eps)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Equivale a <code>torch.min(torch.max(x_adv, x - eps), x + eps)</code> en el código PGD. El 0.70 baja a 0.60 y el 0.37 sube a 0.40.</p>
 </div>
 </div>
@@ -877,7 +912,7 @@ window._ojs.runtime.interpretFromScriptTags();
     }
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);
-        var filterRegex = new RegExp("https:\/\/kingjorjai\.github\.io\/ehu-aic\/");
+        var filterRegex = new RegExp("https:\/\/jorge\.are\.fdz\.gitlab\.io\/ehu-aic\/");
       var isInternal = (href) => {
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }

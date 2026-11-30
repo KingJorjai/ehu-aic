@@ -118,6 +118,35 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script type="module" src="../site_libs/quarto-ojs/quarto-ojs-runtime.js"></script>
 <link href="../site_libs/quarto-ojs/quarto-ojs.css" rel="stylesheet">
 
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 
 </head>
 
@@ -533,15 +562,23 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tbody>
 </table>
 <p>F1 es una expresión anidada, así que se escribe como:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>F_1 = <span class="fu">\frac</span>{2 <span class="fu">\cdot</span> precision <span class="fu">\cdot</span> recall}{precision + recall}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+F_1 = \frac{2 \cdot precision \cdot recall}{precision + recall}
+\]</span></p>
 <p>Las diapositivas de supervisado presentan exactamente estas cuatro razones — <em>sensitivity/recall</em>, <em>specificity</em>, <em>precision</em> y F1 — sobre la misma matriz real/modelo.</p>
 </section>
 <section id="métricas-de-regresión" class="level3">
 <h3 class="anchored" data-anchor-id="métricas-de-regresión">Métricas de regresión</h3>
 <p>Para un valor a predecir numérico, las diapositivas nombran tres errores:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>MSE = <span class="fu">\frac</span>{1}{n} <span class="fu">\sum</span>_{i=1}^{n} (y_i - <span class="fu">\hat</span>{y}_i)^2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>MAE = <span class="fu">\frac</span>{1}{n} <span class="fu">\sum</span>_{i=1}^{n} <span class="fu">\left</span>| y_i - <span class="fu">\hat</span>{y}_i <span class="fu">\right</span>|</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>MSE_{log} = <span class="fu">\frac</span>{1}{n} <span class="fu">\sum</span>_{i=1}^{n} <span class="fu">\left</span>( <span class="fu">\log</span>(1 + y_i) - <span class="fu">\log</span>(1 + <span class="fu">\hat</span>{y}_i) <span class="fu">\right</span>)^2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+MSE = \frac{1}{n} \sum_{i=1}^{n} (y_i - \hat{y}_i)^2
+\]</span></p>
+<p><span class="math display">\[
+MAE = \frac{1}{n} \sum_{i=1}^{n} \left| y_i - \hat{y}_i \right|
+\]</span></p>
+<p><span class="math display">\[
+MSE_{log} = \frac{1}{n} \sum_{i=1}^{n} \left( \log(1 + y_i) - \log(1 + \hat{y}_i) \right)^2
+\]</span></p>
 <p>MSE castiga más los errores grandes por elevarlos al cuadrado; MAE mide la desviación media en la escala original; la versión logarítmica compara en escala log.</p>
 </section>
 <section id="evaluación-honesta-de-traintest-a-k-fold" class="level3">
@@ -581,7 +618,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 </tbody>
 </table>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>precision = <span class="fu">\frac</span>{99}{99 + 9<span class="fu">\,</span>999} <span class="fu">\approx</span> 1<span class="fu">\%</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+precision = \frac{99}{99 + 9\,999} \approx 1\%
+\]</span></p>
 <p>El detector acierta en el 99 % de los casos de cada clase y aun así produce aproximadamente <strong>cien alertas falsas por cada una verdadera</strong>. Su <em>accuracy</em> global es <strong>98,99 %</strong>, y aun así no sirve para decidir.</p>
 </section>
 <section id="ejemplo-de-base-rate-2-cien-mil-ventanas-al-día-sesión-5" class="level3">
@@ -589,7 +628,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <blockquote class="blockquote">
 <p>Una red produce <strong>100 000 ventanas al día</strong>, y <strong>2</strong> de ellas contienen un ataque. El detector encuentra ambos ataques y marca erróneamente el <strong>1 %</strong> de las ventanas normales, lo que son unas <strong>1 000 alertas</strong>.</p>
 </blockquote>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>precision = <span class="fu">\frac</span>{2}{1<span class="fu">\,</span>002} <span class="fu">\approx</span> 0.2<span class="fu">\%</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+precision = \frac{2}{1\,002} \approx 0.2\%
+\]</span></p>
 <p>Un analista lee <strong>500 alertas para encontrar un ataque</strong>. La lección de la sesión 5 es que la tasa que importa es <strong>por ventana o por flow, no por ataque</strong>, y por eso los umbrales de la sesión 4 están muy por encima del percentil 99 del tráfico normal.</p>
 <div class="callout callout-style-default callout-warning callout-titled">
 <div class="callout-header d-flex align-content-center">
@@ -716,10 +757,10 @@ Tip
 </div>
 <div class="callout-body-container callout-body">
 <p>Los huecos son <code>FP</code>, <code>TP</code> y <code>2</code>:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>TP, FP, FN <span class="op">=</span> <span class="dv">99</span>, <span class="dv">9_999</span>, <span class="dv">1</span></span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>precision <span class="op">=</span> TP <span class="op">/</span> (TP <span class="op">+</span> FP)</span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>recall <span class="op">=</span> TP <span class="op">/</span> (TP <span class="op">+</span> FN)</span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>f1 <span class="op">=</span> <span class="dv">2</span> <span class="op">*</span> precision <span class="op">*</span> recall <span class="op">/</span> (precision <span class="op">+</span> recall)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>TP, FP, FN <span class="op">=</span> <span class="dv">99</span>, <span class="dv">9_999</span>, <span class="dv">1</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>precision <span class="op">=</span> TP <span class="op">/</span> (TP <span class="op">+</span> FP)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>recall <span class="op">=</span> TP <span class="op">/</span> (TP <span class="op">+</span> FN)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>f1 <span class="op">=</span> <span class="dv">2</span> <span class="op">*</span> precision <span class="op">*</span> recall <span class="op">/</span> (precision <span class="op">+</span> recall)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
@@ -878,7 +919,7 @@ window._ojs.runtime.interpretFromScriptTags();
     }
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);
-        var filterRegex = new RegExp("https:\/\/kingjorjai\.github\.io\/ehu-aic\/");
+        var filterRegex = new RegExp("https:\/\/jorge\.are\.fdz\.gitlab\.io\/ehu-aic\/");
       var isInternal = (href) => {
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }

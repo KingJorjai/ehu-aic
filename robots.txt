@@ -1,1 +1,1 @@
-Sitemap: https://kingjorjai.github.io/ehu-aic/sitemap.xml
+Sitemap: https://jorge.are.fdz.gitlab.io/ehu-aic/sitemap.xml

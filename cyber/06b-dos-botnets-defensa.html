@@ -26,41 +26,6 @@ ul.task-list li input[type="checkbox"] {
   margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
   vertical-align: middle;
 }
-/* CSS for syntax highlighting */
-html { -webkit-text-size-adjust: 100%; }
-pre > code.sourceCode { white-space: pre; position: relative; }
-pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
-pre > code.sourceCode > span:empty { height: 1.2em; }
-.sourceCode { overflow: visible; }
-code.sourceCode > span { color: inherit; text-decoration: inherit; }
-div.sourceCode { margin: 1em 0; }
-pre.sourceCode { margin: 0; }
-@media screen {
-div.sourceCode { overflow: auto; }
-}
-@media print {
-pre > code.sourceCode { white-space: pre-wrap; }
-pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
-}
-pre.numberSource code
-  { counter-reset: source-line 0; }
-pre.numberSource code > span
-  { position: relative; left: -4em; counter-increment: source-line; }
-pre.numberSource code > span > a:first-child::before
-  { content: counter(source-line);
-    position: relative; left: -1em; text-align: right; vertical-align: baseline;
-    border: none; display: inline-block;
-    -webkit-touch-callout: none; -webkit-user-select: none;
-    -khtml-user-select: none; -moz-user-select: none;
-    -ms-user-select: none; user-select: none;
-    padding: 0 4px; width: 4em;
-  }
-pre.numberSource { margin-left: 3em;  padding-left: 4px; }
-div.sourceCode
-  {   }
-@media screen {
-pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
-}
 </style>
 
 
@@ -118,6 +83,35 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script type="module" src="../site_libs/quarto-ojs/quarto-ojs-runtime.js"></script>
 <link href="../site_libs/quarto-ojs/quarto-ojs.css" rel="stylesheet">
 
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 
 </head>
 
@@ -1052,7 +1046,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="entropía" class="level3">
 <h3 class="anchored" data-anchor-id="entropía">Entropía</h3>
 <p>La entropía mide cuán repartido está un campo en una ventana. Para un valor i con share pᵢ:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>H = -<span class="fu">\sum</span>_i p_i <span class="fu">\log</span>_2 p_i, <span class="fu">\qquad</span> 0 <span class="fu">\le</span> H <span class="fu">\le</span> <span class="fu">\log</span>_2 N</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+H = -\sum_i p_i \log_2 p_i, \qquad 0 \le H \le \log_2 N
+\]</span></p>
 <p>donde N es el número de valores distintos. En una ventana de 1024 paquetes hacia un servidor:</p>
 <table class="caption-top table">
 <thead>
@@ -1095,11 +1091,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <ul>
 <li>EWMA: media móvil exponencial, alarma si xₜ está muy por encima de mₜ.</li>
 </ul>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>m_t = <span class="fu">\alpha</span> x_t + (1-<span class="fu">\alpha</span>) m_{t-1}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+m_t = \alpha x_t + (1-\alpha) m_{t-1}
+\]</span></p>
 <ul>
 <li>CUSUM: acumula el exceso sobre la expectativa; un aumento pequeño y sostenido hace crecer Sₜ hasta cruzar h.</li>
 </ul>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>S_t = <span class="fu">\max\left</span>(0, S_{t-1} + x_t - (<span class="fu">\mu</span> + k)<span class="fu">\right</span>), <span class="fu">\qquad</span> <span class="fu">\text</span>{alarma si } S_t &gt; h</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+S_t = \max\left(0, S_{t-1} + x_t - (\mu + k)\right), \qquad \text{alarma si } S_t &gt; h
+\]</span></p>
 <p>k fija el cambio mínimo a detectar y h la tasa de falsas alarmas. Wang et al.&nbsp;(2002) aplicaron CUSUM a la diferencia SYN−FIN, que no depende del volumen normal. Holt-Winters mantiene un patrón diario y semanal y alarma sobre el residuo. El compromiso es el de la sesión 4: umbrales bajos encuentran ataques lentos pero suben los falsos positivos; el detection delay es el tiempo hasta que Sₜ cruza h.</p>
 <p><strong>Flash crowd contra DDoS.</strong> Jung et al.&nbsp;(2002) compararon cinco diferencias:</p>
 <table class="caption-top table">
@@ -1148,7 +1148,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="backscatter-y-network-telescope" class="level3">
 <h3 class="anchored" data-anchor-id="backscatter-y-network-telescope">Backscatter y network telescope</h3>
 <p>Cuando el atacante forja direcciones de origen aleatorias, la víctima envía sus respuestas (SYN+ACK, RST, ICMP) a esas direcciones. Un network telescope es un bloque de direcciones sin uso que registra todo lo que recibe: con 2ᵏ direcciones, una respuesta cae en él con probabilidad 2ᵏ/2³². Moore, Voelker y Savage (2001) estimaron la tasa total:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>R <span class="fu">\approx</span> r <span class="fu">\cdot</span> <span class="fu">\frac</span>{2^{32}}{2^k}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+R \approx r \cdot \frac{2^{32}}{2^k}
+\]</span></p>
 <p>Para un telescope /8 (2²⁴ direcciones), R ≈ 256r. Un telescope que ve 100 respuestas/s implica que la víctima recibe unos 25 600 paquetes spoofed/s. El método solo ve ataques con spoofing que generan respuestas: no ve reflection, donde las respuestas son el ataque. Los honeypots miden los reflectores.</p>
 <p><strong>Cinco problemas de visibilidad.</strong> Sampling: los routers exportan uno de cada 1000 paquetes o menos; un flood se ve, un probe corto no, y las features por flow como duration o packet size salen mal. Dónde medir: en el edge de la víctima, un ataque que llena el enlace ya es demasiado tarde, porque los datos se descartan antes del sensor; los proveedores miden aguas arriba y los grandes defensores en varios puntos. Una sola dirección: con routing asimétrico el sensor ve solo peticiones o solo respuestas, y el conteo de unanswered SYNs depende de la ruta. Spoofing: el TTL de los paquetes forjados no encaja con la ruta desde la fuente declarada; el hop-count filtering lo compara con una tabla de fuentes conocidas. Cifrado: los floods de capa 7 sobre TLS solo se miden donde se descifra el tráfico o a partir de tasas, tamaños y tiempos.</p>
 </section>
@@ -1254,7 +1256,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>Clasificación supervisada: para cada flow o window se predice benign o el tipo de ataque con decision trees, random forests, gradient boosting o neural networks. En CICIDS2017 y CIC-DDoS2019 muchos artículos informan de accuracy por encima del 99 %, a menudo con un modelo simple. Es fácil porque un flood de laboratorio tiene una fuente, una herramienta, un tamaño de paquete y una tasa fijos: una sola feature separa las clases. No transfiere porque un modelo entrenado en un dataset falla con el mismo ataque en otro: aprendió la herramienta y el testbed. La unidad importa: un flood son miles de filas de flow pero unas pocas filas de window, y cambian el balance y la métrica. Hay que informar de precision y recall por tipo de ataque, falsos positivos por hora en tráfico real y detection delay; una única accuracy lo esconde todo.</p>
 <p>Pitfalls: Engelen et al.&nbsp;(2021) encontraron errores en CICIDS2017 en la construcción de flows (flows cortados por la herramienta, paquetes extra tras terminar un flow) y en las etiquetas, y cambiaron las puntuaciones publicadas. Los shortcuts son la dirección de origen, el puerto de origen, el TTL o la hora del día, que separan las clases del testbed pero no dicen nada del ataque. Un split aleatorio de flows pone paquetes del mismo ataque en entrenamiento y test; hay que dividir por tiempo o campaña. En tráfico real los ataques son una fracción diminuta de las windows, así que un detector con 1 % de false positive rate tiene precision casi cero. El drift hace que un modelo del año pasado se degrade: hay que monitorizar y reentrenar. Arp et al.&nbsp;(2022) enumeran diez errores comunes de machine learning en seguridad y muchos detectores publicados cometen varios.</p>
 <p>Detección no supervisada y online: las etiquetas de ataques son raras y los ataques nuevos no tienen ninguna, así que se aprende el tráfico normal y se marca lo que no encaja. Un autoencoder reconstruye su entrada a partir de un código interno pequeño; con datos normales reconstruye bien y con un ataque el error de reconstrucción es grande, con umbral tomado de los errores normales (máximo o percentil alto, como en la sesión 3):</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">\mathrm</span>{RMSE}(x) = <span class="fu">\sqrt</span>{<span class="fu">\frac</span>{1}{n}<span class="fu">\sum</span>_i (x_i - <span class="fu">\hat</span>{x}_i)^2}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+\mathrm{RMSE}(x) = \sqrt{\frac{1}{n}\sum_i (x_i - \hat{x}_i)^2}
+\]</span></p>
 <p>Kitsune (Mirsky et al., 2018) lee estadísticas incrementales por host con un ensemble de autoencoders pequeños, online, y se evaluó con Mirai, SYN DoS y SSDP flood. N-BaIoT (Meidan et al., 2018) entrena un autoencoder por dispositivo IoT con su tráfico normal y detecta Mirai y BASHLITE. El orden también importa: un SYN count que sube paso a paso o un beacon que se convierte en flood es una secuencia que una RNN o un transformer puede leer directamente. El precio de las tres aproximaciones es el mismo: no dan nombres de ataque y marcan cualquier rareza, incluida una flash crowd o una actualización de software. A 100 Gbit/s llega un paquete cada 6,7 ns, demasiado rápido para que un modelo los mire uno a uno: se calcula sobre resúmenes. Un Count-Min sketch estima la frecuencia de una fuente o destino y un HyperLogLog estima el número de fuentes distintas, ambos con una tabla pequeña y fija, a line rate. Un decision tree pequeño se puede compilar en un switch programable (P4) o un programa XDP, de modo que la primera decisión se toma antes de que el paquete llegue a la CPU. La arquitectura de dos etapas pone contadores y umbrales baratos en todo el tráfico y un modelo más pesado solo en las windows marcadas.</p>
 <p>Evasión y poisoning: en el espacio del tráfico las features no se fijan libremente porque los paquetes deben seguir siendo un ataque válido, pero se pueden mover tamaños, tiempos, número de fuentes, tasa y mezcla de protocolos; repartir la tasa entre más bots y mezclar peticiones legítimas burla un detector afinado con un flood de laboratorio. Si el detector aprende el nivel normal del tráfico que ve, el atacante puede subir la carga poco a poco cada día hasta que la línea base lo acepte como normal: los learners online necesitan congelar o limitar la actualización. La mitigación cambia el tráfico que se registra después, así que las etiquetas tomadas de los propios filtros enseñan al siguiente modelo a copiar sus errores. Un pulse wave se construye alrededor del delay de detección y del cambio a scrubbing: el detector más preciso no siempre es el más rápido. IDSGAN (Lin et al., 2018) entrenó una red generativa para modificar registros de ataque hasta que un clasificador los aceptara, sin salirse de los límites que mantienen el ataque válido.</p>
 <p>Aprender a mitigar: la detección es media tarea; la otra es un filtro que pare el ataque y conserve a los usuarios. La extracción de reglas busca campos comunes en el ataque y raros en el tráfico normal del objetivo (source port, longitud de paquete, flags, prefijo de payload, URL, TLS fingerprint) y produce una ACL o regla Flowspec legible y aprobable por personas. Un false positive descarta a un usuario real y un false negativo deja pasar el ataque: costes distintos y cambiantes, así que el umbral es una decisión de coste además de una salida del modelo. Métricas: tráfico de ataque descartado, tráfico legítimo descartado (collateral damage), detection delay, tiempo hasta una mitigación estable y número de intervenciones manuales. Human in the loop: reglas automáticas para acciones baratas y reversibles, y una persona para lo que pueda cortar el servicio a un cliente. IA como atacante y como objetivo: los bots human-like usan modelos de lenguaje y visión para escribir peticiones variadas, rellenar formularios y resolver CAPTCHAs, con lo que los floods de capa 7 y el scraping pasan mejor por usuarios reales. Un botnet adaptive que mide la respuesta del objetivo cambia método, tasa y mezcla en tiempo real, así que las defensas no deben depender de una sola firma. Desde 2024, los crawlers que recogen texto para entrenar modelos han cargado sitios, forges y wikis lo suficiente para ralentizarlos o pararlos sin intención de atacar. Un servicio de inference tiene la misma asimetría de coste que cualquier aplicación: un prompt corto puede costar segundos de GPU y memoria; los sponge examples (Shumailov et al., 2021) son entradas construidas para subir ese coste y OWASP LLM10 (consumo ilimitado) cubre el consumo y la factura resultante. Defensa: limitar la longitud de entrada y salida, cuotas por usuario y clave, cachear respuestas y alarmar por gasto además de por tasa.</p>
@@ -1515,7 +1519,7 @@ window._ojs.runtime.interpretFromScriptTags();
     }
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);
-        var filterRegex = new RegExp("https:\/\/kingjorjai\.github\.io\/ehu-aic\/");
+        var filterRegex = new RegExp("https:\/\/jorge\.are\.fdz\.gitlab\.io\/ehu-aic\/");
       var isInternal = (href) => {
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }

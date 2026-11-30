@@ -26,41 +26,6 @@ ul.task-list li input[type="checkbox"] {
   margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
   vertical-align: middle;
 }
-/* CSS for syntax highlighting */
-html { -webkit-text-size-adjust: 100%; }
-pre > code.sourceCode { white-space: pre; position: relative; }
-pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
-pre > code.sourceCode > span:empty { height: 1.2em; }
-.sourceCode { overflow: visible; }
-code.sourceCode > span { color: inherit; text-decoration: inherit; }
-div.sourceCode { margin: 1em 0; }
-pre.sourceCode { margin: 0; }
-@media screen {
-div.sourceCode { overflow: auto; }
-}
-@media print {
-pre > code.sourceCode { white-space: pre-wrap; }
-pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
-}
-pre.numberSource code
-  { counter-reset: source-line 0; }
-pre.numberSource code > span
-  { position: relative; left: -4em; counter-increment: source-line; }
-pre.numberSource code > span > a:first-child::before
-  { content: counter(source-line);
-    position: relative; left: -1em; text-align: right; vertical-align: baseline;
-    border: none; display: inline-block;
-    -webkit-touch-callout: none; -webkit-user-select: none;
-    -khtml-user-select: none; -moz-user-select: none;
-    -ms-user-select: none; user-select: none;
-    padding: 0 4px; width: 4em;
-  }
-pre.numberSource { margin-left: 3em;  padding-left: 4px; }
-div.sourceCode
-  {   }
-@media screen {
-pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
-}
 </style>
 
 
@@ -118,6 +83,35 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script type="module" src="../site_libs/quarto-ojs/quarto-ojs-runtime.js"></script>
 <link href="../site_libs/quarto-ojs/quarto-ojs.css" rel="stylesheet">
 
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 
 </head>
 
@@ -394,72 +388,120 @@ Note
 <section id="métricas-de-clasificación-módulos-3-y-cyber-1" class="level2">
 <h2 class="anchored" data-anchor-id="métricas-de-clasificación-módulos-3-y-cyber-1">Métricas de clasificación (módulos 3 y Cyber-1)</h2>
 <p>Con TP = ataque detectado, FN = ataque perdido, FP = falsa alarma, TN = benigno correctamente descartado:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">\text</span>{recall (sensibilidad)} = <span class="fu">\frac</span>{TP}{TP+FN}, <span class="fu">\qquad</span> <span class="fu">\text</span>{precision} = <span class="fu">\frac</span>{TP}{TP+FP}, <span class="fu">\qquad</span> <span class="fu">\text</span>{especificidad} = <span class="fu">\frac</span>{TN}{TN+FP}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">\text</span>{FPR (tasa de falsos positivos)} = <span class="fu">\frac</span>{FP}{FP+TN}, <span class="fu">\qquad</span> <span class="fu">\text</span>{accuracy} = <span class="fu">\frac</span>{TP+TN}{TP+TN+FP+FN}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>F_1 = <span class="fu">\frac</span>{2 <span class="fu">\cdot</span> <span class="fu">\text</span>{precision} <span class="fu">\cdot</span> <span class="fu">\text</span>{recall}}{<span class="fu">\text</span>{precision} + <span class="fu">\text</span>{recall}}, <span class="fu">\qquad</span> <span class="fu">\text</span>{error} = <span class="fu">\frac</span>{FP+FN}{TP+TN+FP+FN}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+\text{recall (sensibilidad)} = \frac{TP}{TP+FN}, \qquad \text{precision} = \frac{TP}{TP+FP}, \qquad \text{especificidad} = \frac{TN}{TN+FP}
+\]</span></p>
+<p><span class="math display">\[
+\text{FPR (tasa de falsos positivos)} = \frac{FP}{FP+TN}, \qquad \text{accuracy} = \frac{TP+TN}{TP+TN+FP+FN}
+\]</span></p>
+<p><span class="math display">\[
+F_1 = \frac{2 \cdot \text{precision} \cdot \text{recall}}{\text{precision} + \text{recall}}, \qquad \text{error} = \frac{FP+FN}{TP+TN+FP+FN}
+\]</span></p>
 <p>Para regresión (diapositiva 15 del PPTX de supervisado):</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>MSE = <span class="fu">\frac</span>{1}{n}<span class="fu">\sum</span>_{i=1}^{n}(y_i-<span class="fu">\hat</span> y_i)^2, <span class="fu">\qquad</span> MAE = <span class="fu">\frac</span>{1}{n}<span class="fu">\sum</span>_{i=1}^{n}<span class="fu">\left</span>| y_i-<span class="fu">\hat</span> y_i <span class="fu">\right</span>|</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">\text</span>{log-loss} = -<span class="fu">\frac</span>{1}{n}<span class="fu">\sum</span>_{i=1}^{n}<span class="fu">\big</span>[y_i<span class="fu">\log</span> <span class="fu">\hat</span> y_i + (1-y_i)<span class="fu">\log</span>(1-<span class="fu">\hat</span> y_i)<span class="fu">\big</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+MSE = \frac{1}{n}\sum_{i=1}^{n}(y_i-\hat y_i)^2, \qquad MAE = \frac{1}{n}\sum_{i=1}^{n}\left| y_i-\hat y_i \right|
+\]</span></p>
+<p><span class="math display">\[
+\text{log-loss} = -\frac{1}{n}\sum_{i=1}^{n}\big[y_i\log \hat y_i + (1-y_i)\log(1-\hat y_i)\big]
+\]</span></p>
 <p><strong>Macro-F1</strong>: se calcula F1 por clase y se promedia sin ponderar; es la métrica adecuada cuando la clase minoritaria es la importante. <em>Weighted-F1</em> sí pondera por el número de muestras de cada clase.</p>
 <section id="los-dos-ejemplos-de-base-rate-no-mezclarlos" class="level3">
 <h3 class="anchored" data-anchor-id="los-dos-ejemplos-de-base-rate-no-mezclarlos">Los dos ejemplos de base-rate (no mezclarlos)</h3>
 <p>Sesión 1: 1.000.000 flows/día, 100 maliciosos (base rate 0,01 %), detección 99 %, FPR 1 % → 99 TP y ~9.999 FP, precision ≈ 1 %, accuracy 98,99 %.</p>
 <p>Sesión 5: 100.000 ventanas/día, 2 ataques, FPR 1 % → ~1.000 alertas, precision 0,2 %, 500 alertas por ataque.</p>
 <p>Forma general de ambos ejemplos, con b = tasa base, beta = tasa de fallos y alpha = FPR:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">\text</span>{precision} = <span class="fu">\frac</span>{b<span class="fu">\,</span>(1-<span class="fu">\beta</span>)}{b<span class="fu">\,</span>(1-<span class="fu">\beta</span>) + (1-b)<span class="fu">\,\alpha</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+\text{precision} = \frac{b\,(1-\beta)}{b\,(1-\beta) + (1-b)\,\alpha}
+\]</span></p>
 </section>
 </section>
 <section id="features-y-ventanas-cyber-2-cyber-3-cyber-4" class="level2">
 <h2 class="anchored" data-anchor-id="features-y-ventanas-cyber-2-cyber-3-cyber-4">Features y ventanas (Cyber-2, Cyber-3, Cyber-4)</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">\text</span>{bytes/s} = <span class="fu">\frac</span>{<span class="fu">\text</span>{bytes}}{<span class="fu">\text</span>{duration}}, <span class="fu">\qquad</span> <span class="fu">\text</span>{pkts/s} = <span class="fu">\frac</span>{<span class="fu">\text</span>{paquetes}}{<span class="fu">\text</span>{duration}}, <span class="fu">\qquad</span> <span class="fu">\text</span>{mean pkt size} = <span class="fu">\frac</span>{<span class="fu">\text</span>{bytes}}{<span class="fu">\text</span>{paquetes}}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">\text</span>{fwd byte share} = <span class="fu">\frac</span>{<span class="fu">\text</span>{bytes forward}}{<span class="fu">\text</span>{bytes totales}} <span class="fu">\in</span> [0,1], <span class="fu">\qquad</span> <span class="fu">\text</span>{mean IAT} = <span class="fu">\frac</span>{<span class="fu">\sum</span> <span class="fu">\text</span>{gaps}}{<span class="fu">\#\text</span>{gaps}}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+\text{bytes/s} = \frac{\text{bytes}}{\text{duration}}, \qquad \text{pkts/s} = \frac{\text{paquetes}}{\text{duration}}, \qquad \text{mean pkt size} = \frac{\text{bytes}}{\text{paquetes}}
+\]</span></p>
+<p><span class="math display">\[
+\text{fwd byte share} = \frac{\text{bytes forward}}{\text{bytes totales}} \in [0,1], \qquad \text{mean IAT} = \frac{\sum \text{gaps}}{\#\text{gaps}}
+\]</span></p>
 <p>Casos borde: duration = 0 → rate = 0; ratio forward/backward → infinito cuando nada vuelve (se usa <em>forward share</em>); un solo paquete → sin gaps → IAT = 0.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">\text</span>{CV} = <span class="fu">\frac</span>{<span class="fu">\sigma</span>_{<span class="fu">\text</span>{gaps}}}{<span class="fu">\mu</span>_{<span class="fu">\text</span>{gaps}}}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+\text{CV} = \frac{\sigma_{\text{gaps}}}{\mu_{\text{gaps}}}
+\]</span></p>
 <p>Beacon → CV cercano a 0; navegación humana → CV cercano a 1. Jitter típico de los frameworks C2: 20–50 %.</p>
 <p>Un umbral en el percentil 99 del tráfico limpio marca el 1 % de las observaciones <strong>por definición</strong>. En la captura tranquila: 9 de 935 flows.</p>
 </section>
 <section id="dos-cyber-6a-y-cyber-6b" class="level2">
 <h2 class="anchored" data-anchor-id="dos-cyber-6a-y-cyber-6b">DoS (Cyber-6a y Cyber-6b)</h2>
 <p>Asimetría de coste:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">\text</span>{asimetría} = <span class="fu">\frac</span>{<span class="fu">\text</span>{trabajo realizado por la víctima}}{<span class="fu">\text</span>{trabajo realizado por el atacante}}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+\text{asimetría} = \frac{\text{trabajo realizado por la víctima}}{\text{trabajo realizado por el atacante}}
+\]</span></p>
 <p>Límite de paquetes por enlace (una trama Ethernet mínima de 64 bytes más 8 de preambulo y 12 de gap = 84 bytes = 672 bits):</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>pps_{<span class="fu">\max</span>} = <span class="fu">\frac</span>{<span class="fu">\text</span>{tasa del enlace}}{672<span class="fu">\ \text</span>{bit}}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+pps_{\max} = \frac{\text{tasa del enlace}}{672\ \text{bit}}
+\]</span></p>
 <p>Tabla: 1 Gbit/s → 1,49 M pps; 10 Gbit/s → 14,9 M pps; 100 Gbit/s → 149 M pps (un paquete cada 6,7 ns).</p>
 <p>Tasa mínima para llenar una cola SYN de 1024 entradas con vida de ~63 s:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>r_{<span class="fu">\text</span>{SYN}} <span class="fu">\ge</span> <span class="fu">\frac</span>{Q}{t_{<span class="fu">\text</span>{vida}}} = <span class="fu">\frac</span>{1024}{63<span class="fu">\,\mathrm</span>{s}} <span class="fu">\approx</span> 16<span class="fu">\ \mathrm</span>{SYN/s} <span class="fu">\;\;</span>(<span class="fu">\approx</span> 10<span class="fu">\ \mathrm</span>{kbit/s})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+r_{\text{SYN}} \ge \frac{Q}{t_{\text{vida}}} = \frac{1024}{63\,\mathrm{s}} \approx 16\ \mathrm{SYN/s} \;\;(\approx 10\ \mathrm{kbit/s})
+\]</span></p>
 <p>Reflexión y amplificación:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>BAF = <span class="fu">\frac</span>{<span class="fu">\text</span>{bytes UDP de la respuesta}}{<span class="fu">\text</span>{bytes UDP de la petición}}, <span class="fu">\qquad</span> PAF = <span class="fu">\frac</span>{<span class="fu">\text</span>{paquetes de la respuesta}}{<span class="fu">\text</span>{paquetes de la petición}}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>R_{<span class="fu">\text</span>{víctima}} <span class="fu">\approx</span> b <span class="fu">\times</span> BAF</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+BAF = \frac{\text{bytes UDP de la respuesta}}{\text{bytes UDP de la petición}}, \qquad PAF = \frac{\text{paquetes de la respuesta}}{\text{paquetes de la petición}}
+\]</span></p>
+<p><span class="math display">\[
+R_{\text{víctima}} \approx b \times BAF
+\]</span></p>
 <p>Ejemplo: b = 10 Mbit/s y BAF = 50 dan 500 Mbit/s en la víctima.</p>
 <p>Entropía de un campo (detección de spoofing y reflexión):</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>H = -<span class="fu">\sum</span>_{i} p_i <span class="fu">\log</span>_2 p_i, <span class="fu">\qquad</span> 0 <span class="fu">\le</span> H <span class="fu">\le</span> <span class="fu">\log</span>_2 N</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+H = -\sum_{i} p_i \log_2 p_i, \qquad 0 \le H \le \log_2 N
+\]</span></p>
 <p>Detección de cambios contra un baseline:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>m_t = <span class="fu">\alpha\,</span> x_t + (1-<span class="fu">\alpha</span>)<span class="fu">\,</span> m_{t-1}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>S_t = <span class="fu">\max\big</span>(0,<span class="fu">\,</span> S_{t-1} + x_t - (<span class="fu">\mu</span> + k)<span class="fu">\big</span>), <span class="fu">\qquad</span> <span class="fu">\text</span>{alarma si } S_t &gt; h</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+m_t = \alpha\, x_t + (1-\alpha)\, m_{t-1}
+\]</span></p>
+<p><span class="math display">\[
+S_t = \max\big(0,\, S_{t-1} + x_t - (\mu + k)\big), \qquad \text{alarma si } S_t &gt; h
+\]</span></p>
 <p>k es el cambio mínimo que se quiere detectar y h fija la tasa de falsas alarmas; el <em>detection delay</em> es el tiempo hasta que S_t cruza h.</p>
 <p>Network telescope con 2^k direcciones monitorizadas:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>R <span class="fu">\approx</span> r <span class="fu">\cdot</span> <span class="fu">\frac</span>{2^{32}}{2^{k}}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+R \approx r \cdot \frac{2^{32}}{2^{k}}
+\]</span></p>
 <p>Para un /8 (2^24 direcciones) el factor es 256: 100 respuestas/s observadas implican ~25.600 paquetes spoofed/s.</p>
 <p>Autoencoder para detección de anomalías:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>RMSE(x) = <span class="fu">\sqrt</span>{<span class="fu">\frac</span>{1}{n}<span class="fu">\sum</span>_{i=1}^{n} (x_i - <span class="fu">\hat</span>{x}_i)^2}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+RMSE(x) = \sqrt{\frac{1}{n}\sum_{i=1}^{n} (x_i - \hat{x}_i)^2}
+\]</span></p>
 <p>El umbral se toma del error sobre datos normales (máximo o percentil alto, como en la sesión 3).</p>
 </section>
 <section id="malware-como-datos-cyber-7" class="level2">
 <h2 class="anchored" data-anchor-id="malware-como-datos-cyber-7">Malware como datos (Cyber-7)</h2>
 <p>La entropía de una sección mide qué aleatorios parecen sus bytes: baja para código ordinario, alta para datos comprimidos o cifrados.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>H(<span class="fu">\text</span>{sección}) = -<span class="fu">\sum</span>_{v=0}^{255} p_v <span class="fu">\log</span>_2 p_v, <span class="fu">\qquad</span> 0 <span class="fu">\le</span> H <span class="fu">\le</span> 8</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+H(\text{sección}) = -\sum_{v=0}^{255} p_v \log_2 p_v, \qquad 0 \le H \le 8
+\]</span></p>
 <p>El histograma de bytes es un vector de 256 entradas; plano ≈ empaquetado, sesgado ≈ código o texto. La imagen de bytes conserva la posición que el histograma pierde.</p>
 </section>
 <section id="aprendizaje-adversario-módulo-7" class="level2">
 <h2 class="anchored" data-anchor-id="aprendizaje-adversario-módulo-7">Aprendizaje adversario (módulo 7)</h2>
 <p>FGSM — un paso en la dirección del signo del gradiente de la pérdida respecto a la entrada:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>x_{<span class="fu">\mathrm</span>{FGSM}} = x + <span class="fu">\varepsilon</span> <span class="fu">\,</span> <span class="fu">\operatorname</span>{sign}<span class="fu">\big</span>(<span class="fu">\nabla</span>_x <span class="fu">\mathcal</span>{L}(f(x),<span class="fu">\,</span>y)<span class="fu">\big</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+x_{\mathrm{FGSM}} = x + \varepsilon \, \operatorname{sign}\big(\nabla_x \mathcal{L}(f(x),\,y)\big)
+\]</span></p>
 <p>PGD — múltiples pasos dentro de la caja ±ε, partiendo de un punto aleatorio y proyectando tras cada paso:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="fu">\alpha</span> = <span class="fu">\frac</span>{2.5<span class="fu">\,\varepsilon</span>}{<span class="fu">\text</span>{pasos}}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>x^{t+1}_{<span class="fu">\mathrm</span>{PGD}} = <span class="fu">\Pi</span>_{<span class="fu">\|\delta\|</span>_<span class="fu">\infty</span> <span class="fu">\le</span> <span class="fu">\varepsilon</span>} <span class="fu">\Big</span>( x^{t} + <span class="fu">\alpha</span> <span class="fu">\,</span> <span class="fu">\operatorname</span>{sign}<span class="fu">\big</span>(<span class="fu">\nabla</span>_x <span class="fu">\mathcal</span>{L}<span class="fu">\big</span>) <span class="fu">\Big</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+\alpha = \frac{2.5\,\varepsilon}{\text{pasos}}
+\]</span></p>
+<p><span class="math display">\[
+x^{t+1}_{\mathrm{PGD}} = \Pi_{\|\delta\|_\infty \le \varepsilon} \Big( x^{t} + \alpha \, \operatorname{sign}\big(\nabla_x \mathcal{L}\big) \Big)
+\]</span></p>
 <p>En el ataque <em>targeted</em> el paso cambia de signo: se minimiza la pérdida respecto a la etiqueta objetivo. Las defensas se evalúan con un ataque más fuerte que el de entrenamiento (PGD-20 frente a PGD-5).</p>
 <p>Adversarial training como problema min-max:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="fu">\min</span>_{<span class="fu">\theta</span>}<span class="fu">\ \mathbb</span>{E}_{x}<span class="fu">\ \max</span>_{<span class="fu">\|\delta\|</span>_<span class="fu">\infty</span> <span class="fu">\le</span> <span class="fu">\varepsilon</span>}<span class="fu">\ \mathcal</span>{L}<span class="fu">\big</span>( f_{<span class="fu">\theta</span>}(x+<span class="fu">\delta</span>),<span class="fu">\,</span> y <span class="fu">\big</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><span class="math display">\[
+\min_{\theta}\ \mathbb{E}_{x}\ \max_{\|\delta\|_\infty \le \varepsilon}\ \mathcal{L}\big( f_{\theta}(x+\delta),\, y \big)
+\]</span></p>
 
 
 <script type="ojs-module-contents">
@@ -611,7 +653,7 @@ window._ojs.runtime.interpretFromScriptTags();
     }
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);
-        var filterRegex = new RegExp("https:\/\/kingjorjai\.github\.io\/ehu-aic\/");
+        var filterRegex = new RegExp("https:\/\/jorge\.are\.fdz\.gitlab\.io\/ehu-aic\/");
       var isInternal = (href) => {
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }
