@@ -1,0 +1,1926 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>DoS: botnets y defensa – Apuntes · AI in Cybersecurity</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-1c20890f20241e3ba2a0dbe0e2636815.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-cbddc70136e6d275e1ab9ded42fe8bff.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-1c20890f20241e3ba2a0dbe0e2636815.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script src="../site_libs/quarto-contrib/live-runtime/live-runtime.js" type="module"></script>
+<link href="../site_libs/quarto-contrib/live-runtime/live-runtime.css" rel="stylesheet">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script type="module" src="../site_libs/quarto-ojs/quarto-ojs-runtime.js"></script>
+<link href="../site_libs/quarto-ojs/quarto-ojs.css" rel="stylesheet">
+
+
+</head>
+
+<body class="nav-sidebar floating nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">Apuntes · AI in Cybersecurity</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../index.html"> 
+<span class="menu-text">Inicio</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../recursos/formulas.html"> 
+<span class="menu-text">Fórmulas</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../recursos/cifras.html"> 
+<span class="menu-text">Cifras</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="https://gitlab.com/jorge.are.fdz/ehu-aic"> 
+<span class="menu-text">Repo</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode" aria-label="Toggle dark mode"><i class="bi"></i></button>
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+  <nav class="quarto-secondary-nav" aria-label="Toolbar">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../cyber/06b-dos-botnets-defensa.html">DoS: botnets y defensa</a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Section">
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../cyber/01-panorama-amenazas.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Panorama de amenazas y el problema de detección</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../cyber/02-paquetes-a-flows.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">De paquetes a flows</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../cyber/03-flows-a-features.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">De flows a features</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../cyber/04-comportamiento-y-reglas.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">De features a comportamiento y reglas</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../cyber/05-mini-nids.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">05 · El mini-NIDS</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../cyber/06a-dos-ataques.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">06a · DoS: ataques</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../cyber/06b-dos-botnets-defensa.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">DoS: botnets y defensa</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../cyber/07-malware-como-datos.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Malware como datos</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#objetivos" id="toc-objetivos" class="nav-link active" data-scroll-target="#objetivos">Objetivos</a></li>
+  <li><a href="#contenido" id="toc-contenido" class="nav-link" data-scroll-target="#contenido">Contenido</a>
+  <ul class="collapse">
+  <li><a href="#ciclo-de-vida-del-botnet" id="toc-ciclo-de-vida-del-botnet" class="nav-link" data-scroll-target="#ciclo-de-vida-del-botnet">Ciclo de vida del botnet</a></li>
+  <li><a href="#por-qué-los-bots-son-dispositivos-iot" id="toc-por-qué-los-bots-son-dispositivos-iot" class="nav-link" data-scroll-target="#por-qué-los-bots-son-dispositivos-iot">Por qué los bots son dispositivos IoT</a></li>
+  <li><a href="#arquitecturas-de-command-and-control" id="toc-arquitecturas-de-command-and-control" class="nav-link" data-scroll-target="#arquitecturas-de-command-and-control">Arquitecturas de command and control</a></li>
+  <li><a href="#familias-de-botnets-iot" id="toc-familias-de-botnets-iot" class="nav-link" data-scroll-target="#familias-de-botnets-iot">Familias de botnets IoT</a></li>
+  <li><a href="#ataques-notables" id="toc-ataques-notables" class="nav-link" data-scroll-target="#ataques-notables">Ataques notables</a></li>
+  <li><a href="#detección-contar-por-objetivo" id="toc-detección-contar-por-objetivo" class="nav-link" data-scroll-target="#detección-contar-por-objetivo">Detección: contar por objetivo</a></li>
+  <li><a href="#once-firmas-de-tráfico" id="toc-once-firmas-de-tráfico" class="nav-link" data-scroll-target="#once-firmas-de-tráfico">Once firmas de tráfico</a></li>
+  <li><a href="#entropía" id="toc-entropía" class="nav-link" data-scroll-target="#entropía">Entropía</a></li>
+  <li><a href="#backscatter-y-network-telescope" id="toc-backscatter-y-network-telescope" class="nav-link" data-scroll-target="#backscatter-y-network-telescope">Backscatter y network telescope</a></li>
+  <li><a href="#dónde-defender" id="toc-dónde-defender" class="nav-link" data-scroll-target="#dónde-defender">Dónde defender</a></li>
+  <li><a href="#inteligencia-artificial-y-dos" id="toc-inteligencia-artificial-y-dos" class="nav-link" data-scroll-target="#inteligencia-artificial-y-dos">Inteligencia artificial y DoS</a></li>
+  </ul></li>
+  <li><a href="#ejercicios" id="toc-ejercicios" class="nav-link" data-scroll-target="#ejercicios">Ejercicios</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">DoS: botnets y defensa</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="objetivos" class="level2">
+<h2 class="anchored" data-anchor-id="objetivos">Objetivos</h2>
+<p>Al terminar este módulo hay que saber:</p>
+<ul>
+<li>describir cómo se construye y se controla un botnet;</li>
+<li>describir cómo Mirai infecta dispositivos y qué ataques lanza;</li>
+<li>elegir medidas que detecten un ataque dado;</li>
+<li>elegir mitigaciones para un ataque dado;</li>
+<li>decir qué puede y qué no puede hacer el machine learning contra estos ataques;</li>
+<li>decir cómo puede ser atacado el propio machine learning.</li>
+</ul>
+</section>
+<section id="contenido" class="level2">
+<h2 class="anchored" data-anchor-id="contenido">Contenido</h2>
+<p>La primera tanda de la sesión 6 explicaba cómo funciona cada ataque. Esta explica quién envía el tráfico, cómo verlo, cómo pararlo y dónde encaja la inteligencia artificial: botnets y DDoS por alquiler, Mirai en detalle, detección a partir de flows, mitigación y los límites del aprendizaje automático.</p>
+<section id="ciclo-de-vida-del-botnet" class="level3">
+<h3 class="anchored" data-anchor-id="ciclo-de-vida-del-botnet">Ciclo de vida del botnet</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Paso</th>
+<th>Qué ocurre</th>
+<th>Traza típica</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1. Infection</td>
+<td>Remote exploit, credenciales por defecto o robadas, descarga maliciosa o acceso de otro botnet</td>
+<td>intentos de login, descarga</td>
+</tr>
+<tr class="even">
+<td>2. Installation</td>
+<td>Se descarga y arranca el código, a menudo solo en memoria, y se oculta</td>
+<td>transferencia HTTP/TFTP</td>
+</tr>
+<tr class="odd">
+<td>3. Rally</td>
+<td>El bot contacta con el command and control (C2) y registra dirección, arquitectura y versión</td>
+<td>beacon al C2</td>
+</tr>
+<tr class="even">
+<td>4. Propagation</td>
+<td>El bot escanea e infecta más dispositivos, o espera</td>
+<td>scanning</td>
+</tr>
+<tr class="odd">
+<td>5. Command</td>
+<td>El operador envía una orden: atacar un objetivo durante un tiempo con un método, actualizar o parar</td>
+<td>mensaje corto del C2</td>
+</tr>
+<tr class="even">
+<td>6. Attack</td>
+<td>El bot genera el tráfico</td>
+<td>flood contra el objetivo</td>
+</tr>
+<tr class="odd">
+<td>7. Maintenance</td>
+<td>Actualizaciones, eliminación de malware competidor y cambio de la dirección del C2</td>
+<td>descargas, nuevos dominios</td>
+</tr>
+</tbody>
+</table>
+<p>Cada paso deja huellas en datos de red: scanning, descargas, beacons al C2 y el ataque. La beacon rule de la sesión 4 apunta al paso 3 (Rally).</p>
+</section>
+<section id="por-qué-los-bots-son-dispositivos-iot" class="level3">
+<h3 class="anchored" data-anchor-id="por-qué-los-bots-son-dispositivos-iot">Por qué los bots son dispositivos IoT</h3>
+<p>Los bots de los botnets grandes son IP cameras, DVRs, home routers, set-top boxes, Android TV boxes y NAS devices, no servidores ni PCs. Están siempre encendidos y tienen dirección pública o puerto reenviado; ejecutan un Linux antiguo con BusyBox y llegan con passwords por defecto o fallos conocidos. Nadie los parchea.</p>
+<p>No tienen antivirus ni logs, y el dueño no nota nada porque el ataque usa el ancho de banda ocioso. Los uplinks domésticos son buenos: la fibra hace que cada dispositivo valga 10 a 100 Mbit/s o más. Resultado: una población enorme de dispositivos mal defendidos de los que nadie se responsabiliza. La regulación ataca esta causa raíz: California SB-327 (2020) y el UK Product Security and Telecommunications Infrastructure Act (2024) prohíben las contraseñas por defecto compartidas. ETSI EN 303 645 da la línea base para dispositivos de consumo.</p>
+</section>
+<section id="arquitecturas-de-command-and-control" class="level3">
+<h3 class="anchored" data-anchor-id="arquitecturas-de-command-and-control">Arquitecturas de command and control</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Diseño</th>
+<th>Cómo funciona</th>
+<th>Debilidad</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>centralizada, IRC o HTTP</td>
+<td>los bots se conectan a un servidor y esperan órdenes</td>
+<td>bloquear el servidor o el dominio deja el botnet mudo</td>
+</tr>
+<tr class="even">
+<td>custom TCP (Mirai)</td>
+<td>protocolo binario a unas pocas direcciones C2, encontradas por DNS</td>
+<td>lo mismo, y las direcciones están en el binario</td>
+</tr>
+<tr class="odd">
+<td>DGA</td>
+<td>los bots calculan muchos dominios al día y prueban hasta que uno resuelve</td>
+<td>el algoritmo se puede revertir y los dominios registrar por adelantado</td>
+</tr>
+<tr class="even">
+<td>fast flux</td>
+<td>un dominio con las direcciones de los C2 cambiando cada pocos minutos</td>
+<td>el dominio y el registrar</td>
+</tr>
+<tr class="odd">
+<td>peer to peer (Mozi, Hajime)</td>
+<td>los bots se encuentran por un DHT y las órdenes se propagan de nodo a nodo</td>
+<td>no hay punto único, pero un crawler puede mapear y envenenar la red</td>
+</tr>
+<tr class="even">
+<td>servicios legítimos</td>
+<td>órdenes en una red social, un paste site o almacenamiento en la nube</td>
+<td>la cuenta se puede cerrar, y el tráfico parece normal</td>
+</tr>
+</tbody>
+</table>
+<p>Cuanto más resistente es el C2, más difícil es desmantelar el botnet… y más se parece al tráfico normal.</p>
+</section>
+<section id="familias-de-botnets-iot" class="level3">
+<h3 class="anchored" data-anchor-id="familias-de-botnets-iot">Familias de botnets IoT</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Familia</th>
+<th>Año</th>
+<th>Notas</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Bashlite, Gafgyt</td>
+<td>2014</td>
+<td>infectan por Shellshock y contraseñas Telnet; el código filtrado dio origen a muchos botnets</td>
+</tr>
+<tr class="even">
+<td>Mirai</td>
+<td>2016</td>
+<td>contraseñas por defecto de Telnet, kit de ataques completo, código publicado en septiembre de 2016</td>
+</tr>
+<tr class="odd">
+<td>Hajime</td>
+<td>2016</td>
+<td>infecta los mismos dispositivos, pero cierra los puertos por los que entró y no lleva código de ataque; habla por el DHT de BitTorrent</td>
+</tr>
+<tr class="even">
+<td>Reaper</td>
+<td>2017</td>
+<td>explota fallos conocidos de routers y cámaras en lugar de contraseñas</td>
+</tr>
+<tr class="odd">
+<td>Satori</td>
+<td>2017</td>
+<td>variante de Mirai que explotó CVE-2017-17215 en routers Huawei y se propagó sin contraseñas</td>
+</tr>
+<tr class="even">
+<td>Mēris</td>
+<td>2021</td>
+<td>routers MikroTik, decenas o centenares de miles de dispositivos según estimaciones, con un fallo parcheado en 2018; HTTP floods de hasta 21,8 millones de peticiones/s en Yandex</td>
+</tr>
+<tr class="odd">
+<td>Mozi</td>
+<td>2019</td>
+<td>código de Gafgyt y Mirai, P2P sobre DHT; desarticulado en 2023</td>
+</tr>
+<tr class="even">
+<td>Aisuru, Kimwolf</td>
+<td>2024</td>
+<td>botnets de clase Mirai sobre routers, cámaras y Android TV boxes</td>
+</tr>
+</tbody>
+</table>
+<p><strong>DDoS for hire.</strong> Los booters o stressers venden ataques como servicio: registro en una página web, de unos pocos dólares a unos cientos al mes, elección de objetivo, duración y método (reflection de capa 4, flood directo o capa 7). Los planes cambian en duración, ataques concurrentes y ancho de banda anunciado; muchos sitios se presentan como herramientas de “stress testing” para cubrirse legalmente. El operador usa servidores alquilados que pueden spoofear, listas de reflectores y a veces un botnet: el cliente no necesita conocimientos.</p>
+<p>En 2018 Europol y la UK National Crime Agency cerraron Webstresser.org, con unos 136 000 usuarios registrados y millones de ataques. En diciembre de 2022 el FBI incautó 48 dominios de booters y hubo más rondas (PowerOFF). Collier et al.&nbsp;(2019) encontraron que los ataques bajan unas semanas y luego se recuperan. Voluntarios: LOIC (2010) y DDoSia (desde 2022) convierten a simpatizantes en bots; DDoSia paga a los más activos con cripto.</p>
+<p><strong>Mirai: cronología.</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Fecha (2016)</th>
+<th>Hecho</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>agosto</td>
+<td>primeras muestras; las infecciones se duplican cada 76 minutos en las primeras horas</td>
+</tr>
+<tr class="even">
+<td>20 de septiembre</td>
+<td>unos 620 Gbit/s contra la web del periodista Brian Krebs, que había informado sobre operadores de booters</td>
+</tr>
+<tr class="odd">
+<td>septiembre</td>
+<td>ataque muy grande al host francés OVH, superior a 1 Tbit/s, desde unas 150 000 cámaras</td>
+</tr>
+<tr class="even">
+<td>30 de septiembre</td>
+<td>el código fuente se publica en un foro hacker bajo el nombre Anna-senpai</td>
+</tr>
+<tr class="odd">
+<td>21 de octubre</td>
+<td>Dyn, proveedor DNS, recibe tres oleadas; Twitter, Netflix, Reddit, Spotify, GitHub y PayPal quedan inaccesibles durante horas</td>
+</tr>
+<tr class="even">
+<td>noviembre</td>
+<td>ataque que deja sin Internet a Liberia; una variante detiene unos 900 000 routers de Deutsche Telekom el 27 de noviembre</td>
+</tr>
+</tbody>
+</table>
+<p>Antonakakis et al.&nbsp;(2017) midieron un pico de unas 600 000 dispositivos infectados. Los autores fueron identificados y se declararon culpables en EE. UU. en diciembre de 2017.</p>
+<p><strong>Arquitectura e infección.</strong> El bot está escrito en C, con versiones para ARM, MIPS, x86, SuperH, PowerPC y otras; el C2 está en Go, con base de datos de usuarios y ataques y una línea de órdenes para los clientes, limitada en tiempo y número de bots. Scanning, reporting y loading son piezas separadas: un bot solo escanea y unos pocos servidores hacen el trabajo pesado de la infección. Cada bot envía SYNs TCP crudos a direcciones IPv4 aleatorias en el puerto 23, y en el 2323 una de cada diez probes. No guarda estado: el sequence number del probe es la dirección de destino, así que un SYN+ACK que vuelve identifica su objetivo. Evita rangos privados y los de General Electric, Hewlett-Packard, US Postal Service y US Department of Defense. Prueba 62 pares usuario/contraseña elegidos con pesos, por ejemplo root/xc3511, root/vizxv, admin/admin y root/default; la lista está codificada en XOR en el binario, y un par válido se envía al report server como IP, puerto, usuario y contraseña.</p>
+<p>En el cable, un bot de scanning envía cientos de SYNs por segundo al puerto 23 de destinos aleatorios, casi todos sin respuesta: el patrón de la sweep rule de la sesión 4.</p>
+<p>Los cinco pasos de la infección:</p>
+<ol type="1">
+<li>El loader entra de nuevo con las credenciales reportadas.</li>
+<li>Comprueba si hay un shell BusyBox, busca un directorio escribible y lee la cabecera ELF de un binario del sistema para averiguar la arquitectura.</li>
+<li>Envía un binario diminuto (menos de 1 KB), escrito en hexadecimal con <code>echo</code>; funciona aunque el dispositivo no tenga <code>wget</code> ni <code>curl</code>.</li>
+<li>Ese dropper descarga el bot completo para la arquitectura correcta desde el servidor de malware, por HTTP o TFTP.</li>
+<li>El bot arranca, borra su propio fichero y se une al C2.</li>
+</ol>
+<p>Todo se apoya en la misma debilidad: un servicio Telnet expuesto a Internet con una contraseña conocida. No hizo falta exploit ni zero-day.</p>
+<p>Comportamiento del bot: solo en memoria (el fichero se borra, y una reinstalación tarda minutos si la contraseña no cambia), desactiva el hardware watchdog, sobrescribe su nombre de proceso, mata procesos en los puertos 22, 23 y 80 y otros malware reconocidos, codifica nombres y dominios con XOR de una clave byte, resuelve el C2 con un resolutor público como 8.8.8.8 y se conecta al puerto 23; el protocolo binario lleva keep-alive y una orden con método, duración, objetivos y opciones. El objetivo puede ser una dirección o una subred completa.</p>
+<p><strong>Diez métodos de ataque.</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Nombre</th>
+<th>Capa</th>
+<th>Qué envía</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>udp</td>
+<td>4, raw</td>
+<td>datagramas UDP con payload aleatorio, tamaño y puertos ajustables</td>
+</tr>
+<tr class="even">
+<td>udpplain</td>
+<td>4, sockets</td>
+<td>UDP por sockets normales: más barato y menor tasa</td>
+</tr>
+<tr class="odd">
+<td>vse</td>
+<td>7, juegos</td>
+<td>consulta TSource Engine Query al puerto 27015 de servidores de juegos</td>
+</tr>
+<tr class="even">
+<td>dns</td>
+<td>7, DNS</td>
+<td>consultas de subdominios aleatorios por el resolutor del bot (water torture)</td>
+</tr>
+<tr class="odd">
+<td>syn</td>
+<td>4, TCP</td>
+<td>SYNs con un bloque fijo de opciones TCP y puertos aleatorios</td>
+</tr>
+<tr class="even">
+<td>ack</td>
+<td>4, TCP</td>
+<td>paquetes ACK con payload aleatorio</td>
+</tr>
+<tr class="odd">
+<td>stomp</td>
+<td>4, TCP</td>
+<td>handshake real y luego floods ACK y PSH con los sequence numbers correctos, para pasar filtros con estado</td>
+</tr>
+<tr class="even">
+<td>greip</td>
+<td>3, GRE</td>
+<td>paquetes GRE que contienen un paquete IP y UDP</td>
+</tr>
+<tr class="odd">
+<td>greeth</td>
+<td>3, GRE</td>
+<td>paquetes GRE que contienen una trama Ethernet completa</td>
+</tr>
+<tr class="even">
+<td>http</td>
+<td>7, HTTP</td>
+<td>floods GET y POST, con cookies y refresh headers que se siguen, y una lista de user agents</td>
+</tr>
+</tbody>
+</table>
+<p>Salvo que una opción indique otra cosa, los paquetes llevan la dirección real del bot. Los campos fijos (bloque de opciones SYN, cadena VSE) facilitan la huella digital del tráfico.</p>
+<p><strong>Mirai en datos de flows.</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Etapa</th>
+<th>Patrón</th>
+<th>Feature o regla</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>scanning</td>
+<td>cientos de SYNs/s a los puertos 23 o 2323, destinos aleatorios, casi sin respuestas</td>
+<td>dst_hosts, syn_sent, sweep rule</td>
+</tr>
+<tr class="even">
+<td>intentos de login</td>
+<td>muchos flows Telnet cortos a un dispositivo, unos pocos paquetes cada uno</td>
+<td>flows por source, pkts</td>
+</tr>
+<tr class="odd">
+<td>contacto C2</td>
+<td>una conexión larga al puerto 23 de un servidor fijo, con un paquete diminuto aproximadamente cada minuto</td>
+<td>duration, mean_pkt_size, std_iat</td>
+</tr>
+<tr class="even">
+<td>lookup del C2</td>
+<td>consultas DNS a un mismo nombre enviadas a un resolutor público</td>
+<td>queries por dominio</td>
+</tr>
+<tr class="odd">
+<td>ataque</td>
+<td>flood contra el objetivo con campos fijos</td>
+<td>counts por target, entropy</td>
+</tr>
+</tbody>
+</table>
+<p>Las dos primeras etapas son las más fáciles de ver: un dispositivo de casa normalmente habla con unos pocos servidores y nunca escanea.</p>
+<p><strong>Dyn y el después.</strong> Dyn alojaba el DNS autoritativo de muchos sitios grandes. El 21 de octubre de 2016 sus servidores recibieron un flood de consultas DNS y tráfico TCP de bots Mirai en tres oleadas; los resolutores legítimos que reintentaban consultas fallidas agravaron la carga. Dyn informó de decenas de millones de direcciones distintas y unos 100 000 endpoints maliciosos. Casi todos los bots eran DVRs y cámaras de un único fabricante chino, con contraseñas hard-coded que los dueños no podían cambiar.</p>
+<p>Los sitios estaban sanos, pero los usuarios no podían resolver sus nombres. Los que dependían de un solo proveedor DNS cayeron; los que tenían dos sobrevivieron. Los reintentos de los resolutores son un efecto de realimentación presente en muchas caídas.</p>
+<p>Lección: una dependencia puede ser el punto más débil; usa más de un proveedor DNS y TTL largos cuando sea posible. Después de la publicación del código aparecieron decenas de variantes (Satori, Okiru, Masuta…); algunas minan cripto, sirven de proxy o escanean. La variante de Deutsche Telekom escaneaba el puerto 7547 y explotaba un fallo del servicio de gestión TR-064: el malware no estaba escrito para esos routers y los colgó, dejando a unos 900 000 clientes sin servicio sin que esa fuera la intención. Lo que funcionó: bloquear Telnet y el puerto 7547 desde fuera, dejar de enviar contraseñas compartidas y avisar a los clientes infectados.</p>
+</section>
+<section id="ataques-notables" class="level3">
+<h3 class="anchored" data-anchor-id="ataques-notables">Ataques notables</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Fecha</th>
+<th>Objetivo</th>
+<th>Método y escala</th>
+<th>Lección</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>ago 1999</td>
+<td>Universidad de Minnesota</td>
+<td>trinoo, 227 hosts comprometidos; dos días caído</td>
+<td>primer gran DDoS con handlers y agents</td>
+</tr>
+<tr class="even">
+<td>feb 2000</td>
+<td>Yahoo, eBay, Amazon, CNN</td>
+<td>floods desde hosts comprometidos por un adolescente; Yahoo unos tres horas</td>
+<td>el DDoS se convierte en riesgo de negocio</td>
+</tr>
+<tr class="odd">
+<td>abr 2007</td>
+<td>Estonia</td>
+<td>unas tres semanas de floods a gobierno, bancos y medios tras una disputa política</td>
+<td>se puede atacar a un país; los CERTs cooperaron</td>
+</tr>
+<tr class="even">
+<td>dic 2010</td>
+<td>PayPal, Visa, MasterCard</td>
+<td>LOIC de voluntarios (Operation Payback)</td>
+<td>LOIC muestra la dirección real y hubo arrestos</td>
+</tr>
+<tr class="odd">
+<td>2012–13</td>
+<td>bancos de EE. UU.</td>
+<td>Operation Ababil: floods desde servidores web comprometidos en data centers, decenas de Gbit/s</td>
+<td>un servidor con gran uplink es mejor bot que un PC de casa</td>
+</tr>
+<tr class="even">
+<td>mar 2013</td>
+<td>Spamhaus</td>
+<td>reflection DNS por unos 30 000 resolvers abiertos; decenas de bytes dan respuestas de miles; unos 300 Gbit/s</td>
+<td>los resolvers abiertos y la falta de ingress filtering son un problema global</td>
+</tr>
+<tr class="odd">
+<td>feb 2014</td>
+<td>cliente de Cloudflare</td>
+<td>reflection NTP monlist, unos 400 Gbit/s</td>
+<td>parchea o desactiva monlist</td>
+</tr>
+<tr class="even">
+<td>mar 2015</td>
+<td>GitHub, GreatFire</td>
+<td>Great Cannon: un dispositivo en la ruta inyecta JavaScript en visitantes de webs chinas</td>
+<td>los navegadores pueden ser bots y un operador de red puede ser el atacante</td>
+</tr>
+<tr class="odd">
+<td>sep 2017 (y 2020 en Google)</td>
+<td>Google</td>
+<td>reflection CLDAP, DNS y SMTP desde unos 180 000 servidores, 2,54 Tbit/s en una campaña de seis meses</td>
+<td>los grandes operadores lo ven de forma rutinaria</td>
+</tr>
+<tr class="even">
+<td>feb 2018</td>
+<td>GitHub</td>
+<td>reflection memcached, 1,35 Tbit/s y 127 millones de paquetes/s, mitigado en minutos</td>
+<td>una configuración por defecto dio un factor de 51 200</td>
+</tr>
+<tr class="odd">
+<td>feb 2020</td>
+<td>cliente de AWS</td>
+<td>reflection CLDAP a 2,3 Tbit/s</td>
+<td>la misma clase de ataque cuatro años después</td>
+</tr>
+<tr class="even">
+<td>sep 2021</td>
+<td>Yandex</td>
+<td>botnet Mēris de routers MikroTik, HTTP floods de hasta 21,8 M peticiones/s</td>
+<td>un fallo parcheado en 2018 todavía dio un récord</td>
+</tr>
+<tr class="odd">
+<td>jun 2022</td>
+<td>cliente de Google Cloud</td>
+<td>flood HTTPS de 46 M peticiones/s, construido en minutos desde botnets tipo Meris</td>
+<td>el volumen en capa 7 crece de 10 000 a 46 millones en diez minutos</td>
+</tr>
+<tr class="even">
+<td>ago–oct 2023</td>
+<td>Google, Cloudflare, AWS</td>
+<td>HTTP/2 Rapid Reset: 398, unos 200 y 155 M peticiones/s con un botnet pequeño</td>
+<td>una única función del protocolo obligó a parchear a todos los vendedores</td>
+</tr>
+<tr class="odd">
+<td>oct 2024</td>
+<td>ISP de Este de Asia</td>
+<td>variante Mirai de unos 13 000 dispositivos, 5,6 Tbit/s; Cloudflare lo mitigó en 80 s sin intervención humana</td>
+<td>se necesita una respuesta automática</td>
+</tr>
+<tr class="even">
+<td>sep 2025</td>
+<td>Cloudflare</td>
+<td>Aisuru, 29,7 Tbit/s</td>
+<td>los récords suben a grandes saltos</td>
+</tr>
+<tr class="odd">
+<td>oct 2025</td>
+<td>endpoint de Azure en Australia</td>
+<td>Aisuru, 15,72 Tbit/s y unos 3,64 mil millones de paquetes/s desde más de 500 000 direcciones</td>
+<td>las redes pequeñas no pueden filtrar esto</td>
+</tr>
+<tr class="even">
+<td>dic 2025</td>
+<td>Cloudflare</td>
+<td>Aisuru y Kimwolf, 31,4 Tbit/s durante 35 s y HTTP floods de más de 200 M peticiones/s; muchas fuentes eran Android TV boxes de 113 países</td>
+<td>el mayor ataque divulgado hasta los informes de 2026</td>
+</tr>
+</tbody>
+</table>
+<p>Los récords de Rapid Reset salieron de botnets de unas 20 000 máquinas: cada petición costaba casi nada al atacante. Cloudflare contó más de 800 ataques de capa de red por encima de 1 Tbit/s solo en el segundo trimestre de 2026: lo que era récord en 2016 es rutina.</p>
+</section>
+<section id="detección-contar-por-objetivo" class="level3">
+<h3 class="anchored" data-anchor-id="detección-contar-por-objetivo">Detección: contar por objetivo</h3>
+<p>Las features de las sesiones 3 y 4 cuentan por source host en una ventana; un ataque distribuido necesita lo mismo por destination.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Per source (sesiones 3 y 4)</th>
+<th>Per target (esta sesión)</th>
+<th>Detecta</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>pkts_sent</td>
+<td>packets y bytes recibidos</td>
+<td>floods</td>
+</tr>
+<tr class="even">
+<td>dst_hosts, dst_ports</td>
+<td>src_hosts, src_ports</td>
+<td>distribución</td>
+</tr>
+<tr class="odd">
+<td>syn_sent</td>
+<td>SYNs recibidos</td>
+<td>SYN floods</td>
+</tr>
+<tr class="even">
+<td>synack_recv</td>
+<td>SYN+ACK devueltos</td>
+<td>handshakes completados</td>
+</tr>
+<tr class="odd">
+<td>unanswered_syn</td>
+<td>SYNs recibidos menos SYN+ACK enviados</td>
+<td>flood de conexiones a medio abrir</td>
+</tr>
+<tr class="even">
+<td>(ninguna)</td>
+<td>share de UDP, de fragmentos, de un source port</td>
+<td>reflection</td>
+</tr>
+<tr class="odd">
+<td>(ninguna)</td>
+<td>entropy de las fuentes</td>
+<td>spoofing</td>
+</tr>
+</tbody>
+</table>
+<p>La regla de synflood de la sesión 4 exige un source con 100 unanswered SYNs. Con fuentes forjadas al azar, o con mil fuentes reales, cada una envía unos pocos y la regla nunca salta; las mismas ventanas calculadas por target muestran el flood de inmediato.</p>
+</section>
+<section id="once-firmas-de-tráfico" class="level3">
+<h3 class="anchored" data-anchor-id="once-firmas-de-tráfico">Once firmas de tráfico</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Ataque</th>
+<th>Qué se ve en los datos de flows</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>SYN flood</td>
+<td>flows de un paquete a un puerto, SYN muy por encima de SYN+ACK, fuentes aleatorias si hay spoofing</td>
+</tr>
+<tr class="even">
+<td>UDP flood</td>
+<td>muchos flows UDP a uno o varios puertos de un host; las respuestas son ICMP port unreachable</td>
+</tr>
+<tr class="odd">
+<td>reflection</td>
+<td>muchas fuentes con unos pocos paquetes UDP grandes desde el mismo puerto (123, 53, 11211, 1900, 389) a puertos de destino aleatorios, sin petición de la víctima</td>
+</tr>
+<tr class="even">
+<td>carpet bombing</td>
+<td>el mismo tráfico repartido por un prefijo completo, cada dirección por debajo de su alarma</td>
+</tr>
+<tr class="odd">
+<td>scan o sweep</td>
+<td>unas pocas fuentes, muchos destinos, sobre todo SYNs</td>
+</tr>
+<tr class="even">
+<td>slow attack</td>
+<td>muchas conexiones largas con tasa de bytes muy baja, peticiones parciales</td>
+</tr>
+<tr class="odd">
+<td>HTTP flood</td>
+<td>alta tasa de peticiones desde muchas fuentes a unas pocas URLs, cabeceras uniformes, baja tasa de recursos (imágenes, scripts)</td>
+</tr>
+<tr class="even">
+<td>random subdomain</td>
+<td>consultas con etiquetas largas y únicas a un dominio, mayormente NXDOMAIN</td>
+</tr>
+<tr class="odd">
+<td>fragment flood</td>
+<td>alta proporción de fragmentos, sin puertos en los posteriores</td>
+</tr>
+<tr class="even">
+<td>TLS handshake flood</td>
+<td>muchos handshakes por segundo a un objetivo, pocas peticiones completadas</td>
+</tr>
+<tr class="odd">
+<td>pulse wave</td>
+<td>tráfico que salta de casi cero a una tasa alta durante segundos, con periodo fijo</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="entropía" class="level3">
+<h3 class="anchored" data-anchor-id="entropía">Entropía</h3>
+<p>La entropía mide cuán repartido está un campo en una ventana. Para un valor i con share pᵢ:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>H = -<span class="fu">\sum</span>_i p_i <span class="fu">\log</span>_2 p_i, <span class="fu">\qquad</span> 0 <span class="fu">\le</span> H <span class="fu">\le</span> <span class="fu">\log</span>_2 N</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>donde N es el número de valores distintos. En una ventana de 1024 paquetes hacia un servidor:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Tráfico</th>
+<th>source address</th>
+<th>source port</th>
+<th>dest. port</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>normal, 16 clientes iguales</td>
+<td>4,0 bits</td>
+<td>alto</td>
+<td>unos 0</td>
+</tr>
+<tr class="even">
+<td>flood de una fuente</td>
+<td>0</td>
+<td>unos 0</td>
+<td>unos 0</td>
+</tr>
+<tr class="odd">
+<td>fuentes forjadas al azar</td>
+<td>10 bits (el máximo)</td>
+<td>10 bits</td>
+<td>unos 0</td>
+</tr>
+<tr class="even">
+<td>reflection, 1024 reflectores</td>
+<td>10 bits</td>
+<td>0 (siempre 123)</td>
+<td>varía</td>
+</tr>
+</tbody>
+</table>
+<p>Un flood a un servicio baja la entropía del destino y sube la de las fuentes cuando están forjadas o el botnet es grande. Feinstein et al.&nbsp;(2003) lo combinaron con una línea base de valores normales.</p>
+<p><strong>Detección de cambios.</strong> Un umbral fijo falla cuando el tráfico normal varía durante el día y la semana: hay que comparar cada valor con una expectativa que se actualiza.</p>
+<ul>
+<li>EWMA: media móvil exponencial, alarma si xₜ está muy por encima de mₜ.</li>
+</ul>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>m_t = <span class="fu">\alpha</span> x_t + (1-<span class="fu">\alpha</span>) m_{t-1}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li>CUSUM: acumula el exceso sobre la expectativa; un aumento pequeño y sostenido hace crecer Sₜ hasta cruzar h.</li>
+</ul>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>S_t = <span class="fu">\max\left</span>(0, S_{t-1} + x_t - (<span class="fu">\mu</span> + k)<span class="fu">\right</span>), <span class="fu">\qquad</span> <span class="fu">\text</span>{alarma si } S_t &gt; h</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>k fija el cambio mínimo a detectar y h la tasa de falsas alarmas. Wang et al.&nbsp;(2002) aplicaron CUSUM a la diferencia SYN−FIN, que no depende del volumen normal. Holt-Winters mantiene un patrón diario y semanal y alarma sobre el residuo. El compromiso es el de la sesión 4: umbrales bajos encuentran ataques lentos pero suben los falsos positivos; el detection delay es el tiempo hasta que Sₜ cruza h.</p>
+<p><strong>Flash crowd contra DDoS.</strong> Jung et al.&nbsp;(2002) compararon cinco diferencias:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Dimensión</th>
+<th>Flash crowd</th>
+<th>DDoS</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>crecimiento</td>
+<td>sube en minutos y baja despacio</td>
+<td>salta en segundos y para de golpe</td>
+</tr>
+<tr class="even">
+<td>fuentes</td>
+<td>muchas, sobre todo direcciones que ya visitaron la web</td>
+<td>muchas, sobre todo nuevas</td>
+</tr>
+<tr class="odd">
+<td>peticiones</td>
+<td>variedad de URLs, con imágenes y scripts</td>
+<td>unas pocas URLs, siempre la misma secuencia</td>
+</tr>
+<tr class="even">
+<td>sesiones</td>
+<td>completas, con el think time habitual</td>
+<td>incompletas o sin pausa</td>
+</tr>
+<tr class="odd">
+<td>clientes</td>
+<td>mezcla normal de navegadores</td>
+<td>uno o pocos user agents, o una mezcla falsa</td>
+</tr>
+</tbody>
+</table>
+<p>Estas reglas no son fiables: los bots imitan a personas y algunas multitudes son tan abruptas como un ataque. Un sistema que descarta una flash crowd está haciendo un DoS por su cuenta.</p>
+</section>
+<section id="backscatter-y-network-telescope" class="level3">
+<h3 class="anchored" data-anchor-id="backscatter-y-network-telescope">Backscatter y network telescope</h3>
+<p>Cuando el atacante forja direcciones de origen aleatorias, la víctima envía sus respuestas (SYN+ACK, RST, ICMP) a esas direcciones. Un network telescope es un bloque de direcciones sin uso que registra todo lo que recibe: con 2ᵏ direcciones, una respuesta cae en él con probabilidad 2ᵏ/2³². Moore, Voelker y Savage (2001) estimaron la tasa total:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>R <span class="fu">\approx</span> r <span class="fu">\cdot</span> <span class="fu">\frac</span>{2^{32}}{2^k}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Para un telescope /8 (2²⁴ direcciones), R ≈ 256r. Un telescope que ve 100 respuestas/s implica que la víctima recibe unos 25 600 paquetes spoofed/s. El método solo ve ataques con spoofing que generan respuestas: no ve reflection, donde las respuestas son el ataque. Los honeypots miden los reflectores.</p>
+<p><strong>Cinco problemas de visibilidad.</strong> Sampling: los routers exportan uno de cada 1000 paquetes o menos; un flood se ve, un probe corto no, y las features por flow como duration o packet size salen mal. Dónde medir: en el edge de la víctima, un ataque que llena el enlace ya es demasiado tarde, porque los datos se descartan antes del sensor; los proveedores miden aguas arriba y los grandes defensores en varios puntos. Una sola dirección: con routing asimétrico el sensor ve solo peticiones o solo respuestas, y el conteo de unanswered SYNs depende de la ruta. Spoofing: el TTL de los paquetes forjados no encaja con la ruta desde la fuente declarada; el hop-count filtering lo compara con una tabla de fuentes conocidas. Cifrado: los floods de capa 7 sobre TLS solo se miden donde se descifra el tráfico o a partir de tasas, tamaños y tiempos.</p>
+</section>
+<section id="dónde-defender" class="level3">
+<h3 class="anchored" data-anchor-id="dónde-defender">Dónde defender</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Lugar</th>
+<th>Acción</th>
+<th>Límite</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>red de origen</td>
+<td>ingress filtering, detección de hosts infectados, cerrar Telnet</td>
+<td>beneficia a otros, el incentivo es débil</td>
+</tr>
+<tr class="even">
+<td>proveedor de tránsito</td>
+<td>filtrado, blackholing y Flowspec a petición</td>
+<td>hace falta contrato y contacto</td>
+</tr>
+<tr class="odd">
+<td>edge de la víctima</td>
+<td>ACLs, rate limits, SYN cookies, filtros stateless</td>
+<td>el enlace ya está lleno si el ataque es grande</td>
+</tr>
+<tr class="even">
+<td>scrubbing o CDN</td>
+<td>absorbe y filtra antes de la víctima con capacidad de muchos Tbit/s</td>
+<td>coste y retardo del desvío</td>
+</tr>
+<tr class="odd">
+<td>aplicación</td>
+<td>rate limits, caching, challenges, límites de trabajo</td>
+<td>solo para lo que llega a la aplicación</td>
+</tr>
+</tbody>
+</table>
+<p>Principio: para cada ataque, actuar lo más lejos posible del objetivo y en la capa donde sea más barato reconocerlo. Un ataque volumétrico solo se puede parar aguas arriba del enlace saturado.</p>
+<p><strong>Filtrado y mitigación de red.</strong> ACLs: descartar por protocolo, puerto u origen; casi gratis en hardware y precisas contra reflection (UDP desde el puerto 123 a hosts que no usan NTP). Rate limits: limitar un protocolo (ICMP, fragmentos, UDP al puerto DNS) o una fuente; protege el servicio pero también descarta tráfico legítimo. Filtros a line rate en software: XDP y eBPF corren en el driver de red y descartan millones de paquetes/s por core antes de que el kernel asigne un buffer. Deep packet inspection: reglas que coinciden con el payload de herramientas conocidas, como la cadena VSE de Mirai, hasta que el atacante la cambia. Collateral damage: un filtro demasiado ancho para a usuarios reales; hay que medir tanto el tráfico de ataque parado como el legítimo descartado. RTBH (remotely triggered blackhole, RFC 5635): la víctima pide al proveedor que descarte todo el tráfico a una dirección mediante una BGP community especial; el ataque para y la víctima sigue fuera de línea, pero el resto de la red sigue. BGP Flowspec (RFC 8955): distribuye reglas de filtro con BGP; coincide en source, destination, protocolo, puerto, longitud y flags, y descarta o limita la tasa; es más preciso que un blackhole. Anycast: la misma dirección se anuncia desde muchos lugares, así que los paquetes de cada atacante van al sitio más cercano y el ataque se reparte (roots DNS, CDNs). Scrubbing: BGP desvía el tráfico a un centro que elimina el ataque y devuelve el tráfico limpio por túnel o enlace privado, siempre activo o bajo demanda (minutos). Origin hiding: detrás de una CDN, el servidor real solo acepta tráfico de la CDN, así que quien descubre su dirección no puede saltársela.</p>
+<p><strong>Transporte y aplicación.</strong> Transport: SYN cookies y proxies, tablas de conexiones acotadas, timeouts cortos y límite de conexiones por fuente. Caching y offload: la CDN responde la mayoría de las peticiones en el edge y termina TLS donde hay capacidad. Rate limits por identidad: por cuenta, sesión o API key además de por dirección, porque muchos bots comparten direcciones con usuarios reales detrás de NAT. Challenges: un test JavaScript, un CAPTCHA o una prueba de trabajo encarecen cada petición; reducen la asimetría pero añaden fricción. Protocol hardening: límites a los stream resets de HTTP/2, tamaño de cabecera y streams concurrentes, timeouts para peticiones lentas y límite de trabajo por petición. Load shedding: al sobrecargarse, atender lo importante (usuarios con sesión, páginas de solo lectura, una versión estática) y encolar el resto. Budgets: límites de gasto y escalado para que el atacante no convierta capacidad en factura.</p>
+<p><strong>Cerrar los reflectores.</strong> Cerrar lo que no hace falta: no a resolvers recursivos abiertos (BCP 140, RFC 5358), memcached en localhost con UDP desactivado, monlist, ni CharGen, QOTD, SSDP o WS-Discovery en interfaces públicas. Limitar las respuestas: DNS response rate limiting envía la misma respuesta a una dirección solo unas pocas veces por segundo y “slips” una respuesta truncada que obliga a usar TCP. Validar al cliente: no enviar respuestas grandes a una dirección no verificada. QUIC rellena el primer paquete del cliente hasta al menos 1200 bytes y limita al servidor a tres veces lo recibido hasta validar la dirección; DNS cookies hacen lo mismo para DNS. Encontrar y reportar: proyectos como Shadowserver escanean Internet buscando reflectores abiertos y envían listas a los operadores.</p>
+<p><strong>Plan de respuesta en siete pasos.</strong></p>
+<ol type="1">
+<li>Prepare: conocer el tráfico normal, la capacidad de cada enlace y dispositivo y las dependencias (DNS, autoridades de certificación, pagos, scripts de terceros).</li>
+<li>Contract: acordar con el proveedor scrubbing, contacto y tiempo de activación antes del ataque.</li>
+<li>Detect: alarmas de tasas por objetivo y protocolo y de salud del servicio tal como lo ve un usuario.</li>
+<li>Classify: identificar el vector (volumétrico, estado, aplicación) a partir de la firma, porque las mitigaciones difieren.</li>
+<li>Mitigate: empezar por el filtro más barato que encaje con la firma y ampliarlo solo cuando haga falta.</li>
+<li>Communicate: avisar a los usuarios y mantener una vía de contacto con el equipo que no dependa del servicio atacado.</li>
+<li>Learn: conservar las capturas y añadir lo aprendido a reglas, umbrales y datos de entrenamiento.</li>
+</ol>
+</section>
+<section id="inteligencia-artificial-y-dos" class="level3">
+<h3 class="anchored" data-anchor-id="inteligencia-artificial-y-dos">Inteligencia artificial y DoS</h3>
+<p>Cuatro papeles: detect and classify attacks (detección y clasificación), generate filter rules and decisions (generación de reglas), evade and imitate users (evasión e imitación de usuarios) y overload AI services (sobrecarga de servicios de IA). Los dos primeros son defensa; los dos últimos, ataque. DoS es un buen problema de learning: hay mucho tráfico, la señal es estadística y una respuesta tardía sale cara. También es difícil: los ataques cambian rápido, los datos están desbalanceados y suelen ser sintéticos, la decisión llega en segundos y el atacante puede observar la defensa y reaccionar. Las tablas construidas en las sesiones 3 a 5 (flows, windows, labels) son la entrada de los modelos de los dos primeros recuadros.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Dataset</th>
+<th>Contenido</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>CICIDS2017</td>
+<td>una semana de tráfico de laboratorio con ataques etiquetados, entre ellos herramientas DoS (Slowloris, Slowhttptest, Hulk, GoldenEye) y un DDoS LOIC</td>
+</tr>
+<tr class="even">
+<td>CIC-DDoS2019</td>
+<td>reflection (DNS, LDAP, NTP, SSDP, NetBIOS, SNMP, TFTP, MSSQL) y floods (SYN, UDP), con features de flow y una taxonomía (Sharafaldin et al., 2019)</td>
+</tr>
+<tr class="odd">
+<td>Bot-IoT</td>
+<td>tráfico IoT con DoS, DDoS, scanning y exfiltración, de un testbed</td>
+</tr>
+<tr class="even">
+<td>Kitsune datasets</td>
+<td>nueve capturas de ataques a una red con dispositivos IoT, entre ellos Mirai, SYN DoS y SSDP flood</td>
+</tr>
+<tr class="odd">
+<td>N-BaIoT</td>
+<td>tráfico de nueve dispositivos IoT reales infectados con Mirai y BASHLITE</td>
+</tr>
+<tr class="even">
+<td>operator data</td>
+<td>flow records de una red real con etiquetas del sistema de mitigación; rara vez se comparten</td>
+</tr>
+</tbody>
+</table>
+<p>Clasificación supervisada: para cada flow o window se predice benign o el tipo de ataque con decision trees, random forests, gradient boosting o neural networks. En CICIDS2017 y CIC-DDoS2019 muchos artículos informan de accuracy por encima del 99 %, a menudo con un modelo simple. Es fácil porque un flood de laboratorio tiene una fuente, una herramienta, un tamaño de paquete y una tasa fijos: una sola feature separa las clases. No transfiere porque un modelo entrenado en un dataset falla con el mismo ataque en otro: aprendió la herramienta y el testbed. La unidad importa: un flood son miles de filas de flow pero unas pocas filas de window, y cambian el balance y la métrica. Hay que informar de precision y recall por tipo de ataque, falsos positivos por hora en tráfico real y detection delay; una única accuracy lo esconde todo.</p>
+<p>Pitfalls: Engelen et al.&nbsp;(2021) encontraron errores en CICIDS2017 en la construcción de flows (flows cortados por la herramienta, paquetes extra tras terminar un flow) y en las etiquetas, y cambiaron las puntuaciones publicadas. Los shortcuts son la dirección de origen, el puerto de origen, el TTL o la hora del día, que separan las clases del testbed pero no dicen nada del ataque. Un split aleatorio de flows pone paquetes del mismo ataque en entrenamiento y test; hay que dividir por tiempo o campaña. En tráfico real los ataques son una fracción diminuta de las windows, así que un detector con 1 % de false positive rate tiene precision casi cero. El drift hace que un modelo del año pasado se degrade: hay que monitorizar y reentrenar. Arp et al.&nbsp;(2022) enumeran diez errores comunes de machine learning en seguridad y muchos detectores publicados cometen varios.</p>
+<p>Detección no supervisada y online: las etiquetas de ataques son raras y los ataques nuevos no tienen ninguna, así que se aprende el tráfico normal y se marca lo que no encaja. Un autoencoder reconstruye su entrada a partir de un código interno pequeño; con datos normales reconstruye bien y con un ataque el error de reconstrucción es grande, con umbral tomado de los errores normales (máximo o percentil alto, como en la sesión 3):</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">\mathrm</span>{RMSE}(x) = <span class="fu">\sqrt</span>{<span class="fu">\frac</span>{1}{n}<span class="fu">\sum</span>_i (x_i - <span class="fu">\hat</span>{x}_i)^2}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Kitsune (Mirsky et al., 2018) lee estadísticas incrementales por host con un ensemble de autoencoders pequeños, online, y se evaluó con Mirai, SYN DoS y SSDP flood. N-BaIoT (Meidan et al., 2018) entrena un autoencoder por dispositivo IoT con su tráfico normal y detecta Mirai y BASHLITE. El orden también importa: un SYN count que sube paso a paso o un beacon que se convierte en flood es una secuencia que una RNN o un transformer puede leer directamente. El precio de las tres aproximaciones es el mismo: no dan nombres de ataque y marcan cualquier rareza, incluida una flash crowd o una actualización de software. A 100 Gbit/s llega un paquete cada 6,7 ns, demasiado rápido para que un modelo los mire uno a uno: se calcula sobre resúmenes. Un Count-Min sketch estima la frecuencia de una fuente o destino y un HyperLogLog estima el número de fuentes distintas, ambos con una tabla pequeña y fija, a line rate. Un decision tree pequeño se puede compilar en un switch programable (P4) o un programa XDP, de modo que la primera decisión se toma antes de que el paquete llegue a la CPU. La arquitectura de dos etapas pone contadores y umbrales baratos en todo el tráfico y un modelo más pesado solo en las windows marcadas.</p>
+<p>Evasión y poisoning: en el espacio del tráfico las features no se fijan libremente porque los paquetes deben seguir siendo un ataque válido, pero se pueden mover tamaños, tiempos, número de fuentes, tasa y mezcla de protocolos; repartir la tasa entre más bots y mezclar peticiones legítimas burla un detector afinado con un flood de laboratorio. Si el detector aprende el nivel normal del tráfico que ve, el atacante puede subir la carga poco a poco cada día hasta que la línea base lo acepte como normal: los learners online necesitan congelar o limitar la actualización. La mitigación cambia el tráfico que se registra después, así que las etiquetas tomadas de los propios filtros enseñan al siguiente modelo a copiar sus errores. Un pulse wave se construye alrededor del delay de detección y del cambio a scrubbing: el detector más preciso no siempre es el más rápido. IDSGAN (Lin et al., 2018) entrenó una red generativa para modificar registros de ataque hasta que un clasificador los aceptara, sin salirse de los límites que mantienen el ataque válido.</p>
+<p>Aprender a mitigar: la detección es media tarea; la otra es un filtro que pare el ataque y conserve a los usuarios. La extracción de reglas busca campos comunes en el ataque y raros en el tráfico normal del objetivo (source port, longitud de paquete, flags, prefijo de payload, URL, TLS fingerprint) y produce una ACL o regla Flowspec legible y aprobable por personas. Un false positive descarta a un usuario real y un false negativo deja pasar el ataque: costes distintos y cambiantes, así que el umbral es una decisión de coste además de una salida del modelo. Métricas: tráfico de ataque descartado, tráfico legítimo descartado (collateral damage), detection delay, tiempo hasta una mitigación estable y número de intervenciones manuales. Human in the loop: reglas automáticas para acciones baratas y reversibles, y una persona para lo que pueda cortar el servicio a un cliente. IA como atacante y como objetivo: los bots human-like usan modelos de lenguaje y visión para escribir peticiones variadas, rellenar formularios y resolver CAPTCHAs, con lo que los floods de capa 7 y el scraping pasan mejor por usuarios reales. Un botnet adaptive que mide la respuesta del objetivo cambia método, tasa y mezcla en tiempo real, así que las defensas no deben depender de una sola firma. Desde 2024, los crawlers que recogen texto para entrenar modelos han cargado sitios, forges y wikis lo suficiente para ralentizarlos o pararlos sin intención de atacar. Un servicio de inference tiene la misma asimetría de coste que cualquier aplicación: un prompt corto puede costar segundos de GPU y memoria; los sponge examples (Shumailov et al., 2021) son entradas construidas para subir ese coste y OWASP LLM10 (consumo ilimitado) cubre el consumo y la factura resultante. Defensa: limitar la longitud de entrada y salida, cuotas por usuario y clave, cachear respuestas y alarmar por gasto además de por tasa.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Cifras que hay que saber
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li>Botnet: <strong>7 pasos</strong>; la beacon rule de la sesión 4 es el paso <strong>3 (Rally)</strong>. Mirai: duplicación cada <strong>76 minutos</strong>; Krebs <strong>620 Gbit/s</strong> el <strong>20 de septiembre de 2016</strong>; OVH <strong>&gt;1 Tbit/s</strong> desde <strong>150 000 cámaras</strong>; código publicado el <strong>30 de septiembre</strong> por <strong>Anna-senpai</strong>; Dyn el <strong>21 de octubre</strong> en <strong>tres oleadas</strong> con unos <strong>100 000 endpoints</strong>; pico de <strong>~600 000 dispositivos</strong> (Antonakakis); <strong>900 000 routers</strong> de Deutsche Telekom; guilty plea en <strong>diciembre de 2017</strong>.</li>
+<li>Mirai y booters: puertos <strong>23</strong> y <strong>2323</strong> (una probe de cada <strong>10</strong>), <strong>62 pares</strong> usuario/contraseña, dropper <strong>&lt;1 KB</strong>, kill de los puertos <strong>22/23/80</strong>, resolutor <strong>8.8.8.8:23</strong>; Webstresser.org unos <strong>136 000 usuarios</strong>, FBI <strong>48 dominios</strong> en diciembre de 2022. Capa 7 y récords: Mēris <strong>21,8 M peticiones/s</strong> en Yandex, Google Cloud <strong>46 M</strong>, Rapid Reset <strong>398 M</strong>; Spamhaus <strong>300 Gbit/s</strong>, NTP <strong>400</strong>, Google <strong>2,54 Tbit/s</strong>, GitHub <strong>1,35</strong>, AWS <strong>2,3</strong>, ISP de Asia <strong>5,6</strong>, Aisuru <strong>29,7</strong> y Aisuru/Kimwolf <strong>31,4 Tbit/s</strong>; Azure <strong>3,64 mil millones de pps</strong>; <strong>&gt;800</strong> ataques &gt;1 Tbit/s en <strong>Q2 2026</strong>. Detección y línea: regla de synflood con <strong>100 unanswered SYNs</strong>; entropía máxima <strong>10 bits</strong> en <strong>1024 paquetes</strong> (<strong>16 clientes</strong> → <strong>4 bits</strong>); telescope <strong>/8</strong> → <strong>R ≈ 256r</strong>, <strong>100 respuestas/s</strong> → <strong>25 600 pps</strong>; a <strong>100 Gbit/s</strong>, <strong>6,7 ns por paquete</strong>; QUIC <strong>1200 bytes</strong> y <strong>3×</strong> lo recibido.</li>
+</ul>
+</div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>Trampas de examen
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li>La regla de <strong>100 unanswered SYNs por source</strong> no detecta un flood con fuentes forjadas ni con mil bots reales: hay que contar <strong>por target</strong>. En la tabla de entropía, reflection da <strong>10 bits en la fuente</strong> pero <strong>0 en el source port</strong> (siempre 123), y un flood de una sola fuente da <strong>0</strong> en la dirección de origen.</li>
+<li>El network telescope <strong>no ve reflection</strong> (las respuestas <em>son</em> el ataque) ni ataques sin spoofing que no generen respuestas. La flash crowd se parece al DDoS: descartarla es un DoS propio y las cinco diferencias de Jung et al.&nbsp;no son fiables.</li>
+<li>Un <strong>&gt;99 % de accuracy</strong> en CICIDS2017/CIC-DDoS2019 no prueba nada útil: la flood de laboratorio tiene herramienta, tamaño y tasa fijos, y la dirección IP o la hora pueden ser un shortcut. Un split aleatorio de flows filtra el mismo ataque en train y test: parte por tiempo o campaña (Engelen et al., 2021; Arp et al., 2022).</li>
+<li>Con base rate bajo, un 1 % de falsos positivos deja precision casi cero: pide precision por tipo y falsos positivos por hora, no accuracy. Un autoencoder etiqueta cualquier rareza, incluidas flash crowds y actualizaciones; el umbral de CUSUM es además una decisión de coste (bajar h mejora el delay pero sube las falsas alarmas). A 100 Gbit/s no se evalúa un modelo paquete a paquete: se trabaja con resúmenes (Count-Min, HyperLogLog) y arquitectura de dos etapas.</li>
+</ul>
+</div>
+</div>
+</section>
+</section>
+<section id="ejercicios" class="level2">
+<h2 class="anchored" data-anchor-id="ejercicios">Ejercicios</h2>
+<p>Calcula la entropía de la distribución de flags en una ventana. Con shares p = [0.5, 0.25, 0.25], el resultado debe ser 1.5 bits.</p>
+<div>
+<div id="pyodide-1" class="exercise-cell">
+
+</div>
+<script type="pyodide-1-contents">
+eyJhdHRyIjp7ImVkaXQiOnRydWUsImV2YWwiOnRydWV9LCJjb2RlIjoiaW1wb3J0IG51bXB5IGFzIG5wXG5wID0gbnAuYXJyYXkoWzAuNSwgMC4yNSwgMC4yNV0pXG5IID0gLShwICogbnAubG9nMihwKSkuc3VtKClcbnByaW50KFwiSCA9XCIsIHJvdW5kKEgsIDQpLCBcImJpdHNcIikifQ==
+</script>
+</div>
+<p>Simula EWMA y CUSUM sobre una señal que sube de nivel a mitad de la serie. <code>k</code> es el margen y <code>h</code> el umbral de alarma.</p>
+<div>
+<div id="pyodide-2" class="exercise-cell">
+
+</div>
+<script type="pyodide-2-contents">
+eyJhdHRyIjp7ImVkaXQiOnRydWUsImV2YWwiOnRydWV9LCJjb2RlIjoiaW1wb3J0IG51bXB5IGFzIG5wXG54ID0gbnAuYXJyYXkoWzEsIDEsIDEsIDEsIDMsIDMsIDMsIDMsIDMuMF0pXG5hbHBoYSwgaywgaCA9IDAuMywgMC41LCAyLjBcbm0sIHMgPSB4WzBdLCAwLjBcbmV3bWEsIGN1c3VtID0gW10sIFtdXG5mb3IgdiBpbiB4OlxuICAgIG0gPSBhbHBoYSAqIHYgKyAoMSAtIGFscGhhKSAqIG1cbiAgICBzID0gbWF4KDAuMCwgcyArIHYgLSAoeFs6NF0ubWVhbigpICsgaykpXG4gICAgZXdtYS5hcHBlbmQocm91bmQobSwgMikpXG4gICAgY3VzdW0uYXBwZW5kKHJvdW5kKHMsIDIpKVxucHJpbnQoXCJld21hOlwiLCBld21hKVxucHJpbnQoXCJjdXN1bTpcIiwgY3VzdW0pXG5wcmludChcImFsYXJtYTpcIiwgYW55KHMgPiBoIGZvciBzIGluIGN1c3VtKSkifQ==
+</script>
+</div>
+<p>Completa el cálculo de backscatter para un telescope /8: la estimación es <code>R = r * 2**32 / 2**k</code> con k = 24.</p>
+<div>
+<div id="pyodide-3" class="exercise-cell">
+
+</div>
+<script type="pyodide-3-contents">
+eyJhdHRyIjp7ImVkaXQiOnRydWUsImV2YWwiOnRydWUsImV4ZXJjaXNlIjoiczA2X2JhY2tzY2F0dGVyIn0sImNvZGUiOiJyID0gMTAwICAgICAgICAgICMgcmVzcHVlc3RhcyBwb3Igc2VndW5kbyB2aXN0YXMgZW4gZWwgdGVsZXNjb3BlXG5rID0gX19fX19fICAgICAgICMgMioqayBkaXJlY2Npb25lcyBlbiB1biB0ZWxlc2NvcGUgLzhcblxuUiA9IHIgKiAyKiozMiAvIDIqKmtcbnByaW50KFwiUiDiiYhcIiwgaW50KFIpLCBcInBhcXVldGVzL3NcIikifQ==
+</script>
+</div>
+<div class="hint webr-ojs-exercise exercise-hint d-none" data-exercise="s06_backscatter">
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Note
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Un bloque /8 deja 8 bits fijos y 24 bits libres: hay 2²⁴ direcciones en el telescope, así que el factor es 2³²/2²⁴ = 256.</p>
+</div>
+</div>
+</div>
+<div class="webr-ojs-exercise exercise-solution d-none" data-exercise="s06_backscatter">
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Tip
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div>
+<div id="pyodide-4" class="exercise-cell">
+
+</div>
+<script type="pyodide-4-contents">
+eyJhdHRyIjp7ImVkaXQiOnRydWUsImV2YWwiOnRydWV9LCJjb2RlIjoiciA9IDEwMFxuayA9IDI0XG5SID0gciAqIDIqKjMyIC8gMioqa1xucHJpbnQoXCJSIOKJiFwiLCBpbnQoUiksIFwicGFxdWV0ZXMvc1wiKSAgICMgMjUgNjAwIHBhcXVldGVzL3MifQ==
+</script>
+</div>
+</div>
+</div>
+</div>
+<p><strong>Fuente:</strong> <a href="https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/docs/sessions/session-06/session-06-theory-2-botnets-defence.pdf">session-06-theory-2-botnets-defence.pdf</a></p>
+
+
+<script type="pyodide-data">
+eyJvcHRpb25zIjp7ImVudiI6eyJQTE9UTFlfUkVOREVSRVIiOiJwbG90bHlfbWltZXR5cGUifSwiaW5kZXhVUkwiOiJodHRwczovL2Nkbi5qc2RlbGl2ci5uZXQvcHlvZGlkZS92MC4yOC4xL2Z1bGwvIn0sInBhY2thZ2VzIjp7InBrZ3MiOlsicHlvZGlkZV9odHRwIiwibWljcm9waXAiLCJpcHl0aG9uIiwibnVtcHkiLCJwYW5kYXMiLCJtYXRwbG90bGliIiwic2Npa2l0LWxlYXJuIl19fQ==
+</script>
+<script type="ojs-module-contents">
+eyJjb250ZW50cyI6W3siY2VsbE5hbWUiOiJweW9kaWRlLTQiLCJpbmxpbmUiOmZhbHNlLCJtZXRob2ROYW1lIjoiaW50ZXJwcmV0Iiwic291cmNlIjoidmlld29mIF9weW9kaWRlX2VkaXRvcl80ID0ge1xuICBjb25zdCB7IFB5b2RpZGVFeGVyY2lzZUVkaXRvciwgYjY0RGVjb2RlIH0gPSB3aW5kb3cuX2V4ZXJjaXNlX29qc19ydW50aW1lO1xuXG4gIGNvbnN0IHNjcmlwdENvbnRlbnQgPSBkb2N1bWVudC5xdWVyeVNlbGVjdG9yKGBzY3JpcHRbdHlwZT1cXFwicHlvZGlkZS00LWNvbnRlbnRzXFxcIl1gKS50ZXh0Q29udGVudDtcbiAgY29uc3QgYmxvY2sgPSBKU09OLnBhcnNlKGI2NERlY29kZShzY3JpcHRDb250ZW50KSk7XG5cbiAgY29uc3Qgb3B0aW9ucyA9IE9iamVjdC5hc3NpZ24oeyBpZDogYHB5b2RpZGUtNC1jb250ZW50c2AgfSwgYmxvY2suYXR0cik7XG4gIGNvbnN0IGVkaXRvciA9IG5ldyBQeW9kaWRlRXhlcmNpc2VFZGl0b3IoXG4gICAgcHlvZGlkZU9qcy5weW9kaWRlUHJvbWlzZSxcbiAgICBibG9jay5jb2RlLFxuICAgIG9wdGlvbnNcbiAgKTtcblxuICByZXR1cm4gZWRpdG9yLmNvbnRhaW5lcjtcbn1cbl9weW9kaWRlX3ZhbHVlXzQgPSBweW9kaWRlT2pzLnByb2Nlc3MoX3B5b2RpZGVfZWRpdG9yXzQsIHt9KTtcbiJ9LHsiY2VsbE5hbWUiOiJweW9kaWRlLTMiLCJpbmxpbmUiOmZhbHNlLCJtZXRob2ROYW1lIjoiaW50ZXJwcmV0Iiwic291cmNlIjoidmlld29mIF9weW9kaWRlX2VkaXRvcl8zID0ge1xuICBjb25zdCB7IFB5b2RpZGVFeGVyY2lzZUVkaXRvciwgYjY0RGVjb2RlIH0gPSB3aW5kb3cuX2V4ZXJjaXNlX29qc19ydW50aW1lO1xuXG4gIGNvbnN0IHNjcmlwdENvbnRlbnQgPSBkb2N1bWVudC5xdWVyeVNlbGVjdG9yKGBzY3JpcHRbdHlwZT1cXFwicHlvZGlkZS0zLWNvbnRlbnRzXFxcIl1gKS50ZXh0Q29udGVudDtcbiAgY29uc3QgYmxvY2sgPSBKU09OLnBhcnNlKGI2NERlY29kZShzY3JpcHRDb250ZW50KSk7XG5cbiAgLy8gRGVmYXVsdCBleGVyY2lzZSBjb25maWd1cmF0aW9uXG4gIGNvbnN0IG9wdGlvbnMgPSBPYmplY3QuYXNzaWduKFxuICAgIHtcbiAgICAgIGlkOiBcInB5b2RpZGUtMy1jb250ZW50c1wiLFxuICAgICAgZW52aXI6IGBleGVyY2lzZS1lbnYtJHtibG9jay5hdHRyLmV4ZXJjaXNlfWAsXG4gICAgICBlcnJvcjogZmFsc2UsXG4gICAgICBjYXB0aW9uOiAnRXhlcmNpc2UnLFxuICAgIH0sXG4gICAgYmxvY2suYXR0clxuICApO1xuXG4gIGNvbnN0IGVkaXRvciA9IG5ldyBQeW9kaWRlRXhlcmNpc2VFZGl0b3IocHlvZGlkZU9qcy5weW9kaWRlUHJvbWlzZSwgYmxvY2suY29kZSwgb3B0aW9ucyk7XG4gIHJldHVybiBlZGl0b3IuY29udGFpbmVyO1xufVxudmlld29mIF9weW9kaWRlX3ZhbHVlXzMgPSBweW9kaWRlT2pzLnByb2Nlc3MoX3B5b2RpZGVfZWRpdG9yXzMsIHt9KTtcbl9weW9kaWRlX2ZlZWRiYWNrXzMgPSB7XG4gIGNvbnN0IHsgUHlvZGlkZUdyYWRlciB9ID0gd2luZG93Ll9leGVyY2lzZV9vanNfcnVudGltZTtcbiAgY29uc3QgZW1wdHlGZWVkYmFjayA9IGRvY3VtZW50LmNyZWF0ZUVsZW1lbnQoJ2RpdicpO1xuXG4gIGNvbnN0IGdyYWRlciA9IG5ldyBQeW9kaWRlR3JhZGVyKF9weW9kaWRlX3ZhbHVlXzMuZXZhbHVhdG9yKTtcbiAgY29uc3QgZmVlZGJhY2sgPSBhd2FpdCBncmFkZXIuZ3JhZGVFeGVyY2lzZSgpO1xuICBpZiAoIWZlZWRiYWNrKSByZXR1cm4gZW1wdHlGZWVkYmFjaztcbiAgcmV0dXJuIGZlZWRiYWNrO1xufVxuIn0seyJjZWxsTmFtZSI6InB5b2RpZGUtMiIsImlubGluZSI6ZmFsc2UsIm1ldGhvZE5hbWUiOiJpbnRlcnByZXQiLCJzb3VyY2UiOiJ2aWV3b2YgX3B5b2RpZGVfZWRpdG9yXzIgPSB7XG4gIGNvbnN0IHsgUHlvZGlkZUV4ZXJjaXNlRWRpdG9yLCBiNjREZWNvZGUgfSA9IHdpbmRvdy5fZXhlcmNpc2Vfb2pzX3J1bnRpbWU7XG5cbiAgY29uc3Qgc2NyaXB0Q29udGVudCA9IGRvY3VtZW50LnF1ZXJ5U2VsZWN0b3IoYHNjcmlwdFt0eXBlPVxcXCJweW9kaWRlLTItY29udGVudHNcXFwiXWApLnRleHRDb250ZW50O1xuICBjb25zdCBibG9jayA9IEpTT04ucGFyc2UoYjY0RGVjb2RlKHNjcmlwdENvbnRlbnQpKTtcblxuICBjb25zdCBvcHRpb25zID0gT2JqZWN0LmFzc2lnbih7IGlkOiBgcHlvZGlkZS0yLWNvbnRlbnRzYCB9LCBibG9jay5hdHRyKTtcbiAgY29uc3QgZWRpdG9yID0gbmV3IFB5b2RpZGVFeGVyY2lzZUVkaXRvcihcbiAgICBweW9kaWRlT2pzLnB5b2RpZGVQcm9taXNlLFxuICAgIGJsb2NrLmNvZGUsXG4gICAgb3B0aW9uc1xuICApO1xuXG4gIHJldHVybiBlZGl0b3IuY29udGFpbmVyO1xufVxuX3B5b2RpZGVfdmFsdWVfMiA9IHB5b2RpZGVPanMucHJvY2VzcyhfcHlvZGlkZV9lZGl0b3JfMiwge30pO1xuIn0seyJjZWxsTmFtZSI6InB5b2RpZGUtMSIsImlubGluZSI6ZmFsc2UsIm1ldGhvZE5hbWUiOiJpbnRlcnByZXQiLCJzb3VyY2UiOiJ2aWV3b2YgX3B5b2RpZGVfZWRpdG9yXzEgPSB7XG4gIGNvbnN0IHsgUHlvZGlkZUV4ZXJjaXNlRWRpdG9yLCBiNjREZWNvZGUgfSA9IHdpbmRvdy5fZXhlcmNpc2Vfb2pzX3J1bnRpbWU7XG5cbiAgY29uc3Qgc2NyaXB0Q29udGVudCA9IGRvY3VtZW50LnF1ZXJ5U2VsZWN0b3IoYHNjcmlwdFt0eXBlPVxcXCJweW9kaWRlLTEtY29udGVudHNcXFwiXWApLnRleHRDb250ZW50O1xuICBjb25zdCBibG9jayA9IEpTT04ucGFyc2UoYjY0RGVjb2RlKHNjcmlwdENvbnRlbnQpKTtcblxuICBjb25zdCBvcHRpb25zID0gT2JqZWN0LmFzc2lnbih7IGlkOiBgcHlvZGlkZS0xLWNvbnRlbnRzYCB9LCBibG9jay5hdHRyKTtcbiAgY29uc3QgZWRpdG9yID0gbmV3IFB5b2RpZGVFeGVyY2lzZUVkaXRvcihcbiAgICBweW9kaWRlT2pzLnB5b2RpZGVQcm9taXNlLFxuICAgIGJsb2NrLmNvZGUsXG4gICAgb3B0aW9uc1xuICApO1xuXG4gIHJldHVybiBlZGl0b3IuY29udGFpbmVyO1xufVxuX3B5b2RpZGVfdmFsdWVfMSA9IHB5b2RpZGVPanMucHJvY2VzcyhfcHlvZGlkZV9lZGl0b3JfMSwge30pO1xuIn0seyJjZWxsTmFtZSI6InB5b2RpZGUtcHJlbHVkZSIsImlubGluZSI6ZmFsc2UsIm1ldGhvZE5hbWUiOiJpbnRlcnByZXRRdWlldCIsInNvdXJjZSI6InB5b2RpZGVPanMgPSB7XG4gIGNvbnN0IHtcbiAgICBQeW9kaWRlRXZhbHVhdG9yLFxuICAgIFB5b2RpZGVFbnZpcm9ubWVudE1hbmFnZXIsXG4gICAgc2V0dXBQeXRob24sXG4gICAgc3RhcnRQeW9kaWRlV29ya2VyLFxuICAgIGI2NERlY29kZSxcbiAgICBjb2xsYXBzZVBhdGgsXG4gIH0gPSB3aW5kb3cuX2V4ZXJjaXNlX29qc19ydW50aW1lO1xuXG4gIGNvbnN0IHN0YXR1c0NvbnRhaW5lciA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKFwiZXhlcmNpc2UtbG9hZGluZy1zdGF0dXNcIik7XG4gIGNvbnN0IGluZGljYXRvckNvbnRhaW5lciA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKFwiZXhlcmNpc2UtbG9hZGluZy1pbmRpY2F0b3JcIik7XG4gIGluZGljYXRvckNvbnRhaW5lci5jbGFzc0xpc3QucmVtb3ZlKFwiZC1ub25lXCIpO1xuXG4gIGxldCBzdGF0dXNUZXh0ID0gZG9jdW1lbnQuY3JlYXRlRWxlbWVudChcImRpdlwiKVxuICBzdGF0dXNUZXh0LmNsYXNzTGlzdCA9IFwiZXhlcmNpc2UtbG9hZGluZy1kZXRhaWxzXCI7XG4gIHN0YXR1c1RleHQgPSBzdGF0dXNDb250YWluZXIuYXBwZW5kQ2hpbGQoc3RhdHVzVGV4dCk7XG4gIHN0YXR1c1RleHQudGV4dENvbnRlbnQgPSBgSW5pdGlhbGlzZWA7XG5cbiAgLy8gSG9pc3QgaW5kaWNhdG9yIG91dCBmcm9tIGZpbmFsIHNsaWRlIHdoZW4gcnVubmluZyB1bmRlciByZXZlYWxcbiAgY29uc3QgcmV2ZWFsU3RhdHVzID0gZG9jdW1lbnQucXVlcnlTZWxlY3RvcihcIi5yZXZlYWwgLmV4ZXJjaXNlLWxvYWRpbmctaW5kaWNhdG9yXCIpO1xuICBpZiAocmV2ZWFsU3RhdHVzKSB7XG4gICAgcmV2ZWFsU3RhdHVzLnJlbW92ZSgpO1xuICAgIGRvY3VtZW50LnF1ZXJ5U2VsZWN0b3IoXCIucmV2ZWFsID4gLnNsaWRlc1wiKS5hcHBlbmRDaGlsZChyZXZlYWxTdGF0dXMpO1xuICB9XG5cbiAgLy8gTWFrZSBhbnkgcmV2ZWFsIHNsaWRlcyB3aXRoIGxpdmUgY2VsbHMgc2Nyb2xsYWJsZVxuICBkb2N1bWVudC5xdWVyeVNlbGVjdG9yQWxsKFwiLnJldmVhbCAuZXhlcmNpc2UtY2VsbFwiKS5mb3JFYWNoKChlbCkgPT4ge1xuICAgIGVsLmNsb3Nlc3QoJ3NlY3Rpb24uc2xpZGUnKS5jbGFzc0xpc3QuYWRkKFwic2Nyb2xsYWJsZVwiKTtcbiAgfSlcblxuICAvLyBQeW9kaWRlIHN1cHBsZW1lbnRhbCBkYXRhIGFuZCBvcHRpb25zXG4gIGNvbnN0IGRhdGFDb250ZW50ID0gZG9jdW1lbnQucXVlcnlTZWxlY3Rvcihgc2NyaXB0W3R5cGU9XFxcInB5b2RpZGUtZGF0YVxcXCJdYCkudGV4dENvbnRlbnQ7XG4gIGNvbnN0IGRhdGEgPSBKU09OLnBhcnNlKGI2NERlY29kZShkYXRhQ29udGVudCkpO1xuXG4gIC8vIEdyYWIgbGlzdCBvZiByZXNvdXJjZXMgdG8gYmUgZG93bmxvYWRlZFxuICBjb25zdCBmaWxlc0NvbnRlbnQgPSBkb2N1bWVudC5xdWVyeVNlbGVjdG9yKGBzY3JpcHRbdHlwZT1cXFwidmZzLWZpbGVcXFwiXWApLnRleHRDb250ZW50O1xuICBjb25zdCBmaWxlcyA9IEpTT04ucGFyc2UoYjY0RGVjb2RlKGZpbGVzQ29udGVudCkpO1xuXG4gIGxldCBweW9kaWRlUHJvbWlzZSA9IChhc3luYyAoKSA9PiB7XG4gICAgc3RhdHVzVGV4dC50ZXh0Q29udGVudCA9IGBEb3dubG9hZGluZyBQeW9kaWRlYDtcbiAgICBjb25zdCBweW9kaWRlID0gYXdhaXQgc3RhcnRQeW9kaWRlV29ya2VyKGRhdGEub3B0aW9ucyk7XG5cbiAgICBzdGF0dXNUZXh0LnRleHRDb250ZW50ID0gYERvd25sb2FkaW5nIHBhY2thZ2U6IG1pY3JvcGlwYDtcbiAgICBhd2FpdCBweW9kaWRlLmxvYWRQYWNrYWdlKFwibWljcm9waXBcIik7XG4gICAgY29uc3QgbWljcm9waXAgPSBhd2FpdCBweW9kaWRlLnB5aW1wb3J0KFwibWljcm9waXBcIik7XG4gICAgYXdhaXQgZGF0YS5wYWNrYWdlcy5wa2dzLm1hcCgocGtnKSA9PiAoKSA9PiB7XG4gICAgICBzdGF0dXNUZXh0LnRleHRDb250ZW50ID0gYERvd25sb2FkaW5nIHBhY2thZ2U6ICR7cGtnfWA7XG4gICAgICByZXR1cm4gbWljcm9waXAuaW5zdGFsbChwa2cpO1xuICAgIH0pLnJlZHVjZSgoY3VyLCBuZXh0KSA9PiBjdXIudGhlbihuZXh0KSwgUHJvbWlzZS5yZXNvbHZlKCkpO1xuICAgIGF3YWl0IG1pY3JvcGlwLmRlc3Ryb3koKTtcblxuICAgIC8vIERvd25sb2FkIGFuZCBpbnN0YWxsIHJlc291cmNlc1xuICAgIGF3YWl0IGZpbGVzLm1hcCgoZmlsZSkgPT4gYXN5bmMgKCkgPT4ge1xuICAgICAgY29uc3QgbmFtZSA9IGZpbGUuc3Vic3RyaW5nKGZpbGUubGFzdEluZGV4T2YoJy8nKSArIDEpO1xuICAgICAgc3RhdHVzVGV4dC50ZXh0Q29udGVudCA9IGBEb3dubG9hZGluZyByZXNvdXJjZTogJHtuYW1lfWA7XG4gICAgICBjb25zdCByZXNwb25zZSA9IGF3YWl0IGZldGNoKGZpbGUpO1xuICAgICAgaWYgKCFyZXNwb25zZS5vaykge1xuICAgICAgICB0aHJvdyBuZXcgRXJyb3IoYENhbid0IGRvd25sb2FkIFxcYCR7ZmlsZX1cXGAuIEVycm9yICR7cmVzcG9uc2Uuc3RhdHVzfTogXCIke3Jlc3BvbnNlLnN0YXR1c1RleHR9XCIuYCk7XG4gICAgICB9XG4gICAgICBjb25zdCBkYXRhID0gYXdhaXQgcmVzcG9uc2UuYXJyYXlCdWZmZXIoKTtcblxuICAgICAgLy8gU3RvcmUgVVJMcyBpbiB0aGUgY3dkIHdpdGhvdXQgYW55IHN1YmRpcmVjdG9yeSBzdHJ1Y3R1cmVcbiAgICAgIGlmIChmaWxlLmluY2x1ZGVzKFwiOi8vXCIpKSB7XG4gICAgICAgIGZpbGUgPSBuYW1lO1xuICAgICAgfVxuXG4gICAgICAvLyBDb2xsYXBzZSBoaWdoZXIgZGlyZWN0b3J5IHN0cnVjdHVyZVxuICAgICAgZmlsZSA9IGNvbGxhcHNlUGF0aChmaWxlKTtcblxuICAgICAgLy8gQ3JlYXRlIGRpcmVjdG9yeSB0cmVlLCBpZ25vcmluZyBcImRpcmVjdG9yeSBleGlzdHNcIiBWRlMgZXJyb3JzXG4gICAgICBjb25zdCBwYXJ0cyA9IGZpbGUuc3BsaXQoJy8nKS5zbGljZSgwLCAtMSk7XG4gICAgICBsZXQgcGF0aCA9ICcnO1xuICAgICAgd2hpbGUgKHBhcnRzLmxlbmd0aCA+IDApIHtcbiAgICAgICAgcGF0aCArPSBwYXJ0cy5zaGlmdCgpICsgJy8nO1xuICAgICAgICB0cnkge1xuICAgICAgICAgIGF3YWl0IHB5b2RpZGUuRlMubWtkaXIocGF0aCk7XG4gICAgICAgIH0gY2F0Y2ggKGUpIHtcbiAgICAgICAgICBpZiAoZS5uYW1lICE9PSBcIkVycm5vRXJyb3JcIikgdGhyb3cgZTtcbiAgICAgICAgICBpZiAoZS5lcnJubyAhPT0gMjApIHtcbiAgICAgICAgICAgIGNvbnN0IGVycm9yVGV4dFB0ciA9IGF3YWl0IHB5b2RpZGUuX21vZHVsZS5fc3RyZXJyb3IoZS5lcnJubyk7XG4gICAgICAgICAgICBjb25zdCBlcnJvclRleHQgPSBhd2FpdCBweW9kaWRlLl9tb2R1bGUuVVRGOFRvU3RyaW5nKGVycm9yVGV4dFB0cik7XG4gICAgICAgICAgICB0aHJvdyBuZXcgRXJyb3IoYEZpbGVzeXN0ZW0gRXJyb3IgJHtlLmVycm5vfSBcIiR7ZXJyb3JUZXh0fVwiLmApO1xuICAgICAgICAgIH1cbiAgICAgICAgfVxuICAgICAgfVxuXG4gICAgICAvLyBXcml0ZSB0aGlzIGZpbGUgdG8gdGhlIFZGU1xuICAgICAgdHJ5IHtcbiAgICAgICAgcmV0dXJuIGF3YWl0IHB5b2RpZGUuRlMud3JpdGVGaWxlKGZpbGUsIG5ldyBVaW50OEFycmF5KGRhdGEpKTtcbiAgICAgIH0gY2F0Y2ggKGUpIHtcbiAgICAgICAgaWYgKGUubmFtZSAhPT0gXCJFcnJub0Vycm9yXCIpIHRocm93IGU7XG4gICAgICAgIGNvbnN0IGVycm9yVGV4dFB0ciA9IGF3YWl0IHB5b2RpZGUuX21vZHVsZS5fc3RyZXJyb3IoZS5lcnJubyk7XG4gICAgICAgIGNvbnN0IGVycm9yVGV4dCA9IGF3YWl0IHB5b2RpZGUuX21vZHVsZS5VVEY4VG9TdHJpbmcoZXJyb3JUZXh0UHRyKTtcbiAgICAgICAgdGhyb3cgbmV3IEVycm9yKGBGaWxlc3lzdGVtIEVycm9yICR7ZS5lcnJub30gXCIke2Vycm9yVGV4dH1cIi5gKTtcbiAgICAgIH1cbiAgICB9KS5yZWR1Y2UoKGN1ciwgbmV4dCkgPT4gY3VyLnRoZW4obmV4dCksIFByb21pc2UucmVzb2x2ZSgpKTtcblxuICAgIHN0YXR1c1RleHQudGV4dENvbnRlbnQgPSBgUHlvZGlkZSBlbnZpcm9ubWVudCBzZXR1cGA7XG4gICAgYXdhaXQgc2V0dXBQeXRob24ocHlvZGlkZSk7XG5cbiAgICBzdGF0dXNUZXh0LnJlbW92ZSgpO1xuICAgIGlmIChzdGF0dXNDb250YWluZXIuY2hpbGRyZW4ubGVuZ3RoID09IDApIHtcbiAgICAgIHN0YXR1c0NvbnRhaW5lci5wYXJlbnROb2RlLnJlbW92ZSgpO1xuICAgIH1cbiAgICByZXR1cm4gcHlvZGlkZTtcbiAgfSkoKS5jYXRjaCgoZXJyKSA9PiB7XG4gICAgc3RhdHVzVGV4dC5zdHlsZS5jb2xvciA9IFwidmFyKC0tZXhlcmNpc2UtZWRpdG9yLWhsLWVyLCAjQUQwMDAwKVwiO1xuICAgIHN0YXR1c1RleHQudGV4dENvbnRlbnQgPSBlcnIubWVzc2FnZTtcbiAgICAvL2luZGljYXRvckNvbnRhaW5lci5xdWVyeVNlbGVjdG9yKFwiLnNwaW5uZXItZ3Jvd1wiKS5jbGFzc0xpc3QuYWRkKFwiZC1ub25lXCIpO1xuICAgIHRocm93IGVycjtcbiAgfSk7XG5cbiAgLy8gS2VlcCB0cmFjayBvZiBpbml0aWFsIE9KUyBibG9jayByZW5kZXJcbiAgY29uc3QgcmVuZGVyZWRPanMgPSB7fTtcblxuICBjb25zdCBwcm9jZXNzID0gYXN5bmMgKGNvbnRleHQsIGlucHV0cykgPT4ge1xuICAgIGNvbnN0IHB5b2RpZGUgPSBhd2FpdCBweW9kaWRlUHJvbWlzZTtcbiAgICBjb25zdCBldmFsdWF0b3IgPSBuZXcgUHlvZGlkZUV2YWx1YXRvcihweW9kaWRlLCBjb250ZXh0KTtcbiAgICBhd2FpdCBldmFsdWF0b3IucHJvY2VzcyhpbnB1dHMpO1xuICAgIHJldHVybiBldmFsdWF0b3IuY29udGFpbmVyO1xuICB9XG5cbiAgcmV0dXJuIHtcbiAgICBweW9kaWRlUHJvbWlzZSxcbiAgICByZW5kZXJlZE9qcyxcbiAgICBwcm9jZXNzLFxuICB9O1xufVxuIn1dfQ==
+</script>
+<div id="exercise-loading-indicator" class="exercise-loading-indicator d-none d-flex align-items-center gap-2">
+<div id="exercise-loading-status" class="d-flex gap-2">
+
+</div>
+<div class="spinner-grow spinner-grow-sm">
+
+</div>
+</div>
+<script type="vfs-file">
+W10=
+</script>
+</section>
+
+</main> <!-- /main -->
+<script type="ojs-module-contents">
+eyJjb250ZW50cyI6W119
+</script>
+<script type="module">
+if (window.location.protocol === "file:") { alert("The OJS runtime does not work with file:// URLs. Please use a web server to view this document."); }
+window._ojs.paths.runtimeToDoc = "../../cyber";
+window._ojs.paths.runtimeToRoot = "../..";
+window._ojs.paths.docToRoot = "..";
+window._ojs.selfContained = false;
+window._ojs.runtime.interpretFromScriptTags();
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "Toggle dark mode");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "Toggle dark mode");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/kingjorjai\.github\.io\/ehu-aic\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

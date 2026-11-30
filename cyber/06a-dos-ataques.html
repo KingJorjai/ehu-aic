@@ -1,0 +1,1766 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>06a · DoS: ataques – Apuntes · AI in Cybersecurity</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-1c20890f20241e3ba2a0dbe0e2636815.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-cbddc70136e6d275e1ab9ded42fe8bff.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-1c20890f20241e3ba2a0dbe0e2636815.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script src="../site_libs/quarto-contrib/live-runtime/live-runtime.js" type="module"></script>
+<link href="../site_libs/quarto-contrib/live-runtime/live-runtime.css" rel="stylesheet">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script type="module" src="../site_libs/quarto-ojs/quarto-ojs-runtime.js"></script>
+<link href="../site_libs/quarto-ojs/quarto-ojs.css" rel="stylesheet">
+
+
+</head>
+
+<body class="nav-sidebar floating nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">Apuntes · AI in Cybersecurity</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../index.html"> 
+<span class="menu-text">Inicio</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../recursos/formulas.html"> 
+<span class="menu-text">Fórmulas</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../recursos/cifras.html"> 
+<span class="menu-text">Cifras</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="https://gitlab.com/jorge.are.fdz/ehu-aic"> 
+<span class="menu-text">Repo</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode" aria-label="Toggle dark mode"><i class="bi"></i></button>
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+  <nav class="quarto-secondary-nav" aria-label="Toolbar">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../cyber/06a-dos-ataques.html">06a · DoS: ataques</a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Section">
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../cyber/01-panorama-amenazas.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Panorama de amenazas y el problema de detección</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../cyber/02-paquetes-a-flows.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">De paquetes a flows</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../cyber/03-flows-a-features.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">De flows a features</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../cyber/04-comportamiento-y-reglas.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">De features a comportamiento y reglas</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../cyber/05-mini-nids.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">05 · El mini-NIDS</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../cyber/06a-dos-ataques.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">06a · DoS: ataques</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../cyber/06b-dos-botnets-defensa.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">DoS: botnets y defensa</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../cyber/07-malware-como-datos.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Malware como datos</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#objetivos" id="toc-objetivos" class="nav-link active" data-scroll-target="#objetivos">Objetivos</a></li>
+  <li><a href="#contenido" id="toc-contenido" class="nav-link" data-scroll-target="#contenido">Contenido</a>
+  <ul class="collapse">
+  <li><a href="#definición-y-por-qué-distribuido" id="toc-definición-y-por-qué-distribuido" class="nav-link" data-scroll-target="#definición-y-por-qué-distribuido">Definición y por qué distribuido</a></li>
+  <li><a href="#recursos-agotables" id="toc-recursos-agotables" class="nav-link" data-scroll-target="#recursos-agotables">Recursos agotables</a></li>
+  <li><a href="#asimetría-de-coste" id="toc-asimetría-de-coste" class="nav-link" data-scroll-target="#asimetría-de-coste">Asimetría de coste</a></li>
+  <li><a href="#árbol-de-ataques-y-ejes" id="toc-árbol-de-ataques-y-ejes" class="nav-link" data-scroll-target="#árbol-de-ataques-y-ejes">Árbol de ataques y ejes</a></li>
+  <li><a href="#spoofing-y-filtrado-de-origen" id="toc-spoofing-y-filtrado-de-origen" class="nav-link" data-scroll-target="#spoofing-y-filtrado-de-origen">Spoofing y filtrado de origen</a></li>
+  <li><a href="#límite-de-paquetes-por-segundo" id="toc-límite-de-paquetes-por-segundo" class="nav-link" data-scroll-target="#límite-de-paquetes-por-segundo">Límite de paquetes por segundo</a></li>
+  <li><a href="#floods-de-capa-3-y-4" id="toc-floods-de-capa-3-y-4" class="nav-link" data-scroll-target="#floods-de-capa-3-y-4">Floods de capa 3 y 4</a></li>
+  <li><a href="#agotamiento-de-estado-tcp" id="toc-agotamiento-de-estado-tcp" class="nav-link" data-scroll-target="#agotamiento-de-estado-tcp">Agotamiento de estado TCP</a></li>
+  <li><a href="#baja-tasa-y-tls" id="toc-baja-tasa-y-tls" class="nav-link" data-scroll-target="#baja-tasa-y-tls">Baja tasa y TLS</a></li>
+  <li><a href="#reflexión-y-amplificación" id="toc-reflexión-y-amplificación" class="nav-link" data-scroll-target="#reflexión-y-amplificación">Reflexión y amplificación</a></li>
+  <li><a href="#ataques-a-dns" id="toc-ataques-a-dns" class="nav-link" data-scroll-target="#ataques-a-dns">Ataques a DNS</a></li>
+  <li><a href="#capa-7-aplicación" id="toc-capa-7-aplicación" class="nav-link" data-scroll-target="#capa-7-aplicación">Capa 7: aplicación</a></li>
+  <li><a href="#otras-capas" id="toc-otras-capas" class="nav-link" data-scroll-target="#otras-capas">Otras capas</a></li>
+  <li><a href="#catálogo-y-recap" id="toc-catálogo-y-recap" class="nav-link" data-scroll-target="#catálogo-y-recap">Catálogo y recap</a></li>
+  </ul></li>
+  <li><a href="#ejercicios" id="toc-ejercicios" class="nav-link" data-scroll-target="#ejercicios">Ejercicios</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">06a · DoS: ataques</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>Un <strong>denial-of-service (DoS)</strong> no roba ni cambia nada: vuelve indisponible un servicio agotando un recurso que necesita. Esta tanda cubre cómo funciona cada ataque; la segunda (botnets, Mirai, detección, mitigación e IA) es otra sesión.</p>
+<section id="objetivos" class="level2">
+<h2 class="anchored" data-anchor-id="objetivos">Objetivos</h2>
+<p>Al terminar esta tanda debes ser capaz de:</p>
+<ul>
+<li>nombrar el recurso que agota cada tipo de ataque;</li>
+<li>calcular cuánto tráfico necesita un ataque;</li>
+<li>explicar los ataques principales en cada capa, con su firma a nivel de paquete;</li>
+<li>calcular el factor de amplificación de un ataque de reflexión;</li>
+<li>decir qué hace de un protocolo un buen reflector;</li>
+<li>nombrar la defensa habitual contra cada ataque.</li>
+</ul>
+</section>
+<section id="contenido" class="level2">
+<h2 class="anchored" data-anchor-id="contenido">Contenido</h2>
+<section id="definición-y-por-qué-distribuido" class="level3">
+<h3 class="anchored" data-anchor-id="definición-y-por-qué-distribuido">Definición y por qué distribuido</h3>
+<ul>
+<li>Seguridad = <strong>confidentiality, integrity, availability</strong>; el DoS ataca la <strong>availability</strong>: el usuario legítimo no consigue el servicio o lo consigue demasiado despacio. El atacante no necesita acceso a los datos ni un fallo lógico: basta con enviar peticiones que el servicio está hecho para aceptar.</li>
+<li>En un <strong>distributed DoS (DDoS)</strong> el tráfico llega de muchas máquinas, normalmente un <em>botnet</em>. El daño se mide en <em>downtime</em>, ingresos perdidos y coste de defensa; también se usa como cobertura de otra intrusión, extorsión («paga o seguimos») o presión política.</li>
+</ul>
+<p>Cuatro razones de <em>why distributed</em>:</p>
+<ol type="1">
+<li><strong>Capacidad agregada:</strong> una máquina no llena un enlace de centro de datos; cien mil dispositivos a 1 Mbit/s sí.</li>
+<li><strong>No hay una sola fuente que bloquear:</strong> filtrar por dirección funciona contra uno, no contra cien mil; cada uno envía poco para parecer normal.</li>
+<li><strong>Atribución difícil:</strong> el tráfico sale de dueños inocentes de dispositivos infectados y lleva direcciones falsificadas.</li>
+<li><strong>Resiliencia:</strong> perder bots no detiene el ataque.</li>
+</ol>
+<p>El detector de SYNs por fuente de la sesión 4 falla: la cuenta por fuente queda por debajo de los umbrales mientras la cuenta por destino explota.</p>
+</section>
+<section id="recursos-agotables" class="level3">
+<h3 class="anchored" data-anchor-id="recursos-agotables">Recursos agotables</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Recurso</th>
+<th>Unidad</th>
+<th>Límite</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>link bandwidth</td>
+<td>bit/s</td>
+<td>uplink de 10 Gbit/s lleno a 10 Gbit/s de cualquier tráfico</td>
+</tr>
+<tr class="even">
+<td>packet processing</td>
+<td>packets/s</td>
+<td>router o firewall reenvía un número fijo de paquetes por segundo, sea su tamaño</td>
+</tr>
+<tr class="odd">
+<td>connection state</td>
+<td>entries</td>
+<td>cola <em>half-open</em> del socket; tabla de <em>connection tracking</em> del firewall</td>
+</tr>
+<tr class="even">
+<td>compute</td>
+<td>CPU time</td>
+<td><em>handshake</em> TLS, consulta a base de datos, expresión regular</td>
+</tr>
+<tr class="odd">
+<td>memory</td>
+<td>bytes</td>
+<td><em>buffers</em> para clientes lentos, <em>buffers</em> de reensamblado</td>
+</tr>
+<tr class="even">
+<td>concurrency</td>
+<td>workers</td>
+<td>hilos del servidor web, conexiones del pool de base de datos</td>
+</tr>
+<tr class="odd">
+<td>money</td>
+<td>cost</td>
+<td>factura de un servicio cloud que escala hacia fuera</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="asimetría-de-coste" class="level3">
+<h3 class="anchored" data-anchor-id="asimetría-de-coste">Asimetría de coste</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">\text</span>{asymmetry} = <span class="fu">\frac</span>{<span class="fu">\text</span>{work done by the victim}}{<span class="fu">\text</span>{work done by the attacker}}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li><strong>Bytes:</strong> reflexión DNS de 60 bytes a varios KB; Memcached de 15 bytes a hasta 750 KB.</li>
+<li><strong>Estado:</strong> un SYN de 60 bytes obliga a guardar una conexión <em>half-open</em> unos 1 minuto.</li>
+<li><strong>Cómputo:</strong> una petición HTTP/2 pequeña lanza una consulta cara; una regex manipulada consume minutos de CPU.</li>
+<li><strong>Tiempo:</strong> un cliente lento retiene un hilo con coste casi nulo para el atacante.</li>
+</ul>
+<p>Defenderse es reducir esa ratio o pagarla en otro sitio.</p>
+</section>
+<section id="árbol-de-ataques-y-ejes" class="level3">
+<h3 class="anchored" data-anchor-id="árbol-de-ataques-y-ejes">Árbol de ataques y ejes</h3>
+<pre class="text"><code>                        denial of service
+        volumetric         state and protocol         application
+     (bandwidth, pps)         (table entries)     (CPU, memory, workers)
+     floods directos,      SYN/ACK floods,          HTTP floods,
+     reflexión,            fragmentos, slow TCP     slow requests,
+     amplificación                                  complejidad algorítmica</code></pre>
+<p>Dos ejes cruzan el árbol: <strong>quién envía</strong> (una o muchas fuentes, real o <em>spoofed</em>) y <strong>cuánto dura</strong> (solo mientras ataca o permanente, como al destruir el firmware). Los ataques grandes mezclan <em>botnet</em>, <em>spoofing</em>, reflexión, amplificación y peticiones baratas de enviar pero caras de atender.</p>
+</section>
+<section id="spoofing-y-filtrado-de-origen" class="level3">
+<h3 class="anchored" data-anchor-id="spoofing-y-filtrado-de-origen">Spoofing y filtrado de origen</h3>
+<ul>
+<li>IP no comprueba la fuente: con un <em>raw socket</em> se escribe cualquier dirección y los routers enrutan solo por destino.</li>
+<li>Funciona en UDP, ICMP y el primer SYN (lo que no espera respuesta); una conexión TCP completa no se falsifica desde lejos porque hay que ver las respuestas.</li>
+<li>Direcciones aleatorias vencen el filtro por fuente; elegidas apuntan la respuesta a la víctima: base de la reflexión.</li>
+<li><strong>Ingress filtering</strong> (BCP 38, RFC 2827) descarta paquetes cuya fuente no es del cliente emisor; <strong>uRPF</strong> (RFC 3704) usa la tabla de rutas. Protege a otros, no a quien lo despliega, así que CAIDA <em>Spoofer</em> sigue hallando redes que dejan salir paquetes falsos.</li>
+</ul>
+</section>
+<section id="límite-de-paquetes-por-segundo" class="level3">
+<h3 class="anchored" data-anchor-id="límite-de-paquetes-por-segundo">Límite de paquetes por segundo</h3>
+<p>Ethernet: 64 B de trama + 8 de <em>preamble</em> + 12 de <em>gap</em> = 84 B = <strong>672 bit</strong> en el cable. Un dispositivo tiene presupuesto en <em>packets per second</em>, así que los paquetes pequeños son el ataque más barato:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">\mathrm</span>{pps}_{<span class="fu">\max</span>} = <span class="fu">\frac</span>{<span class="fu">\text</span>{link rate}}{672<span class="fu">\ \text</span>{bit}}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Enlace</th>
+<th>Máximo</th>
+<th>Tiempo/paquete</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1 Gbit/s</td>
+<td>1,49 millones pps</td>
+<td>672 ns</td>
+</tr>
+<tr class="even">
+<td>10 Gbit/s</td>
+<td>14,9 millones pps</td>
+<td>67 ns</td>
+</tr>
+<tr class="odd">
+<td>100 Gbit/s</td>
+<td>149 millones pps</td>
+<td>6,7 ns</td>
+</tr>
+</tbody>
+</table>
+<p>Un firewall catalogado para 100 Gbit/s de paquetes grandes puede fallar a 10 Gbit/s de pequeños. Se informa en Gbit/s, pps y (en aplicaciones) <em>requests per second</em>: cada cifra rompe un componente.</p>
+</section>
+<section id="floods-de-capa-3-y-4" class="level3">
+<h3 class="anchored" data-anchor-id="floods-de-capa-3-y-4">Floods de capa 3 y 4</h3>
+<ul>
+<li><strong>UDP flood:</strong> datagramas a puertos aleatorios o fijos; el puerto cerrado genera <em>ICMP port unreachable</em> (CPU y ancho de banda de salida), el abierto entrega a la aplicación.</li>
+<li><strong>Fragmented UDP:</strong> datagramas sobre la MTU; solo el primer fragmento trae puertos, así que los filtros <em>stateless</em> no emparejan el resto y el destino guarda fragmentos en memoria.</li>
+<li><strong>ICMP echo flood:</strong> <em>pings</em> a velocidad máxima; simple y a menudo bloqueado, pero funciona contra hosts que responden por CPU.</li>
+<li><strong>Random payload</strong> para burlar filtros por <em>payload</em> de herramientas conocidas; floods <strong>GRE, ESP e IP protocol 0</strong>, que muchos firewalls pasan o inspeccionan mal (Mirai usa GRE).</li>
+</ul>
+<p>Ataques de paquete único contra errores de pila, hoy parcheados:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Nombre</th>
+<th>Año</th>
+<th>Mecanismo</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Ping of Death</td>
+<td>1996</td>
+<td>ICMP echo fragmentado que supera 65 535 bytes y desborda el reensamblado</td>
+</tr>
+<tr class="even">
+<td>Teardrop</td>
+<td>1997</td>
+<td>fragmentos solapados con offsets inconsistentes → longitud negativa</td>
+</tr>
+<tr class="odd">
+<td>Land</td>
+<td>1997</td>
+<td>SYN con fuente = destino (dirección y puerto): el host se habla a sí mismo</td>
+</tr>
+<tr class="even">
+<td>Bonk, Boink</td>
+<td>1997</td>
+<td>fragmentos UDP solapados, variante de Teardrop</td>
+</tr>
+<tr class="odd">
+<td>WinNuke</td>
+<td>1997</td>
+<td>datos TCP <em>out-of-band</em> al puerto 139: cae NetBIOS</td>
+</tr>
+<tr class="even">
+<td>Smurf</td>
+<td>1997</td>
+<td>ICMP echo a difusión con la víctima como fuente: todos le responden</td>
+</tr>
+<tr class="odd">
+<td>Fraggle</td>
+<td>1998</td>
+<td>igual con UDP echo o <em>chargen</em></td>
+</tr>
+</tbody>
+</table>
+<p>Smurf se frenó con RFC 2644 (los routers dejan de reenviar difusiones dirigidas); fue el primer ataque de amplificación masiva y su factor igualaba el número de hosts de la red. La clase de fallo persiste: <strong>SegmentSmack</strong> (CVE-2018-5390, 2018) hace al kernel de Linux gastar un núcleo reordenando segmentos TCP fuera de orden; <strong>FragmentSmack</strong> (CVE-2018-5391) con fragmentos IP; <strong>SACK Panic</strong> (CVE-2019-11477, 2019) usa un desbordamiento de entero en acknowledgement selectivo y unos pocos paquetes tumban el kernel. Necesitan poco tráfico: la detección por tasa no ve nada; la firma está en el contenido y la defensa es parchear.</p>
+</section>
+<section id="agotamiento-de-estado-tcp" class="level3">
+<h3 class="anchored" data-anchor-id="agotamiento-de-estado-tcp">Agotamiento de estado TCP</h3>
+<p>Un socket a la escucha tiene dos colas acotadas: <strong>SYN queue</strong> (<em>half-open</em>, SYN_RECV) y <strong>accept queue</strong> (completadas que la aplicación aún no acepta, ESTABLISHED). Cualquiera que se llene hace descartar conexiones; cada entrada <em>half-open</em> cuesta memoria y un temporizador del SYN+ACK.</p>
+<ul>
+<li><strong>SYN flood:</strong> SYNs sin el ACK final, desde fuentes falsificadas. <code>tcp_synack_retries=5</code> en Linux: esperas 1, 2, 4, 8, 16 y 32 s → entrada viva ~<strong>63 s</strong>; con cola de 1024, <code>rate ≥ 1024/63 ≈ 16 SYN/s</code>, unos <strong>10 kbit/s</strong> a 74 B/trama. No va de bandwidth: un flujo lento basta. Firma en <em>flow data</em>: <em>flows</em> de un paquete a un puerto, muchos SYNs sin respuesta y muchas fuentes. Los floods grandes atacan la CPU de la pila y de los firewalls.</li>
+<li><strong>SYN cookies</strong> (Bernstein, 1996): con la cola llena no se guarda nada; el estado va en el número de secuencia inicial del SYN+ACK (hash con clave de la 4-tupla, contador de tiempo grueso, índice en tabla de MSS). Al llegar el ACK, <code>ack − 1</code> debe coincidir con el hash de un contador reciente; una fuente falsa nunca lo envía. Costes: se pierden TCP options (<em>window scale</em>, SACK salvo <em>timestamps</em>) y sigue gastando CPU; <code>tcp_syncookies=1</code> las activa solo al desbordar. El <strong>SYN proxy</strong> (firewall o <em>load balancer</em>) responde con cookies y abre la conexión real solo tras la respuesta del cliente.</li>
+<li><strong>ACK, RST y FIN floods:</strong> paquetes sin conexión; el host responde con reset o descarta (barato), pero el dispositivo <em>stateful</em> va por la vía lenta (lookup, veredicto, log). Un flood SYN+ACK hace responder con resets; flags raros (todos, ninguno, SYN con FIN) prueban casos límite. Defensa: filtrado <em>stateless</em> a velocidad de línea delante y SYN proxy.</li>
+<li><strong>Connection tracking exhaustion:</strong> firewalls, NAT y <em>load balancers</em> guardan una entrada por <em>flow</em> (segundos para TCP a medio abrir, días para establecido); en Linux <code>nf_conntrack_max</code> y al llenarse «table full, dropping packet». Un paquete UDP a un puerto nuevo crea una entrada que vive decenas de segundos y se caen también flujos legítimos. Defensa: dimensionar tablas, <em>timeouts</em> cortos, no hacer <em>tracking</em> donde no hace falta y filtrar antes del salto <em>stateful</em>.</li>
+<li><strong>Connection floods:</strong> completan el <em>handshake</em> desde direcciones reales y lo mantienen abierto; cookies y filtros de <em>spoofing</em> no ayudan, se agotan <em>file descriptors</em>, hilos o memoria. <strong>TCP STOMP</strong> inunda ACK y PUSH dentro de la conexión (Mirai). <strong>Sockstress</strong> (2008) anuncia ventana de recepción cero: pocos paquetes, mucha memoria. Defensa: límite por fuente, <em>timeouts</em> cortos y detección por comportamiento.</li>
+</ul>
+</section>
+<section id="baja-tasa-y-tls" class="level3">
+<h3 class="anchored" data-anchor-id="baja-tasa-y-tls">Baja tasa y TLS</h3>
+<ul>
+<li><strong>Shrew attack</strong> (Kuzmanovic y Knightly, 2003): TCP retransmite tras <em>timeout</em> ≥ 1 s; un <em>burst</em> de ~un RTT cada segundo llena la cola del cuello de botella, los flujos esperan y reinician justo para el siguiente. Tasa media baja, <em>throughput</em> casi cero: los detectores que promedian segundos no ven nada.</li>
+<li><strong>Pulse wave:</strong> <em>bursts</em> muy fuertes cada pocos minutos; cada uno desborda una mitigación que tarda en reaccionar y las pausas hacen parecer innecesario el filtrado permanente. Se detecta con resolución de milisegundos, análisis espectral de la tasa o retransmisiones por <em>flow</em>.</li>
+</ul>
+<p>El <em>handshake</em> TLS cuesta al servidor una operación con clave privada: con <strong>RSA</strong> la asimetría era enorme; con <strong>ECDHE</strong> ambas partes trabajan y la ratio baja, pero el servidor sigue pagando más. <strong>THC-SSL-DOS</strong> (2011) pide reiterados <em>handshakes</em> dentro de una conexión (<em>renegotiation</em>); hoy se limitan o desactivan. Un <strong>handshake flood</strong> abre y detiene conexiones o envía datos inválidos tras el primer mensaje. Cifrado: el defensor solo ve tasas, tamaños y <em>timing</em>. Defensa: terminar TLS en una capa que escale (CDN, <em>load balancer</em> con aceleración), limitar por fuente y usar <em>session resumption</em>.</p>
+</section>
+<section id="reflexión-y-amplificación" class="level3">
+<h3 class="anchored" data-anchor-id="reflexión-y-amplificación">Reflexión y amplificación</h3>
+<p>El atacante falsifica la fuente de peticiones pequeñas a servidores públicos, que responden a la víctima:</p>
+<pre class="text"><code>attacker / bots → small request, source = victim → reflectors → large reply → victim</code></pre>
+<p>La víctima ve servidores legítimos con direcciones válidas y nunca al atacante: bloquear esas fuentes bloquearía servidores que quizá necesita. Hace falta UDP (o protocolo que responda antes de verificar) y poder falsificar la fuente. La <strong>reflexión</strong> esconde; la <strong>amplificación</strong> agranda.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode latex code-with-copy"><code class="sourceCode latex"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">\mathrm</span>{BAF} = <span class="fu">\frac</span>{<span class="fu">\text</span>{UDP payload bytes sent by reflector}}{<span class="fu">\text</span>{UDP payload bytes of request}}, <span class="fu">\qquad</span> <span class="fu">\mathrm</span>{PAF} = <span class="fu">\frac</span>{<span class="fu">\#\text</span>{ reply packets}}{<span class="fu">\#\text</span>{ request packets}}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>BAF importa si el límite es bandwidth, PAF si es pps. Con <code>b</code> bit/s de peticiones, la víctima recibe ~<code>b × BAF</code>: <strong>10 Mbit/s × 50 = 500 Mbit/s</strong>; 10 Gbit/s a Memcached superaría cualquier enlace (en la práctica limitan los reflectores y sus uplinks). Se informa del factor de la mejor petición conocida. Factores de Rossow (2014), US-CERT TA14-017A y TA18-057A:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Protocolo</th>
+<th>Puerto</th>
+<th>Petición</th>
+<th>BAF</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Memcached</td>
+<td>11211</td>
+<td><code>get</code> de valor grande</td>
+<td>10 000–51 200</td>
+</tr>
+<tr class="even">
+<td>NTP</td>
+<td>123</td>
+<td><code>monlist</code> (600 clientes)</td>
+<td>557</td>
+</tr>
+<tr class="odd">
+<td>CharGen</td>
+<td>19</td>
+<td>cualquier datagrama</td>
+<td>359</td>
+</tr>
+<tr class="even">
+<td>QOTD</td>
+<td>17</td>
+<td>cualquier datagrama</td>
+<td>140</td>
+</tr>
+<tr class="odd">
+<td>Quake 3</td>
+<td>27960</td>
+<td><em>server status</em></td>
+<td>64</td>
+</tr>
+<tr class="even">
+<td>CLDAP</td>
+<td>389</td>
+<td>rootDSE search</td>
+<td>56–70</td>
+</tr>
+<tr class="odd">
+<td>DNS</td>
+<td>53</td>
+<td>ANY / DNSSEC con EDNS0</td>
+<td>28–54</td>
+</tr>
+<tr class="even">
+<td>SSDP</td>
+<td>1900</td>
+<td>M-SEARCH</td>
+<td>31</td>
+</tr>
+<tr class="odd">
+<td>Kad</td>
+<td>4672</td>
+<td>peer list</td>
+<td>16</td>
+</tr>
+<tr class="even">
+<td>Portmap</td>
+<td>111</td>
+<td>GETPORT, DUMP</td>
+<td>7–28</td>
+</tr>
+<tr class="odd">
+<td>SNMPv2</td>
+<td>161</td>
+<td>GetBulk</td>
+<td>6</td>
+</tr>
+<tr class="even">
+<td>NetBIOS, BitTorrent</td>
+<td>137, 6881</td>
+<td>name query, file search</td>
+<td>4</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>NTP monlist:</strong> 8 bytes devuelven las últimas 600 direcciones, seis por paquete hasta 100; <code>ntpd 4.2.7p26</code> eliminó el comando.</li>
+<li><strong>Memcached:</strong> antes de 1.5.6 escuchaba UDP; se guarda un valor de hasta 1 MB y se envía <code>get</code> falsificado, partido en muchos datagramas; desactivar UDP lo acabó.</li>
+<li><strong>CLDAP</strong> en controladores Windows, <strong>SSDP</strong>/WS-Discovery de dispositivos domésticos, <strong>DNS</strong> con EDNS0 para pasar de 512 bytes, <strong>CharGen/QOTD</strong> en impresoras viejas, y Ubiquiti discovery (10001), mDNS, TFTP, RIPv1, SNMP.</li>
+</ul>
+<p>Buen reflector cumple cuatro condiciones: UDP o responde antes de verificar; sin autenticación; respuesta mayor en bytes, paquetes o ambos; muchos servidores expuestos (servicio no pensado para ser público). La lista cambia cada año, el mecanismo no. TCP también refleja: <strong>SYN+ACK reflection</strong> (falsos SYNs → SYN+ACK retransmitidos, ganancia en paquetes no en bytes) y <strong>middlebox reflection</strong> (Bock et al., 2021: firewalls y censura responden con página grande sin handshake, cientos de miles de dispositivos). En la práctica: <strong>multi-vector</strong>, <strong>carpet bombing</strong> (cientos de Mbit/s por dirección de un prefijo, ninguna salta su umbral), listas de reflectores y <strong>AmpPot</strong> (Krämer et al., 2015: reflector falso que aprende víctimas y protocolos, no ve el tráfico de ellas). Defensa en el reflector: cerrar, restringir direcciones o <strong>response rate limiting (RRL)</strong> en DNS.</p>
+</section>
+<section id="ataques-a-dns" class="level3">
+<h3 class="anchored" data-anchor-id="ataques-a-dns">Ataques a DNS</h3>
+<p>DNS es dependencia de casi todo servicio (caen sus name servers y el dominio entero es inalcanzable) y herramienta del atacante (resolvers abiertos que reflejan y amplifican). Peticiones pequeñas y válidas, respuestas desde unos pocos resolvers grandes. Tres grupos: floods al autoritativo, floods al resolver y ataques a la complejidad del protocolo.</p>
+<ul>
+<li><strong>Random subdomain / water torture:</strong> nombres inexistentes aleatorios (<code>A1I2C3.ehu.eus</code>) bajo el dominio víctima; sin caché, todos los resolvers reenvían y llegan <strong>NXDOMAIN</strong>. El tráfico sale de resolvers legítimos (origen inútil) y se saturan los ISP; Mirai lo trae como vector <code>dns</code> y estuvo en el ataque a Dyn. Firma: muchas consultas con etiquetas de alta entropía y mucho NXDOMAIN; el <em>negative caching</em> no ayuda porque cada nombre es nuevo.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Ataque</th>
+<th>Año</th>
+<th>Mecanismo</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>NXNSAttack</td>
+<td>2020</td>
+<td>referral con muchos NS y sin direcciones: una consulta da &gt; 1000 paquetes a la víctima</td>
+</tr>
+<tr class="even">
+<td>TsuNAME</td>
+<td>2021</td>
+<td>dos zonas con name servers en bucle: resolvers sin detección vuelven a preguntar</td>
+</tr>
+<tr class="odd">
+<td>KeyTrap</td>
+<td>2024</td>
+<td>DNSKEY y RRSIG con el mismo <em>key tag</em>: probar cada clave con cada firma; 1 paquete = 2 000 000× instrucciones CPU y 16 h de parada (CVE-2023-50387)</td>
+</tr>
+</tbody>
+</table>
+<p>Son complejidad algorítmica: cuestan un paquete y se arreglan con un límite en el código, no con un filtro de red.</p>
+</section>
+<section id="capa-7-aplicación" class="level3">
+<h3 class="anchored" data-anchor-id="capa-7-aplicación">Capa 7: aplicación</h3>
+<p>«Layer 7» es la capa de aplicación OSI (el modelo TCP/IP de las demás diapositivas no separa sesión, presentación y aplicación). Peticiones y conexiones válidas desde direcciones reales: el filtro de red no ve nada raro y unos pocos miles de rps bastan. El coste está detrás (consulta, plantilla, búsqueda, login, llamada a otro servicio). El atacante imita personas con cabeceras y cookies reales, secuencias realistas y <em>headless browsers</em>; sobre TLS el dispositivo de red no lee la petición y la defensa debe estar donde se descifra.</p>
+<ul>
+<li><strong>GET flood</strong> con <em>cache busting</em> (query aleatoria) para forzar <em>miss</em> e ir al <em>origin</em>; <strong>POST flood</strong> con cuerpo que hay que procesar; <strong>expensive endpoints</strong> (búsqueda, exportación, informe); <em>user agents</em> y <em>headers</em> aleatorios; <strong>browser bots</strong> que resuelven JavaScript; <strong>direct to origin</strong> evitando el CDN.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Ataque</th>
+<th>Mecanismo</th>
+<th>Recurso</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Slowloris (2009)</td>
+<td>cabeceras una línea cada 10–15 s, sin terminar la petición</td>
+<td>hilos del servidor</td>
+</tr>
+<tr class="even">
+<td>R.U.D.Y.</td>
+<td>POST con Content-Length enorme, cuerpo a un byte por vez</td>
+<td>workers, buffers</td>
+</tr>
+<tr class="odd">
+<td>Slow read (2012)</td>
+<td>petición normal y ventana TCP de recepción diminuta</td>
+<td>memoria, send buffers, workers</td>
+</tr>
+<tr class="even">
+<td>Slow range</td>
+<td>muchas peticiones Range pequeñas de un archivo grande</td>
+<td>I/O, workers</td>
+</tr>
+</tbody>
+</table>
+<p>Pocos bytes por segundo y conexión: ancho de banda mínimo, víctimas fácil son servidores con un hilo por conexión (Apache prefork/worker). Defensa: <em>timeouts</em> de cabeceras y cuerpo, tasa mínima, límite por fuente y <em>reverse proxy</em> que bufferice la petición completa.</p>
+<p><strong>HTTP/2</strong> multiplexa <em>streams</em> en una conexión y el servidor limita los abiertos a ~100. <strong>Rapid Reset</strong> (CVE-2023-44487, ago–oct 2023) abre y cancela con RST_STREAM: el cancelado no cuenta, el límite nunca se aplica, <strong>398 M rps</strong> contra Google. <strong>CONTINUATION flood</strong> (2024) nunca envía END_HEADERS y el servidor acumula cabeceras sin límite (CVE-2024-27983 en Node.js). <strong>MadeYouReset</strong> (2025, CVE-2025-8671) provoca un error que hace que el servidor envíe el reset: stream cerrado, trabajo continuo. Causa común: limitar streams abiertos no acota el trabajo por conexión; defensa: límite de resets y de tamaño de cabeceras, y parches.</p>
+<ul>
+<li><strong>HashDoS</strong> (2011): parámetros que colisionan en la tabla hash, n inserciones en <code>O(n²)</code>; semilla aleatoria lo arregla. <strong>ReDoS</strong>: regex con grupo anidado como <code>(a+)+</code> y ancla de fin de línea retrocede exponencialmente con <code>aaaa...!</code> y retiene una CPU minutos; los apagones de Stack Overflow (2016) y Cloudflare (2019) vinieron de regex y <strong>no fueron ataques</strong>. Ordenaciones, parseos y plantillas tienen el mismo problema (SegmentSmack). Defensa: regex de tiempo lineal, hashing aleatorizado y presupuesto por petición.</li>
+<li><strong>Bombas:</strong> entity expansion XML (»billion laughs«, 1 KB → GB), compresión (<strong>42.zip</strong>, 42 KB → 4,5 PB), GraphQL con anidación/alias/páginas sin límite y <strong>Apache Range</strong> (2011, CVE-2011-3192) con cientos de rangos solapados. Defensa: límites de tamaño, profundidad y expansión, parsers con presupuesto.</li>
+<li><strong>Amplificación de aplicación:</strong> pingback de WordPress (<code>pingback.ping</code>) hace que miles de sitios hagan fetch de una URL; también webhooks, previsualizaciones y proxies de imagen. Un <em>request</em> al front genera muchos a servicios internos (<em>cache miss storm</em>). <strong>XML-RPC multicall</strong> mete cientos de logins en una petición: el rate limit no limita intentos. Formularios de email/SMS inundan buzones y teléfonos (<strong>SMS pumping</strong>).</li>
+<li><strong>Business logic:</strong> login flood (bcrypt lento por intento), account lockout (bloquear todas las cuentas), denial of inventory (bots llenan cestas), scraping de baja tasa y muchas direcciones, creación de recursos (registros, subidas, trabajos). Sin tráfico mal formado: hay que saber qué es uso normal.</li>
+<li><strong>Denial of wallet</strong> (<em>economic denial of sustainability</em>): el servicio escala y envía la factura; afecta a serverless, object storage, API gateways y llamadas a modelos externos. Defensa: presupuestos y alarmas, rate limits, autenticación antes de operaciones caras y filtro delante de la capa que escala.</li>
+</ul>
+</section>
+<section id="otras-capas" class="level3">
+<h3 class="anchored" data-anchor-id="otras-capas">Otras capas</h3>
+<ul>
+<li><strong>Local/radio:</strong> los <em>management frames</em> 802.11 no están autenticados (falsificar <em>deauthentication</em> desconecta; 802.11w lo arregla); <em>jamming</em> (Wi-Fi, GSM, GNSS, sensores, con hardware); <strong>DHCP starvation</strong> con MAC falsas; <strong>MAC flooding</strong> (switch en modo <em>hub</em>); flood de <strong>router advertisements</strong> IPv6. Solo desde dentro o en alcance de radio: <em>port security</em>, DHCP snooping, RA guard.</li>
+<li><strong>Enrutamiento/control plane:</strong> <strong>BGP hijack/leak</strong> (Pakistan Telecom 2008 anunció un prefijo de YouTube y lo tumó horas; Facebook oct 2021 retiró sus rutas y su DNS quedó inalcanzable, sin ser ataque); floods a la CPU de gestión del router; abuso de <em>blackholing</em> (detiene ataque y servicio). Defensa: <strong>RPKI</strong>, filtrado de rutas, <em>control-plane policing</em> y autenticación de sesiones.</li>
+<li><strong>Permanente:</strong> <em>phlashing</em> borra el firmware; <strong>BrickerBot</strong> (2017) entraba por Telnet con claves por defecto, borraba almacenamiento y ajustes del kernel (miles de dispositivos; su autor quería quitar los que Mirai podía usar). Defensa: firmware firmado, <em>secure boot</em>, sin gestión en Internet y modo de recuperación.</li>
+</ul>
+</section>
+<section id="catálogo-y-recap" class="level3">
+<h3 class="anchored" data-anchor-id="catálogo-y-recap">Catálogo y recap</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Ataque</th>
+<th>Capa</th>
+<th>Recurso</th>
+<th>Spoof</th>
+<th>Defensa</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>UDP, ICMP flood</td>
+<td>3, 4</td>
+<td>bandwidth, pps</td>
+<td>sí</td>
+<td>filtrado upstream</td>
+</tr>
+<tr class="even">
+<td>GRE, ESP flood</td>
+<td>3</td>
+<td>pps</td>
+<td>sí</td>
+<td>filtrar protocolos sin uso</td>
+</tr>
+<tr class="odd">
+<td>fragment flood</td>
+<td>3</td>
+<td>memoria, ACLs</td>
+<td>sí</td>
+<td>descartar fragmentos, límites</td>
+</tr>
+<tr class="even">
+<td>Ping of Death, Teardrop, Land</td>
+<td>3, 4</td>
+<td>fallo de pila</td>
+<td>sí</td>
+<td>parche</td>
+</tr>
+<tr class="odd">
+<td>Smurf, Fraggle</td>
+<td>3</td>
+<td>bandwidth</td>
+<td>necesario</td>
+<td>sin difusión dirigida</td>
+</tr>
+<tr class="even">
+<td>SYN flood</td>
+<td>4</td>
+<td>SYN queue</td>
+<td>sí</td>
+<td>cookies, proxy</td>
+</tr>
+<tr class="odd">
+<td>ACK, RST, FIN flood</td>
+<td>4</td>
+<td>devices stateful</td>
+<td>sí</td>
+<td>filtro stateless</td>
+</tr>
+<tr class="even">
+<td>connection flood, STOMP</td>
+<td>4</td>
+<td>conexiones</td>
+<td>no</td>
+<td>límites por fuente</td>
+</tr>
+<tr class="odd">
+<td>Sockstress</td>
+<td>4</td>
+<td>memoria</td>
+<td>no</td>
+<td>timeouts, parches</td>
+</tr>
+<tr class="even">
+<td>conntrack exhaustion</td>
+<td>3, 4</td>
+<td>entradas de tabla</td>
+<td>sí</td>
+<td>dimensionar, no tracking</td>
+</tr>
+<tr class="odd">
+<td>Shrew, pulse wave</td>
+<td>4</td>
+<td>colas, timers</td>
+<td>no</td>
+<td>detección con tiempo fino</td>
+</tr>
+<tr class="even">
+<td>reflection, amplification</td>
+<td>3, 4, 7</td>
+<td>bandwidth</td>
+<td>necesario</td>
+<td>cerrar reflectores, scrubbing</td>
+</tr>
+<tr class="odd">
+<td>SYN+ACK, middlebox reflection</td>
+<td>4</td>
+<td>pps, bandwidth</td>
+<td>necesario</td>
+<td>ingress filtering</td>
+</tr>
+<tr class="even">
+<td>TLS handshake, renegotiation</td>
+<td>5, 6</td>
+<td>CPU</td>
+<td>no</td>
+<td>offload, límites</td>
+</tr>
+</tbody>
+</table>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Ataque</th>
+<th>Capa</th>
+<th>Recurso</th>
+<th>Defensa</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>HTTP GET, POST flood</td>
+<td>7</td>
+<td>CPU, back end</td>
+<td>caché, rate limit, challenge</td>
+</tr>
+<tr class="even">
+<td>Slowloris, R.U.D.Y., slow read</td>
+<td>7</td>
+<td>workers, memoria</td>
+<td>timeouts, servidor event-driven</td>
+</tr>
+<tr class="odd">
+<td>Rapid Reset, CONTINUATION, MadeYouReset</td>
+<td>7</td>
+<td>CPU, memoria</td>
+<td>límites de resets y cabeceras, parches</td>
+</tr>
+<tr class="even">
+<td>HashDoS, ReDoS, XML bomb, zip bomb</td>
+<td>7</td>
+<td>CPU, memoria</td>
+<td>límites de entrada, parseos seguros</td>
+</tr>
+<tr class="odd">
+<td>pingback, URL fetch abuse</td>
+<td>7</td>
+<td>bandwidth</td>
+<td>desactivar, allowlist</td>
+</tr>
+<tr class="even">
+<td>login, lockout, SMS pumping, scraping, inventory</td>
+<td>7</td>
+<td>CPU, dinero, cuentas</td>
+<td>rate limit, identidad, challenge</td>
+</tr>
+<tr class="odd">
+<td>random subdomain</td>
+<td>7, DNS</td>
+<td>autoritativos</td>
+<td>filtrado en resolver, anycast</td>
+</tr>
+<tr class="even">
+<td>NXNSAttack, TsuNAME, KeyTrap</td>
+<td>7, DNS</td>
+<td>CPU del resolver</td>
+<td>parches, límites</td>
+</tr>
+<tr class="odd">
+<td>denial of sustainability</td>
+<td>7</td>
+<td>dinero</td>
+<td>presupuestos, filtros</td>
+</tr>
+<tr class="even">
+<td>Wi-Fi deauth, jamming</td>
+<td>1, 2</td>
+<td>radio</td>
+<td>802.11w, detección</td>
+</tr>
+<tr class="odd">
+<td>DHCP starvation, MAC flood, RA flood</td>
+<td>2, 3</td>
+<td>tablas</td>
+<td>funciones del switch</td>
+</tr>
+<tr class="even">
+<td>BGP hijack, leak, blackhole abuse</td>
+<td>3</td>
+<td>enrutamiento</td>
+<td>RPKI, filtros</td>
+</tr>
+<tr class="odd">
+<td>BrickerBot, phlashing</td>
+<td>firmware</td>
+<td>el dispositivo</td>
+<td>firmware firmado</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Recap:</strong> (1) DoS agota bandwidth, paquetes, estado, CPU, memoria, workers o dinero y la asimetría fija el tráfico necesario; (2) floods y ataques de estado están en capas 3–4 y un SYN flood solo necesita ~16 SYN/s para llenar 1024 entradas (cookies y proxies quitan el estado); (3) reflexión y amplificación usan <em>spoofing</em> y servidores abiertos, factor de unos pocos a 51 200, cura en reflectores e <em>ingress filtering</em>; (4) aplicación = peticiones válidas y coste algorítmico (HTTP floods, slow, Rapid Reset, ReDoS, DNS); (5) radio, switch, enrutamiento y firmware exigen acceso local y la defensa está ahí.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Cifras que hay que saber
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>7</strong> recursos: bandwidth (bit/s), packet processing (pps), connection state (entries), compute (CPU), memory (bytes), concurrency (workers), money (cost).</li>
+<li>Ethernet <strong>84 B = 672 bit</strong> (64 + 8 + 12): 1 Gbit/s → <strong>1,49 M pps</strong> (672 ns); 10 Gbit/s → <strong>14,9 M pps</strong> (67 ns); 100 Gbit/s → <strong>149 M pps</strong> (6,7 ns).</li>
+<li>SYN flood: <code>tcp_synack_retries=5</code>, esperas 1/2/4/8/16/32 s → <strong>~63 s</strong>; <code>1024/63 ≈ 16 SYN/s</code> ≈ <strong>10 kbit/s</strong> a 74 B/trama.</li>
+<li><strong>12</strong> reflectores; Memcached <strong>10 000–51 200</strong>, NTP <strong>557</strong> (8 bytes, 600 clientes, <code>4.2.7p26</code>), CharGen <strong>359</strong>, QOTD <strong>140</strong>, DNS <strong>28–54</strong>, CLDAP <strong>56–70</strong>; <strong>10 Mbit/s × 50 = 500 Mbit/s</strong>.</li>
+<li>KeyTrap: <strong>2 000 000×</strong> instrucciones, <strong>16 h</strong>, CVE-2023-50387. HTTP/2: <strong>100 streams</strong>, Rapid Reset <strong>398 M rps</strong> (CVE-2023-44487), MadeYouReset CVE-2025-8671. 42.zip: <strong>42 KB → 4,5 PB</strong>. Smurf 1997 / Fraggle 1998, RFC 2644.</li>
+</ul>
+</div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>Trampas de examen
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li>DoS <strong>no roba ni modifica datos</strong> ni necesita fallo lógico: ataca la <em>availability</em>.</li>
+<li>El detector de SYNs <strong>por fuente</strong> falla en un DDoS: cada fuente está por debajo del umbral mientras el destino se hunde.</li>
+<li>Un SYN flood <strong>no va de bandwidth</strong> (16 SYN/s ≈ 10 kbit/s); no lo confundas con floods de paquetes pequeños, que agotan pps.</li>
+<li>La detección <strong>por tasa</strong> no ve SegmentSmack, SACK Panic, Shrew, KeyTrap ni ReDoS: la firma está en el contenido, en el <em>timing</em> de milisegundos o en la complejidad; la solución suele ser parche o límite en código.</li>
+<li>El <em>spoofing</em> funciona solo <strong>antes de la respuesta</strong> (UDP, ICMP, primer SYN), nunca en una conexión TCP completa a distancia.</li>
+<li>No confundas <strong>BAF</strong> (bytes de payload) con <strong>PAF</strong> (número de paquetes): dependen de qué límite tenga la víctima.</li>
+<li>BCP 38 y uRPF <strong>protegen a otros</strong>, no a quien los despliega; por eso CAIDA sigue viendo fuentes falsas.</li>
+<li>Las SYN cookies evitan estado pero <strong>pierden TCP options</strong> y siguen gastando CPU; con <code>tcp_syncookies=1</code> solo actúan al desbordar la cola. No sirven contra connection floods (conexiones válidas).</li>
+<li>Limitar <em>streams</em> abiertos en HTTP/2 <strong>no acota el trabajo por conexión</strong>: de ahí Rapid Reset, CONTINUATION y MadeYouReset.</li>
+<li>Los apagones de Stack Overflow (2016) y Cloudflare (2019) por ReDoS <strong>no fueron ataques</strong>.</li>
+<li>El DoS normal se recupera al parar; <em>phlashing</em> es permanente; el retiro de rutas de Facebook (2021) no fue un ataque.</li>
+<li>Las 4 diapositivas finales del PDF (PHP, oct 2026, CVE-2026-109618/109619) son RCE y el propio material dice que <strong>no es DoS ni está en el temario</strong>.</li>
+</ul>
+</div>
+</div>
+</section>
+</section>
+<section id="ejercicios" class="level2">
+<h2 class="anchored" data-anchor-id="ejercicios">Ejercicios</h2>
+<p>Límite de paquetes de un enlace de 10 Gbit/s con tramas mínimas:</p>
+<div>
+<div id="pyodide-1" class="exercise-cell">
+
+</div>
+<script type="pyodide-1-contents">
+eyJhdHRyIjp7ImVkaXQiOnRydWUsImV2YWwiOnRydWV9LCJjb2RlIjoiaW1wb3J0IG51bXB5IGFzIG5wXG50YXNhID0gMTBlOVxuYml0cyA9ICg2NCArIDggKyAxMikgKiA4XG5wcHMgPSB0YXNhIC8gYml0c1xucHJpbnQoZlwiYml0cyBwb3IgdHJhbWE6IHtiaXRzfSwgcHBzX21heDoge3BwcyAvIDFlNjouMmZ9IE0sIG5zL3BhcXVldGU6IHsxZTkgLyBwcHM6LjFmfVwiKSJ9
+</script>
+</div>
+<p>Factor de amplificación y tráfico en la víctima:</p>
+<div>
+<div id="pyodide-2" class="exercise-cell">
+
+</div>
+<script type="pyodide-2-contents">
+eyJhdHRyIjp7ImVkaXQiOnRydWUsImV2YWwiOnRydWV9LCJjb2RlIjoiaW1wb3J0IG51bXB5IGFzIG5wXG5wZXRpY2lvbiA9IG5wLmFycmF5KFs2MCwgOCwgMTVdKVxucmVzcHVlc3RhID0gbnAuYXJyYXkoWzMwMDAsIDQ0NTYsIDc1MF8wMDBdKVxucHJpbnQoXCJCQUY6XCIsIG5wLnJvdW5kKHJlc3B1ZXN0YSAvIHBldGljaW9uLCAxKSlcbnByaW50KFwidmljdGltYSBjb24gZmFjdG9yIDUwOlwiLCAxMGU2ICogNTAgLyAxZTYsIFwiTWJpdC9zXCIpIn0=
+</script>
+</div>
+<p>Completa la tasa mínima de SYN que llena una cola de 1024 entradas:</p>
+<div>
+<div id="pyodide-3" class="exercise-cell">
+
+</div>
+<script type="pyodide-3-contents">
+eyJhdHRyIjp7ImVkaXQiOnRydWUsImV2YWwiOnRydWUsImV4ZXJjaXNlIjoic3luX3JhdGUifSwiY29kZSI6IlEgPSAxMDI0XG5saWZldGltZV9zID0gNjNcbnJhdGUgPSBfX19fX18gLyBfX19fX19cbnByaW50KGZcInJhdGUg4omlIHtyYXRlOi4xZn0gU1lOL3M7IGEgNzQgQi90cmFtYToge3JhdGUgKiA3NCAqIDggLyAxMDAwOi4xZn0ga2JpdC9zXCIpIn0=
+</script>
+</div>
+<div class="hint webr-ojs-exercise exercise-hint d-none" data-exercise="syn_rate">
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Note
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>La cola admite Q entradas y cada una ocupa un hueco durante <code>lifetime_s</code> segundos: divide capacidad entre tiempo de vida.</p>
+</div>
+</div>
+</div>
+<div class="webr-ojs-exercise exercise-solution d-none" data-exercise="syn_rate">
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Tip
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><code>rate = Q / lifetime_s = 1024 / 63 ≈ 16,25 SYN/s</code> → unas <strong>16 SYN/s</strong>, que a 74 B/trama son ~<strong>10 kbit/s</strong>: un SYN flood no es un problema de ancho de banda.</p>
+</div>
+</div>
+</div>
+<p><strong>Fuente:</strong> <a href="https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/docs/sessions/session-06/session-06-theory-1-attacks.pdf">session-06-theory-1-attacks.pdf</a></p>
+
+
+<script type="pyodide-data">
+eyJvcHRpb25zIjp7ImVudiI6eyJQTE9UTFlfUkVOREVSRVIiOiJwbG90bHlfbWltZXR5cGUifSwiaW5kZXhVUkwiOiJodHRwczovL2Nkbi5qc2RlbGl2ci5uZXQvcHlvZGlkZS92MC4yOC4xL2Z1bGwvIn0sInBhY2thZ2VzIjp7InBrZ3MiOlsicHlvZGlkZV9odHRwIiwibWljcm9waXAiLCJpcHl0aG9uIiwibnVtcHkiLCJwYW5kYXMiLCJtYXRwbG90bGliIiwic2Npa2l0LWxlYXJuIl19fQ==
+</script>
+<script type="ojs-module-contents">
+eyJjb250ZW50cyI6W3siY2VsbE5hbWUiOiJweW9kaWRlLTMiLCJpbmxpbmUiOmZhbHNlLCJtZXRob2ROYW1lIjoiaW50ZXJwcmV0Iiwic291cmNlIjoidmlld29mIF9weW9kaWRlX2VkaXRvcl8zID0ge1xuICBjb25zdCB7IFB5b2RpZGVFeGVyY2lzZUVkaXRvciwgYjY0RGVjb2RlIH0gPSB3aW5kb3cuX2V4ZXJjaXNlX29qc19ydW50aW1lO1xuXG4gIGNvbnN0IHNjcmlwdENvbnRlbnQgPSBkb2N1bWVudC5xdWVyeVNlbGVjdG9yKGBzY3JpcHRbdHlwZT1cXFwicHlvZGlkZS0zLWNvbnRlbnRzXFxcIl1gKS50ZXh0Q29udGVudDtcbiAgY29uc3QgYmxvY2sgPSBKU09OLnBhcnNlKGI2NERlY29kZShzY3JpcHRDb250ZW50KSk7XG5cbiAgLy8gRGVmYXVsdCBleGVyY2lzZSBjb25maWd1cmF0aW9uXG4gIGNvbnN0IG9wdGlvbnMgPSBPYmplY3QuYXNzaWduKFxuICAgIHtcbiAgICAgIGlkOiBcInB5b2RpZGUtMy1jb250ZW50c1wiLFxuICAgICAgZW52aXI6IGBleGVyY2lzZS1lbnYtJHtibG9jay5hdHRyLmV4ZXJjaXNlfWAsXG4gICAgICBlcnJvcjogZmFsc2UsXG4gICAgICBjYXB0aW9uOiAnRXhlcmNpc2UnLFxuICAgIH0sXG4gICAgYmxvY2suYXR0clxuICApO1xuXG4gIGNvbnN0IGVkaXRvciA9IG5ldyBQeW9kaWRlRXhlcmNpc2VFZGl0b3IocHlvZGlkZU9qcy5weW9kaWRlUHJvbWlzZSwgYmxvY2suY29kZSwgb3B0aW9ucyk7XG4gIHJldHVybiBlZGl0b3IuY29udGFpbmVyO1xufVxudmlld29mIF9weW9kaWRlX3ZhbHVlXzMgPSBweW9kaWRlT2pzLnByb2Nlc3MoX3B5b2RpZGVfZWRpdG9yXzMsIHt9KTtcbl9weW9kaWRlX2ZlZWRiYWNrXzMgPSB7XG4gIGNvbnN0IHsgUHlvZGlkZUdyYWRlciB9ID0gd2luZG93Ll9leGVyY2lzZV9vanNfcnVudGltZTtcbiAgY29uc3QgZW1wdHlGZWVkYmFjayA9IGRvY3VtZW50LmNyZWF0ZUVsZW1lbnQoJ2RpdicpO1xuXG4gIGNvbnN0IGdyYWRlciA9IG5ldyBQeW9kaWRlR3JhZGVyKF9weW9kaWRlX3ZhbHVlXzMuZXZhbHVhdG9yKTtcbiAgY29uc3QgZmVlZGJhY2sgPSBhd2FpdCBncmFkZXIuZ3JhZGVFeGVyY2lzZSgpO1xuICBpZiAoIWZlZWRiYWNrKSByZXR1cm4gZW1wdHlGZWVkYmFjaztcbiAgcmV0dXJuIGZlZWRiYWNrO1xufVxuIn0seyJjZWxsTmFtZSI6InB5b2RpZGUtMiIsImlubGluZSI6ZmFsc2UsIm1ldGhvZE5hbWUiOiJpbnRlcnByZXQiLCJzb3VyY2UiOiJ2aWV3b2YgX3B5b2RpZGVfZWRpdG9yXzIgPSB7XG4gIGNvbnN0IHsgUHlvZGlkZUV4ZXJjaXNlRWRpdG9yLCBiNjREZWNvZGUgfSA9IHdpbmRvdy5fZXhlcmNpc2Vfb2pzX3J1bnRpbWU7XG5cbiAgY29uc3Qgc2NyaXB0Q29udGVudCA9IGRvY3VtZW50LnF1ZXJ5U2VsZWN0b3IoYHNjcmlwdFt0eXBlPVxcXCJweW9kaWRlLTItY29udGVudHNcXFwiXWApLnRleHRDb250ZW50O1xuICBjb25zdCBibG9jayA9IEpTT04ucGFyc2UoYjY0RGVjb2RlKHNjcmlwdENvbnRlbnQpKTtcblxuICBjb25zdCBvcHRpb25zID0gT2JqZWN0LmFzc2lnbih7IGlkOiBgcHlvZGlkZS0yLWNvbnRlbnRzYCB9LCBibG9jay5hdHRyKTtcbiAgY29uc3QgZWRpdG9yID0gbmV3IFB5b2RpZGVFeGVyY2lzZUVkaXRvcihcbiAgICBweW9kaWRlT2pzLnB5b2RpZGVQcm9taXNlLFxuICAgIGJsb2NrLmNvZGUsXG4gICAgb3B0aW9uc1xuICApO1xuXG4gIHJldHVybiBlZGl0b3IuY29udGFpbmVyO1xufVxuX3B5b2RpZGVfdmFsdWVfMiA9IHB5b2RpZGVPanMucHJvY2VzcyhfcHlvZGlkZV9lZGl0b3JfMiwge30pO1xuIn0seyJjZWxsTmFtZSI6InB5b2RpZGUtMSIsImlubGluZSI6ZmFsc2UsIm1ldGhvZE5hbWUiOiJpbnRlcnByZXQiLCJzb3VyY2UiOiJ2aWV3b2YgX3B5b2RpZGVfZWRpdG9yXzEgPSB7XG4gIGNvbnN0IHsgUHlvZGlkZUV4ZXJjaXNlRWRpdG9yLCBiNjREZWNvZGUgfSA9IHdpbmRvdy5fZXhlcmNpc2Vfb2pzX3J1bnRpbWU7XG5cbiAgY29uc3Qgc2NyaXB0Q29udGVudCA9IGRvY3VtZW50LnF1ZXJ5U2VsZWN0b3IoYHNjcmlwdFt0eXBlPVxcXCJweW9kaWRlLTEtY29udGVudHNcXFwiXWApLnRleHRDb250ZW50O1xuICBjb25zdCBibG9jayA9IEpTT04ucGFyc2UoYjY0RGVjb2RlKHNjcmlwdENvbnRlbnQpKTtcblxuICBjb25zdCBvcHRpb25zID0gT2JqZWN0LmFzc2lnbih7IGlkOiBgcHlvZGlkZS0xLWNvbnRlbnRzYCB9LCBibG9jay5hdHRyKTtcbiAgY29uc3QgZWRpdG9yID0gbmV3IFB5b2RpZGVFeGVyY2lzZUVkaXRvcihcbiAgICBweW9kaWRlT2pzLnB5b2RpZGVQcm9taXNlLFxuICAgIGJsb2NrLmNvZGUsXG4gICAgb3B0aW9uc1xuICApO1xuXG4gIHJldHVybiBlZGl0b3IuY29udGFpbmVyO1xufVxuX3B5b2RpZGVfdmFsdWVfMSA9IHB5b2RpZGVPanMucHJvY2VzcyhfcHlvZGlkZV9lZGl0b3JfMSwge30pO1xuIn0seyJjZWxsTmFtZSI6InB5b2RpZGUtcHJlbHVkZSIsImlubGluZSI6ZmFsc2UsIm1ldGhvZE5hbWUiOiJpbnRlcnByZXRRdWlldCIsInNvdXJjZSI6InB5b2RpZGVPanMgPSB7XG4gIGNvbnN0IHtcbiAgICBQeW9kaWRlRXZhbHVhdG9yLFxuICAgIFB5b2RpZGVFbnZpcm9ubWVudE1hbmFnZXIsXG4gICAgc2V0dXBQeXRob24sXG4gICAgc3RhcnRQeW9kaWRlV29ya2VyLFxuICAgIGI2NERlY29kZSxcbiAgICBjb2xsYXBzZVBhdGgsXG4gIH0gPSB3aW5kb3cuX2V4ZXJjaXNlX29qc19ydW50aW1lO1xuXG4gIGNvbnN0IHN0YXR1c0NvbnRhaW5lciA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKFwiZXhlcmNpc2UtbG9hZGluZy1zdGF0dXNcIik7XG4gIGNvbnN0IGluZGljYXRvckNvbnRhaW5lciA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKFwiZXhlcmNpc2UtbG9hZGluZy1pbmRpY2F0b3JcIik7XG4gIGluZGljYXRvckNvbnRhaW5lci5jbGFzc0xpc3QucmVtb3ZlKFwiZC1ub25lXCIpO1xuXG4gIGxldCBzdGF0dXNUZXh0ID0gZG9jdW1lbnQuY3JlYXRlRWxlbWVudChcImRpdlwiKVxuICBzdGF0dXNUZXh0LmNsYXNzTGlzdCA9IFwiZXhlcmNpc2UtbG9hZGluZy1kZXRhaWxzXCI7XG4gIHN0YXR1c1RleHQgPSBzdGF0dXNDb250YWluZXIuYXBwZW5kQ2hpbGQoc3RhdHVzVGV4dCk7XG4gIHN0YXR1c1RleHQudGV4dENvbnRlbnQgPSBgSW5pdGlhbGlzZWA7XG5cbiAgLy8gSG9pc3QgaW5kaWNhdG9yIG91dCBmcm9tIGZpbmFsIHNsaWRlIHdoZW4gcnVubmluZyB1bmRlciByZXZlYWxcbiAgY29uc3QgcmV2ZWFsU3RhdHVzID0gZG9jdW1lbnQucXVlcnlTZWxlY3RvcihcIi5yZXZlYWwgLmV4ZXJjaXNlLWxvYWRpbmctaW5kaWNhdG9yXCIpO1xuICBpZiAocmV2ZWFsU3RhdHVzKSB7XG4gICAgcmV2ZWFsU3RhdHVzLnJlbW92ZSgpO1xuICAgIGRvY3VtZW50LnF1ZXJ5U2VsZWN0b3IoXCIucmV2ZWFsID4gLnNsaWRlc1wiKS5hcHBlbmRDaGlsZChyZXZlYWxTdGF0dXMpO1xuICB9XG5cbiAgLy8gTWFrZSBhbnkgcmV2ZWFsIHNsaWRlcyB3aXRoIGxpdmUgY2VsbHMgc2Nyb2xsYWJsZVxuICBkb2N1bWVudC5xdWVyeVNlbGVjdG9yQWxsKFwiLnJldmVhbCAuZXhlcmNpc2UtY2VsbFwiKS5mb3JFYWNoKChlbCkgPT4ge1xuICAgIGVsLmNsb3Nlc3QoJ3NlY3Rpb24uc2xpZGUnKS5jbGFzc0xpc3QuYWRkKFwic2Nyb2xsYWJsZVwiKTtcbiAgfSlcblxuICAvLyBQeW9kaWRlIHN1cHBsZW1lbnRhbCBkYXRhIGFuZCBvcHRpb25zXG4gIGNvbnN0IGRhdGFDb250ZW50ID0gZG9jdW1lbnQucXVlcnlTZWxlY3Rvcihgc2NyaXB0W3R5cGU9XFxcInB5b2RpZGUtZGF0YVxcXCJdYCkudGV4dENvbnRlbnQ7XG4gIGNvbnN0IGRhdGEgPSBKU09OLnBhcnNlKGI2NERlY29kZShkYXRhQ29udGVudCkpO1xuXG4gIC8vIEdyYWIgbGlzdCBvZiByZXNvdXJjZXMgdG8gYmUgZG93bmxvYWRlZFxuICBjb25zdCBmaWxlc0NvbnRlbnQgPSBkb2N1bWVudC5xdWVyeVNlbGVjdG9yKGBzY3JpcHRbdHlwZT1cXFwidmZzLWZpbGVcXFwiXWApLnRleHRDb250ZW50O1xuICBjb25zdCBmaWxlcyA9IEpTT04ucGFyc2UoYjY0RGVjb2RlKGZpbGVzQ29udGVudCkpO1xuXG4gIGxldCBweW9kaWRlUHJvbWlzZSA9IChhc3luYyAoKSA9PiB7XG4gICAgc3RhdHVzVGV4dC50ZXh0Q29udGVudCA9IGBEb3dubG9hZGluZyBQeW9kaWRlYDtcbiAgICBjb25zdCBweW9kaWRlID0gYXdhaXQgc3RhcnRQeW9kaWRlV29ya2VyKGRhdGEub3B0aW9ucyk7XG5cbiAgICBzdGF0dXNUZXh0LnRleHRDb250ZW50ID0gYERvd25sb2FkaW5nIHBhY2thZ2U6IG1pY3JvcGlwYDtcbiAgICBhd2FpdCBweW9kaWRlLmxvYWRQYWNrYWdlKFwibWljcm9waXBcIik7XG4gICAgY29uc3QgbWljcm9waXAgPSBhd2FpdCBweW9kaWRlLnB5aW1wb3J0KFwibWljcm9waXBcIik7XG4gICAgYXdhaXQgZGF0YS5wYWNrYWdlcy5wa2dzLm1hcCgocGtnKSA9PiAoKSA9PiB7XG4gICAgICBzdGF0dXNUZXh0LnRleHRDb250ZW50ID0gYERvd25sb2FkaW5nIHBhY2thZ2U6ICR7cGtnfWA7XG4gICAgICByZXR1cm4gbWljcm9waXAuaW5zdGFsbChwa2cpO1xuICAgIH0pLnJlZHVjZSgoY3VyLCBuZXh0KSA9PiBjdXIudGhlbihuZXh0KSwgUHJvbWlzZS5yZXNvbHZlKCkpO1xuICAgIGF3YWl0IG1pY3JvcGlwLmRlc3Ryb3koKTtcblxuICAgIC8vIERvd25sb2FkIGFuZCBpbnN0YWxsIHJlc291cmNlc1xuICAgIGF3YWl0IGZpbGVzLm1hcCgoZmlsZSkgPT4gYXN5bmMgKCkgPT4ge1xuICAgICAgY29uc3QgbmFtZSA9IGZpbGUuc3Vic3RyaW5nKGZpbGUubGFzdEluZGV4T2YoJy8nKSArIDEpO1xuICAgICAgc3RhdHVzVGV4dC50ZXh0Q29udGVudCA9IGBEb3dubG9hZGluZyByZXNvdXJjZTogJHtuYW1lfWA7XG4gICAgICBjb25zdCByZXNwb25zZSA9IGF3YWl0IGZldGNoKGZpbGUpO1xuICAgICAgaWYgKCFyZXNwb25zZS5vaykge1xuICAgICAgICB0aHJvdyBuZXcgRXJyb3IoYENhbid0IGRvd25sb2FkIFxcYCR7ZmlsZX1cXGAuIEVycm9yICR7cmVzcG9uc2Uuc3RhdHVzfTogXCIke3Jlc3BvbnNlLnN0YXR1c1RleHR9XCIuYCk7XG4gICAgICB9XG4gICAgICBjb25zdCBkYXRhID0gYXdhaXQgcmVzcG9uc2UuYXJyYXlCdWZmZXIoKTtcblxuICAgICAgLy8gU3RvcmUgVVJMcyBpbiB0aGUgY3dkIHdpdGhvdXQgYW55IHN1YmRpcmVjdG9yeSBzdHJ1Y3R1cmVcbiAgICAgIGlmIChmaWxlLmluY2x1ZGVzKFwiOi8vXCIpKSB7XG4gICAgICAgIGZpbGUgPSBuYW1lO1xuICAgICAgfVxuXG4gICAgICAvLyBDb2xsYXBzZSBoaWdoZXIgZGlyZWN0b3J5IHN0cnVjdHVyZVxuICAgICAgZmlsZSA9IGNvbGxhcHNlUGF0aChmaWxlKTtcblxuICAgICAgLy8gQ3JlYXRlIGRpcmVjdG9yeSB0cmVlLCBpZ25vcmluZyBcImRpcmVjdG9yeSBleGlzdHNcIiBWRlMgZXJyb3JzXG4gICAgICBjb25zdCBwYXJ0cyA9IGZpbGUuc3BsaXQoJy8nKS5zbGljZSgwLCAtMSk7XG4gICAgICBsZXQgcGF0aCA9ICcnO1xuICAgICAgd2hpbGUgKHBhcnRzLmxlbmd0aCA+IDApIHtcbiAgICAgICAgcGF0aCArPSBwYXJ0cy5zaGlmdCgpICsgJy8nO1xuICAgICAgICB0cnkge1xuICAgICAgICAgIGF3YWl0IHB5b2RpZGUuRlMubWtkaXIocGF0aCk7XG4gICAgICAgIH0gY2F0Y2ggKGUpIHtcbiAgICAgICAgICBpZiAoZS5uYW1lICE9PSBcIkVycm5vRXJyb3JcIikgdGhyb3cgZTtcbiAgICAgICAgICBpZiAoZS5lcnJubyAhPT0gMjApIHtcbiAgICAgICAgICAgIGNvbnN0IGVycm9yVGV4dFB0ciA9IGF3YWl0IHB5b2RpZGUuX21vZHVsZS5fc3RyZXJyb3IoZS5lcnJubyk7XG4gICAgICAgICAgICBjb25zdCBlcnJvclRleHQgPSBhd2FpdCBweW9kaWRlLl9tb2R1bGUuVVRGOFRvU3RyaW5nKGVycm9yVGV4dFB0cik7XG4gICAgICAgICAgICB0aHJvdyBuZXcgRXJyb3IoYEZpbGVzeXN0ZW0gRXJyb3IgJHtlLmVycm5vfSBcIiR7ZXJyb3JUZXh0fVwiLmApO1xuICAgICAgICAgIH1cbiAgICAgICAgfVxuICAgICAgfVxuXG4gICAgICAvLyBXcml0ZSB0aGlzIGZpbGUgdG8gdGhlIFZGU1xuICAgICAgdHJ5IHtcbiAgICAgICAgcmV0dXJuIGF3YWl0IHB5b2RpZGUuRlMud3JpdGVGaWxlKGZpbGUsIG5ldyBVaW50OEFycmF5KGRhdGEpKTtcbiAgICAgIH0gY2F0Y2ggKGUpIHtcbiAgICAgICAgaWYgKGUubmFtZSAhPT0gXCJFcnJub0Vycm9yXCIpIHRocm93IGU7XG4gICAgICAgIGNvbnN0IGVycm9yVGV4dFB0ciA9IGF3YWl0IHB5b2RpZGUuX21vZHVsZS5fc3RyZXJyb3IoZS5lcnJubyk7XG4gICAgICAgIGNvbnN0IGVycm9yVGV4dCA9IGF3YWl0IHB5b2RpZGUuX21vZHVsZS5VVEY4VG9TdHJpbmcoZXJyb3JUZXh0UHRyKTtcbiAgICAgICAgdGhyb3cgbmV3IEVycm9yKGBGaWxlc3lzdGVtIEVycm9yICR7ZS5lcnJub30gXCIke2Vycm9yVGV4dH1cIi5gKTtcbiAgICAgIH1cbiAgICB9KS5yZWR1Y2UoKGN1ciwgbmV4dCkgPT4gY3VyLnRoZW4obmV4dCksIFByb21pc2UucmVzb2x2ZSgpKTtcblxuICAgIHN0YXR1c1RleHQudGV4dENvbnRlbnQgPSBgUHlvZGlkZSBlbnZpcm9ubWVudCBzZXR1cGA7XG4gICAgYXdhaXQgc2V0dXBQeXRob24ocHlvZGlkZSk7XG5cbiAgICBzdGF0dXNUZXh0LnJlbW92ZSgpO1xuICAgIGlmIChzdGF0dXNDb250YWluZXIuY2hpbGRyZW4ubGVuZ3RoID09IDApIHtcbiAgICAgIHN0YXR1c0NvbnRhaW5lci5wYXJlbnROb2RlLnJlbW92ZSgpO1xuICAgIH1cbiAgICByZXR1cm4gcHlvZGlkZTtcbiAgfSkoKS5jYXRjaCgoZXJyKSA9PiB7XG4gICAgc3RhdHVzVGV4dC5zdHlsZS5jb2xvciA9IFwidmFyKC0tZXhlcmNpc2UtZWRpdG9yLWhsLWVyLCAjQUQwMDAwKVwiO1xuICAgIHN0YXR1c1RleHQudGV4dENvbnRlbnQgPSBlcnIubWVzc2FnZTtcbiAgICAvL2luZGljYXRvckNvbnRhaW5lci5xdWVyeVNlbGVjdG9yKFwiLnNwaW5uZXItZ3Jvd1wiKS5jbGFzc0xpc3QuYWRkKFwiZC1ub25lXCIpO1xuICAgIHRocm93IGVycjtcbiAgfSk7XG5cbiAgLy8gS2VlcCB0cmFjayBvZiBpbml0aWFsIE9KUyBibG9jayByZW5kZXJcbiAgY29uc3QgcmVuZGVyZWRPanMgPSB7fTtcblxuICBjb25zdCBwcm9jZXNzID0gYXN5bmMgKGNvbnRleHQsIGlucHV0cykgPT4ge1xuICAgIGNvbnN0IHB5b2RpZGUgPSBhd2FpdCBweW9kaWRlUHJvbWlzZTtcbiAgICBjb25zdCBldmFsdWF0b3IgPSBuZXcgUHlvZGlkZUV2YWx1YXRvcihweW9kaWRlLCBjb250ZXh0KTtcbiAgICBhd2FpdCBldmFsdWF0b3IucHJvY2VzcyhpbnB1dHMpO1xuICAgIHJldHVybiBldmFsdWF0b3IuY29udGFpbmVyO1xuICB9XG5cbiAgcmV0dXJuIHtcbiAgICBweW9kaWRlUHJvbWlzZSxcbiAgICByZW5kZXJlZE9qcyxcbiAgICBwcm9jZXNzLFxuICB9O1xufVxuIn1dfQ==
+</script>
+<div id="exercise-loading-indicator" class="exercise-loading-indicator d-none d-flex align-items-center gap-2">
+<div id="exercise-loading-status" class="d-flex gap-2">
+
+</div>
+<div class="spinner-grow spinner-grow-sm">
+
+</div>
+</div>
+<script type="vfs-file">
+W10=
+</script>
+</section>
+
+</main> <!-- /main -->
+<script type="ojs-module-contents">
+eyJjb250ZW50cyI6W119
+</script>
+<script type="module">
+if (window.location.protocol === "file:") { alert("The OJS runtime does not work with file:// URLs. Please use a web server to view this document."); }
+window._ojs.paths.runtimeToDoc = "../../cyber";
+window._ojs.paths.runtimeToRoot = "../..";
+window._ojs.paths.docToRoot = "..";
+window._ojs.selfContained = false;
+window._ojs.runtime.interpretFromScriptTags();
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "Toggle dark mode");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "Toggle dark mode");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/kingjorjai\.github\.io\/ehu-aic\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
