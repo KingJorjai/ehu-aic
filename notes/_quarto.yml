@@ -27,6 +27,7 @@ website:
         - ai/05-series-temporales.qmd
         - ai/06-redes-neuronales.qmd
         - ai/07-adversarial.qmd
+        - ai/08-rl.qmd
     - title: "Pista Cyber"
       contents:
         - cyber/01-panorama-amenazas.qmd
@@ -37,6 +38,7 @@ website:
         - cyber/06a-dos-ataques.qmd
         - cyber/06b-dos-botnets-defensa.qmd
         - cyber/07-malware-como-datos.qmd
+        - cyber/08-evasion-generativa.qmd
 
 format:
   live-html:

@@ -1,0 +1,191 @@
+---
+title: "Evasión generativa"
+---
+
+## Objetivos
+
+Al terminar este módulo hay que saber:
+
+- por qué esta sesión se parece más a un *adversarial example* que a un GAN, y qué implica que el detector no se entrene;
+- por qué nuestras reglas de umbral de las sesiones 4 y 5 son ya un discriminador;
+- distinguir *feature space* de *problem space*, y las tres restricciones que este último impone;
+- por qué la búsqueda es *query-based* y no por gradiente;
+- las dos variables independientes que mueven el tráfico por debajo de un umbral fijo: **rate** y **source count**;
+- las dos evasiones que salen de ellas (ir despacio y repartir la carga), qué recursos exige cada una;
+- qué arregla cada actualización de regla, qué cuesta y por qué la frontera se mueve pero no desaparece;
+- la asimetría de información entre el laboratorio y un atacante real, y la transferibilidad como límite.
+
+## Contenido
+
+### De construir un detector a atacarlo
+
+Las sesiones 1–7 construyen un detector y lo prueban contra patrones de ataque ya conocidos. Esta sesión invierte la pregunta: **¿qué tráfico no detecta tu propio detector?** La práctica no añade código: usa el `nids` de las sesiones 4–5 y el `gen_traffic` de la sesión 6 tal como están, y busca a mano los parámetros que hacen desaparecer una alerta.
+
+### Generative evasion: GAN o adversarial example
+
+| | GAN | Esta sesión |
+|---|---|---|
+| Piezas | generador y discriminador | un detector fijo y una búsqueda sobre entradas |
+| Entrenamiento | los dos se entrenan a la vez, cada uno contra la salida actual del otro | **ninguno**: el detector no se actualiza durante la búsqueda |
+| Objetivo | muestras que el discriminador clasifique como reales | tráfico que el detector no marque como ataque |
+
+Por eso el paralelo correcto es el **adversarial example**: un modelo concreto, congelado, y una búsqueda de entradas que lo engañen. El generador de un GAN se mueve con libertad por el espacio de features; un generador de tráfico no.
+
+### La regla de umbral ya es un discriminador
+
+Una regla de sesiones 4 y 5 recibe una ventana de features y devuelve una etiqueta binaria, alerta o no alerta. Eso es exactamente un discriminador. **Evadir** una alerta es encontrar un patrón de tráfico que la regla no marque; la actividad sigue siendo un ataque, solo que invisible para esa regla. La sesión 6 ya produjo uno de esos patrones sin buscarlo (el flood distribuido); esta sesión estudia esa búsqueda de forma deliberada.
+
+La regla concreta de este curso es la de la sesión 4: por host y por ventana, dispara cuando los SYN sin responder alcanzan el umbral **y** los puertos de destino distintos no pasan de `synflood_max_ports` (en la configuración del equipo, 100 y 10). Es un `≥`, no un `>`: llegar justo al umbral ya alerta, y ese detalle decide los bordes de la evasión.
+
+### Feature space frente a problem space
+
+| Espacio | Qué es | Quién puede moverse ahí |
+|---|---|---|
+| feature space | los números que lee el detector: `syn_sent`, `dst_ports`, conteos de la ventana | cualquiera que cambie la aritmética |
+| problem space | la secuencia de paquetes que produce esos números | solo quien pueda emitir paquetes válidos |
+
+Toda edición en feature space necesita una secuencia real de paquetes detrás; si no existe, no es un ataque, es un número. Una imagen generada se mueve libre por su espacio; aquí no.
+
+### Las tres restricciones del atacante
+
+| Restricción | Límite | Consecuencia |
+|---|---|---|
+| source count | el número de máquinas comprometidas, no lo que la búsqueda prefiera | repartir la carga exige infraestructura |
+| rate | el mínimo que el propósito del ataque necesita | un ritmo suficientemente lento para evadir puede no causar carga |
+| validez de protocolo | cada paquete debe parsearse como lo que dice ser | no se puede inventar tráfico imposible |
+
+### El bucle de búsqueda
+
+1. Generar un fichero de ataque con `gen_traffic`.
+2. Pasar el detector sobre él.
+3. Leer la salida: alerta o no alerta.
+4. Ajustar **un** parámetro y repetir.
+
+Una regla de umbral no tiene gradiente que seguir: cada ensayo devuelve una etiqueta, no una derivada. La búsqueda es **query-based**. En la pista de IA, el ejemplo adversario usa el gradiente porque su objetivo es diferenciable; aquí lo que sustituye al gradiente es leer `alerts.csv` y volver a probar.
+
+### Las dos variables
+
+- **Rate**: paquetes por segundo de una fuente. Subirlo aumenta el conteo dentro de cualquier ventana.
+- **Source count**: número de máquinas que comparten un volumen total. Subirlo baja el conteo que se atribuye a cada una.
+
+La regla cuenta por fuente y dentro de una ventana. Por eso hay dos formas independientes de salirse de ella.
+
+### Low and slow
+
+- Bajar el rate hasta que el conteo de una ventana quede por debajo del umbral.
+- La ventana se reinicia cada **30 s** (sesión 3) y no arrastra estado de la anterior: lo que no cupo en una ventana no se suma a la siguiente.
+- Sostenido más tiempo, el mismo ritmo entrega un total grande, igual o mayor que el flood que sí disparaba la regla.
+- No exige infraestructura adicional: solo **tiempo**.
+
+### Spreading the load
+
+- Los patrones distribuidos de la sesión 6 reparten el mismo volumen total entre muchas fuentes.
+- Cada fuente envía demasiado poco para cruzar el umbral por fuente; el objetivo recibe el volumen completo.
+- Exige infraestructura adicional: varias fuentes distintas bajo control del atacante.
+
+### Una frontera de dos dimensiones
+
+Con rate en un eje y source count en el otro, la regla dispara en una región del plano y calla en el resto. La búsqueda localiza esa frontera ensayo a ensayo, y **dos ataques con estructura de paquetes muy distinta pueden caer del mismo lado**: lo que comparten es el efecto sobre el conteo, no la forma del tráfico.
+
+### Actualizar la regla
+
+| Cambio | Qué evasión cierra | Precio |
+|---|---|---|
+| ventana extendida: acumular varios tramos de 30 s | low and slow | alertas más lentas; un traspaso legítimo y lento pasa a ser candidato a falso positivo |
+| conteo por destino en vez de por fuente | spreading the load | se restringe el tráfico que un host legítimo puede enviar a un mismo destino |
+
+Ninguno de los dos es gratis: cada uno limita tráfico legítimo. Y ninguno elimina la búsqueda; solo desplaza la frontera.
+
+### Escalas de tiempo, asimetría y transferibilidad
+
+- **Escalas distintas**: en un GAN, generador y discriminador se actualizan dentro del mismo entrenamiento. Aquí el detector se actualiza cuando alguien cambia una regla y el atacante vuelve a buscar, a menudo meses después.
+- **Asimetría de información**: en el laboratorio tenemos `nids.conf` con los umbrales exactos. Un atacante externo solo ve señales indirectas (una conexión cortada, un *rate limit*, una respuesta lenta), y cada sondeo que hace para estimar un umbral arriesga ser detectado. Ese coste no existe en la práctica.
+- **Transferibilidad**: una frontera se estima contra un detector, una configuración y un instante. Puede no servir contra otro. Los adversarial examples muestran lo mismo: un ejemplo construido contra un modelo solo a veces engaña a otro parecido. La diferencia es que aquí el equipo defensivo puede cambiar la regla a propósito en cuanto identifica la evasión.
+
+### Recap
+
+- Una regla de umbral es un discriminador: entra tráfico, sale una etiqueta binaria.
+- Evadir una alerta es una búsqueda en el problem space del generador; un generador entrenado optimiza ese mismo objetivo.
+- Rate y source count son dos variables independientes para salirse de la misma regla.
+- Las restricciones del problem space (fuentes, rate, validez) hacen la búsqueda más difícil que cambiar la aritmética.
+- Una actualización de regla mueve la frontera de evasión; no la elimina.
+- Un atacante externo rara vez tiene los umbrales que este laboratorio regala.
+- Volviendo a la pregunta inicial: encontrar el tráfico que un detector no ve es un problema de búsqueda, y esa búsqueda —no un ataque concreto— es el tema de la sesión.
+
+::: {.callout-note}
+## Cifras que hay que saber
+
+- La ventana es de **30 s** y se reinicia sin arrastrar estado (sesión 3, se mantiene aquí).
+- **2 variables** de evasión: rate y source count. **2** evasiones: low and slow (solo tiempo) y spreading the load (infraestructura).
+- **3 restricciones** del atacante: source count, rate, validez de protocolo.
+- **2 actualizaciones** de regla: ventana extendida y conteo por destino. Ninguna es gratuita.
+- El bucle de búsqueda tiene **4 pasos**: generar, ejecutar el detector, leer alerta, ajustar un parámetro.
+- La práctica usa los umbrales `synflood_unanswered` y `synflood_max_ports` de **nuestro** `nids.conf` (100 y 10 por defecto en el repo); los ejemplos del enunciado usan `--rate 30` y `--duration 500` como punto de partida, no como respuesta.
+- Lecturas: Goodfellow et al. 2014 (GAN), Goodfellow, Shlens y Szegedy 2015 (FGSM), Sommer y Paxson 2010, Corona, Giacinto y Roli 2013, Pierazzi et al. 2020.
+:::
+
+::: {.callout-warning}
+## Trampas de examen
+
+- **No hay entrenamiento conjunto**: el detector no se actualiza durante la búsqueda. Si dijeras que es un GAN, estarías describiendo otra cosa.
+- **No hay gradiente**: la regla devuelve alerta o no alerta, así que la búsqueda es por consultas. El gradiente es de la pista de IA, no de aquí.
+- **Evadir no es dejar de atacar**: el patrón sigue siendo un ataque; lo que cambia es que esta regla no lo marca.
+- **"Sin alerta" no es "sin daño"**: hay que mirar los totales en bruto, no solo `alerts.csv`.
+- **Low and slow no exige botnets**; spreading the load sí. Confundir el recurso que pide cada evasión es el error más fácil de cometer.
+- **El rate tiene suelo**: un ataque demasiado lento para la regla puede ser demasiado lento para causar carga. La evasión perfecta que no hace nada no es un ataque.
+- **Cambiar la regla no resuelve el problema**: la ventana extendida retrasa las alertas y sube falsos positivos; contar por destino restringe a hosts legítimos. La frontera se mueve.
+- **La frontera no transfiere**: se estima contra un detector, una configuración y un momento concretos.
+- **La asimetría va en contra del atacante externo**: aquí vemos `nids.conf`; fuera, cada sondeo cuesta riesgo de detección.
+:::
+
+## Ejercicios
+
+Cuenta cuántos paquetes entran en una ventana de 30 s y compáralo con un umbral: así se decide si una regla dispara. Ojo al `>=`: empatar con el umbral ya alerta.
+
+```{pyodide}
+rate = 12          # paquetes por segundo de una sola fuente
+umbral = 100       # synflood_unanswered por defecto en nids.conf
+por_ventana = rate * 30
+print("paquetes en una ventana:", por_ventana, "| dispara:", por_ventana >= umbral)
+print("rate máximo que no dispara:", (umbral - 1) / 30, "pps")
+```
+
+Ahora el total entregado: el ritmo bajo solo evade si se sostiene el tiempo suficiente.
+
+```{pyodide}
+def total(rate, segundos):
+    return rate * segundos
+
+print("high :", total(30, 20), "SYN en 20 s")
+print("low  :", total(3, 500), "SYN en 500 s")
+print("¿el lento entrega más carga?", total(3, 500) > total(30, 20))
+```
+
+Completa el cálculo del número mínimo de fuentes que reparte el mismo volumen por debajo del umbral por fuente.
+
+```{pyodide}
+#| exercise: s08_fuentes
+import math
+
+volumen = 1750     # paquetes totales del ataque
+umbral = 100       # conteo máximo por fuente en la ventana
+fuentes = ______   # menor número de fuentes que deja a cada una por debajo del umbral
+print("fuentes necesarias:", fuentes)
+```
+
+::: {.hint exercise="s08_fuentes"}
+::: {.callout-note}
+Cada fuente debe quedarse en `volumen / N` paquetes, y eso tiene que ser **estrictamente menor** que `umbral`, porque empatar dispara. Despeja `N` y redondea **hacia arriba**: con fuentes enteras, quedarse corto vuelve a alertar.
+:::
+:::
+
+::: {.solution exercise="s08_fuentes"}
+::: {.callout-tip}
+```python
+fuentes = math.ceil(volumen / umbral)   # 1750 / 100 = 17,5 -> 18
+```
+Con 17 fuentes cada una enviaría unos 103 paquetes y la regla dispararía; con 18, unos 97,2 y se queda por debajo. Si el reparto fuera exacto (1800/100 = 18), 18 fuentes dejarían a cada una justo en el umbral y haría falta una más: por eso conviene comprobar el cociente, no solo redondear.
+:::
+:::
+
+**Fuente:** [session-08-theory.pdf](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/docs/sessions/session-08/session-08-theory.pdf) y [session-08-practical.pdf](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/docs/sessions/session-08/session-08-practical.pdf). La versión por gradiente del mismo problema está en el [módulo 07 de la pista de IA](../ai/07-adversarial.qmd).

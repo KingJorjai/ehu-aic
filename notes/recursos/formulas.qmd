@@ -192,3 +192,41 @@ Adversarial training como problema min-max:
 $$
 \min_{\theta}\ \mathbb{E}_{x}\ \max_{\|\delta\|_\infty \le \varepsilon}\ \mathcal{L}\big( f_{\theta}(x+\delta),\, y \big)
 $$
+
+## Evasión generativa (Cyber-8)
+
+Una regla de umbral dispara cuando el conteo por fuente dentro de la ventana alcanza el umbral. La evasión es aritmética sobre ese conteo:
+
+$$
+\text{conteo} = \text{rate} \times \text{duración de la ventana}, \qquad \text{alerta} \iff \text{conteo} \ge \text{umbral}
+$$
+
+$$
+\text{total entregado} = \text{rate} \times \text{duración total}
+$$
+
+Ir despacio solo funciona si el total no baja: interesa `rate` bajo y duración larga. Repartir la carga necesita fuentes suficientes para que cada una quede estrictamente por debajo:
+
+$$
+N > \frac{\text{volumen}}{\text{umbral}}, \qquad N_{\min} = \left\lceil \frac{\text{volumen}}{\text{umbral}} \right\rceil \text{ (y una más si el cociente es exacto)}
+$$
+
+## Aprendizaje por refuerzo (módulo 8)
+
+Q-learning: el valor de una acción es la recompensa inmediata más el valor descontado del estado siguiente, y la estimación se mueve un paso α hacia ese objetivo.
+
+$$
+Q(s,a) \leftarrow Q(s,a) + \alpha\Big[\, r + \gamma \max_{a'} Q(s',a') - Q(s,a) \Big]
+$$
+
+En un estado terminal no hay futuro que descontar: el objetivo es solo `r`. El decaimiento lineal de ε usado en el cuaderno:
+
+$$
+\varepsilon_k = \max\Big(\varepsilon_{\text{fin}},\ \varepsilon_{\text{ini}} - (\varepsilon_{\text{ini}}-\varepsilon_{\text{fin}})\,\frac{k}{0{,}6\,K}\Big)
+$$
+
+DQN: mismo objetivo, con una red congelada `θ⁻` y el indicador de terminal `d`.
+
+$$
+y = r + \gamma\,(1-d)\,\max_{a'} Q_{\theta^-}(s',a')
+$$

@@ -6,8 +6,8 @@ subtitle: "Teoría completa de las dos pistas del curso (UPV/EHU)"
 Estos apuntes cubren **toda la teoría vista en el curso**, sin ejemplos de los
 proyectos: definiciones, tablas, fórmulas, cifras concretas y los errores que las
 diapositivas señalan explícitamente. Están derivados de las diapositivas
-oficiales de las sesiones 1–7, del material de aprendizaje supervisado y del
-cuaderno de ejemplos adversarios.
+oficiales de las sesiones 1–8, del material de aprendizaje supervisado y de los
+cuadernos de ejemplos adversarios y de aprendizaje por refuerzo.
 
 ## Cómo usarlos
 
@@ -42,17 +42,19 @@ el día del examen. En particular, los **dos ejemplos distintos de base-rate**
 5. [Series temporales](ai/05-series-temporales.qmd) — suavizado, STL, forecasting, ventanas.
 6. [Redes neuronales](ai/06-redes-neuronales.qmd) — MLP en PyTorch, CNN, LSTM/GRU, attention y Transformer.
 7. [Aprendizaje adversario](ai/07-adversarial.qmd) — FGSM, PGD, transferibilidad, adversarial training, taxonomía de ataques.
+8. [Aprendizaje por refuerzo](ai/08-rl.qmd) — agente y entorno, Q-learning, exploración, reward hacking, DQN.
 
 ### Pista Cyber
 
-8. [Panorama de amenazas](cyber/01-panorama-amenazas.qmd) — CIA, actores, kill chain, MITRE ATT&CK, base-rate y costes de error.
-9. [De paquetes a flows](cyber/02-paquetes-a-flows.qmd) — 5-tuple, dirección, cierre por timeout o FIN/RST, NetFlow.
-10. [De flows a features](cyber/03-flows-a-features.qmd) — features por flow, ventanas por host, baseline percentil, artefactos del sensor.
-11. [De features a comportamiento](cyber/04-comportamiento-y-reglas.qmd) — estados TCP, scans, floods, beacons, DGA, reglas de umbral.
-12. [El mini-NIDS](cyber/05-mini-nids.qmd) — pipeline, vivo vs. fichero, incidentes, evasión, tablas etiquetadas.
-13. [DoS: ataques](cyber/06a-dos-ataques.qmd) — recursos, floods, agotamiento de estado, reflexión y amplificación, DNS, capa 7.
-14. [DoS: botnets y defensa](cyber/06b-dos-botnets-defensa.qmd) — ciclo del botnet, Mirai, detección, mitigación e IA.
-15. [Malware como datos](cyber/07-malware-como-datos.qmd) — análisis estático/dinámico, PE, histograma e imagen de bytes, datasets y fallos de evaluación.
+9. [Panorama de amenazas](cyber/01-panorama-amenazas.qmd) — CIA, actores, kill chain, MITRE ATT&CK, base-rate y costes de error.
+10. [De paquetes a flows](cyber/02-paquetes-a-flows.qmd) — 5-tuple, dirección, cierre por timeout o FIN/RST, NetFlow.
+11. [De flows a features](cyber/03-flows-a-features.qmd) — features por flow, ventanas por host, baseline percentil, artefactos del sensor.
+12. [De features a comportamiento](cyber/04-comportamiento-y-reglas.qmd) — estados TCP, scans, floods, beacons, DGA, reglas de umbral.
+13. [El mini-NIDS](cyber/05-mini-nids.qmd) — pipeline, vivo vs. fichero, incidentes, evasión, tablas etiquetadas.
+14. [DoS: ataques](cyber/06a-dos-ataques.qmd) — recursos, floods, agotamiento de estado, reflexión y amplificación, DNS, capa 7.
+15. [DoS: botnets y defensa](cyber/06b-dos-botnets-defensa.qmd) — ciclo del botnet, Mirai, detección, mitigación e IA.
+16. [Malware como datos](cyber/07-malware-como-datos.qmd) — análisis estático/dinámico, PE, histograma e imagen de bytes, datasets y fallos de evaluación.
+17. [Evasión generativa](cyber/08-evasion-generativa.qmd) — detector como discriminador, feature space vs. problem space, low and slow, carga repartida, actualizaciones de regla.
 
 ### Referencia rápida
 

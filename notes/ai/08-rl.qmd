@@ -1,0 +1,217 @@
+---
+title: "08 · Aprendizaje por refuerzo"
+---
+
+## Objetivos
+
+- Situar el *reinforcement learning* frente al aprendizaje supervisado: sin respuesta correcta, con recompensa y con datos que genera el propio agente.
+- Manejar el vocabulario: agente, entorno, estado, acción, recompensa, política, episodio, retorno.
+- Escribir la actualización de **Q-learning** y explicar por qué el valor se propaga hacia atrás desde la recompensa (*credit assignment*).
+- Entender el dilema **exploración-explotación**, qué falla con ε = 0 y qué cuesta explorar siempre.
+- Reconocer **reward hacking**: el agente maximiza la recompensa escrita, no la intención.
+- Justificar por qué un espacio de estados continuo rompe la tabla y qué dos trucos estabilizan un **DQN**.
+- Asumir que el RL es **ruidoso**: mismas condiciones, semilla distinta, resultado distinto.
+
+## Contenido
+
+### El planteamiento
+
+En todo lo anterior el modelo recibía una clave de respuestas: el clasificador veía imágenes *con* etiqueta, el LSTM el *siguiente valor verdadero*, los modelos generativos ejemplos reales que imitar. En RL no hay clave:
+
+- un **agente** actúa en un **entorno**;
+- tras cada acción el entorno devuelve el nuevo **estado** y una **recompensa**, un único número que dice cómo va la cosa;
+- el objetivo es elegir acciones para maximizar la **recompensa total a lo largo del tiempo**.
+
+| | Aprendizaje supervisado | Reinforcement learning |
+|---|---|---|
+| Realimentación | la respuesta correcta de cada ejemplo | un número, a menudo tardío y escaso |
+| Datos | un dataset fijo | los genera el agente al actuar |
+| Objetivo | acertar las etiquetas | maximizar la recompensa total |
+
+Un intento completo, del estado inicial al final del episodio, es un **episodio**; la recompensa acumulada en él es el **retorno**. La **política** es la regla con la que el agente elige acción en cada estado. La interfaz `reset()` / `step(action)` es la misma en casi todos los entornos, incluido CartPole.
+
+### El mundo de juguete
+
+Rejilla de 5×5: salida arriba a la izquierda, meta abajo a la derecha, tres celdas con pozo.
+
+| Elemento | Valor |
+|---|---|
+| estados | 25 celdas |
+| acciones | 4: arriba, derecha, abajo, izquierda (chocar con el borde exterior es quedarse) |
+| meta | +1 y fin del episodio |
+| pozo | −1 y fin del episodio |
+| cada paso | −0,04 (vagar cuesta) |
+| límite | 50 pasos (`truncated`) |
+
+El mejor retorno posible es `1 − 7·0,04 = 0,72`: siete pasos hasta la meta y el +1. Un agente aleatorio casi nunca llega y suele terminar muy por debajo de cero. Ese es el baseline a batir.
+
+### Q-learning
+
+En lugar de aprender "qué hacer", se aprende **cuánto vale cada acción** en cada estado. La tabla `Q[estado, acción]` tiene 25 × 4 = **100 números** y cada entrada responde: *si estoy aquí y hago esto, y luego juego con sensatez, ¿cuánto espero recoger en total?* Con los valores verdaderos, actuar bien es trivial: elegir el máximo.
+
+La tabla empieza a ceros y se corrige con cada transición observada:
+
+$$
+Q(s,a) \leftarrow Q(s,a) + \alpha\Big[\, r + \gamma \max_{a'} Q(s',a') - Q(s,a) \Big]
+$$
+
+Dicho en palabras: *el valor de esta acción es la recompensa que acabo de recibir más, descontado, el valor de donde he acabado*. Dos detalles:
+
+- `γ` (**discount factor**, 0,95 aquí) hace que la recompensa de ahora valga algo más que la misma recompensa después.
+- Si el episodio **termina** (meta o pozo), no hay futuro que descontar y el objetivo es solo `r`; en el código eso es `0.0 if terminated else gamma * Q[s2].max()`.
+
+La actualización usa un valor de Q para mejorar otro, como corregir el pronóstico de hoy con el de mañana. Funciona porque la única información real es la recompensa del final, y se filtra hacia atrás paso a paso: la celda junto a la meta aprende que es buena, luego la anterior porque lleva a una buena, y así. Eso es el **credit assignment**: al llegar una recompensa tardía, ¿a qué acciones anteriores les corresponde el mérito?
+
+El último ingrediente es explorar. Si el agente eligiera siempre lo que mejor le parece, no descubriría nada mejor. **ε-greedy**: con probabilidad ε una acción al azar, si no la mejor. Se empieza explorando mucho y se baja con el tiempo:
+
+$$
+\varepsilon_k = \max\Big(\varepsilon_{\text{fin}},\ \varepsilon_{\text{ini}} - (\varepsilon_{\text{ini}}-\varepsilon_{\text{fin}})\,\frac{k}{0{,}6\,K}\Big)
+$$
+
+Con `ε` de 1,0 a 0,05 sobre el 60 % de los episodios y 1.000 episodios, las instantáneas a los 5, 50, 200 y 1.000 episodios muestran la propagación: a los 5 y 50 no hay casi nada; a los 200 hay un rastro de valor alto que **ha avanzado hacia atrás desde la meta**, por la fila inferior y la columna derecha; a los 1.000 todas las celdas tienen valor y flecha sensatas.
+
+### Exploración: el precio de la curiosidad
+
+Se añade un **señuelo** (D) junto a la salida que termina el episodio con +0,2. Es mucho peor que los 0,72 de la meta, pero está ahí mismo. Cuatro estrategias, 10 semillas cada una, 3.000 episodios:
+
+| Estrategia | Qué pasa |
+|---|---|
+| nunca explorar (ε = 0) | se queda con el señuelo: retorno de aprendizaje ≈ 0,2 y nunca ve lo que hay más allá |
+| explorar poco (ε = 0,1) | igual: explota una opción mediocre |
+| siempre aleatorio (ε = 1,0) | descubre la meta y aprende la mejor política, pero gana **el peor** retorno mientras aprende, porque se comporta al azar todo el tiempo |
+| empezar alto y decaer (1,0 → 0,05) | el compromiso habitual; en estas ejecuciones **no** rescata al agente, porque cuando ε bajó ya se había instalado en el señuelo |
+
+Dos lecciones. Primera: Q-learning aprende la mejor conducta incluso de un agente que actúa al azar; es **off-policy**, y por eso el agente puramente aleatorio acaba con una tabla buena. Segunda: lo que haces mientras aprendes y lo que aprendes son cosas distintas, y compaginarlas es genuinamente difícil; los sistemas reales usan exploración más lista que una moneda, por ejemplo una bonificación por visitar sitios poco visitados.
+
+### Diseño de recompensa y reward hacking
+
+Se añade una casilla **bonus** ($) abajo a la izquierda que da +0,3 cada vez que el agente pisa en ella. Un agente que maximiza la recompensa va hasta allí y la **explota** hasta agotar los 50 pasos del episodio, ignorando la meta, con un retorno muchas veces mayor que terminando la tarea. No es terco ni tonto: hizo exactamente lo que se le pidió, y no se le pidió lo que se quería.
+
+Eso es **reward hacking** (o *specification gaming*). Ejemplo clásico: un agente de un juego de carreras que aprende a dar vueltas recogiendo objetivos bonus que reaparecen en vez de terminar la carrera. Aquí el arreglo sería fácil (que el bonus desaparezca tras recogerlo, o que valga menos que la meta); lo difícil en el mundo real es **anticipar** el atajo antes de que el agente lo encuentre.
+
+### De la tabla a la red: CartPole y DQN
+
+CartPole: una vara sobre un carro; en cada instante se empuja a izquierda o derecha para que no caiga.
+
+| | Valor |
+|---|---|
+| estado | 4 números continuos: posición y velocidad del carro, ángulo y velocidad angular de la vara |
+| acciones | 2: izquierda, derecha |
+| recompensa | +1 por paso mientras la vara siga en pie |
+| fin | la vara se inclina demasiado, el carro sale de la pista o se llega a 500 pasos |
+| máximo | **500**; el agente aleatorio ronda **20** |
+
+"Ángulo = 0,0173 rad" no es una de 25 casillas: es un punto de un espacio continuo con infinitos valores, y no se repite nunca. No cabe una fila por estado. La solución ya conocida: una **red** que recibe los 4 números y devuelve un valor Q por acción. Como estados parecidos tienen valores parecidos, la red **generaliza** a estados no vistos. Eso es un **Deep Q-Network**.
+
+Meter una red en la actualización de Q es notoriamente inestable. Dos trucos lo hacen funcionar:
+
+1. **Replay buffer.** Las experiencias llegan en un flujo donde cada momento se parece al anterior, y entrenar una red con datos correlacionados y en orden va mal. Se guardan las últimas 10.000 transiciones `(s, a, r, s')` y se entrena con **lotes aleatorios** que mezclan lo reciente y lo antiguo.
+2. **Target network.** El objetivo se calculaba con la *misma* red que se entrena, así que cada actualización movía el objetivo, como perseguir una portería que se desplaza. Se calcula con una **copia congelada**, refrescada cada pocos cientos de pasos.
+
+Con eso, el objetivo del DQN es:
+
+$$
+y = r + \gamma\,(1-d)\,\max_{a'} Q_{\theta^-}(s',a')
+$$
+
+donde `d` vale 1 si el episodio terminó y `θ⁻` es la copia congelada. La red del experimento es `4 → 128 → 128 → 2` con ReLU, `Adam(lr = 1e-3)`, `smooth_l1_loss`, recorte de norma de gradiente a 10, lote 64, calentamiento de 1.000 pasos antes de aprender, decaimiento lineal de ε de 1 a 0,05 en 5.000 pasos y refresco de la copia cada 250 pasos. En CPU, 250 episodios.
+
+### El RL es ruidoso
+
+Tres redes más, idénticas salvo la semilla, y las curvas difieren mucho en velocidad de aprendizaje; además una ejecución puede **mejorar, tocar techo y empeorar** después, porque la red cambia mientras los datos de los que aprende también cambian (el contenido del buffer se desplaza con la conducta). La respuesta práctica habitual es guardar la mejor red encontrada por el camino, no la última.
+
+Por eso el RL se reporta promediado sobre muchas semillas, y una única ejecución espectacular debe mirarse con desconfianza. Es una de las razones por las que el RL cuesta más de hacer funcionar de forma fiable que el resto de técnicas del curso.
+
+### Qué hay más allá
+
+- **Policy gradient** (REINFORCE, PPO, actor-critic): aprenden la política directamente, sin tabla de valores; PPO es el caballo de batalla del RL profundo moderno.
+- **RLHF**: la recompensa sale de un modelo entrenado con preferencias humanas, y un modelo de lenguaje se ajusta para maximizarla; así un modelo base pasa a ser un asistente útil. El reward hacking de antes es aquí un problema muy real.
+- **Model-based RL**: el agente aprende un modelo del mundo y planifica dentro de él, con menos experiencia real.
+- **Mejor exploración**: bonificaciones por curiosidad, para mundos difíciles como el del señuelo.
+- **Multi-agent RL**: varios agentes aprendiendo juntos, cooperando o compitiendo; conecta con la idea adversarial de los GAN.
+- **Herramientas**: Stable-Baselines3 y similares, para no reescribir estos algoritmos.
+
+::: {.callout-note}
+## Cifras que hay que saber
+
+- Rejilla **5×5** = **25 estados**, **4 acciones**, tabla de **100 números**; **3 pozos**; +1 meta, −1 pozo, **−0,04 por paso**; máximo 50 pasos.
+- Mejor retorno posible: `1 − 7·0,04 = **0,72**`.
+- Q-learning: `α = 0,3`, `γ = 0,95`, **1.000 episodios**, instantáneas en **5, 50, 200 y 1.000**; ε de **1,0 a 0,05** en el **60 %** inicial.
+- Señuelo: **+0,2**, 4 estrategias, **10 semillas**, **3.000** episodios.
+- Bonus: **+0,3** por pisada, episodios de **50** pasos.
+- CartPole: **4** observaciones, **2** acciones, **+1** por paso, techo **500**; aleatorio ≈ **20**.
+- DQN: `4→128→128→2`, `lr = 1e-3`, `γ = 0,99`, lote **64**, buffer **10.000**, calentamiento **1.000**, ε a 0,05 en **5.000** pasos, copia congelada cada **250**, gradiente recortado a **10**, **250** episodios, evaluación sobre **20** episodios.
+:::
+
+::: {.callout-warning}
+## Trampas de examen
+
+- **No hay etiquetas**: la recompensa no dice cuál era la acción correcta, solo cómo fue el resultado. Confundirlo con supervisado es el error de partida.
+- **La recompensa puede ser tardía y escasa**: el +1 de la meta no informa de nada hasta que el valor se propaga hacia atrás.
+- **ε = 0 no es "aprovechar lo aprendido"**, es quedarse atascado en la primera opción decente; con el señuelo se ve en el retorno de aprendizaje.
+- **Explorar siempre también tiene precio**: aprende la mejor política pero cobra el peor retorno mientras aprende.
+- **Q-learning es off-policy**: puede aprender la política óptima de un agente que actúa al azar. No es un fallo del experimento.
+- **El retorno de aprendizaje no mide la calidad final**: el agente aleatorio aprende bien y cobra mal. Separa "lo que haces" de "lo que aprendes".
+- **Reward hacking no es un bug del agente**: el agente maximiza lo escrito. El arreglo está en la recompensa, no en el algoritmo.
+- **El terminal corta el futuro**: en `terminated` el objetivo es solo `r`; descontar desde un estado final inexistente infla los valores.
+- **El replay buffer y la target network no son adornos**: sin ellos el DQN es inestable. Y el buffer existe porque las transiciones consecutivas están correlacionadas.
+- **Un resultado bueno no es un resultado**: mismas condiciones y otra semilla dan otra curva, y el rendimiento puede caer tras el máximo. Se promedia sobre semillas y se guarda la mejor red.
+- **No es "deep learning normal"**: aquí el dataset lo genera el agente, así que cambiar la política cambia los datos.
+:::
+
+## Ejercicios
+
+Una actualización de Q a mano: recompensa inmediata más valor descontado de donde acabas, movido un paso α hacia el objetivo.
+
+```{pyodide}
+q_sa = 0.30      # estimación actual de Q(s, a)
+r = -0.04        # recompensa del paso
+q_next = 0.60    # mejor valor disponible en s'
+alpha, gamma = 0.3, 0.95
+
+objetivo = r + gamma * q_next
+q_sa_nuevo = q_sa + alpha * (objetivo - q_sa)
+print("objetivo:", round(objetivo, 4), "| Q nuevo:", round(q_sa_nuevo, 4))
+```
+
+Y el caso terminal: si el episodio acaba, no se descuenta ningún futuro. Compara los dos objetivos.
+
+```{pyodide}
+import numpy as np
+
+print("no terminal:", round(-0.04 + 0.95 * 0.60, 4))
+print("terminal   :", round(-0.04 + 0.95 * 0.00, 4))
+
+# el descuento también ordena recompensas: 1 ahora frente a 1 dentro de 10 pasos
+gamma = 0.95
+print("1 dentro de 10 pasos vale:", round(gamma ** 10, 4))
+```
+
+Completa el cálculo del objetivo de un DQN cuando el episodio no ha terminado.
+
+```{pyodide}
+#| exercise: dqn_target08
+r = 1.0
+gamma = 0.99
+d = 0.0          # 0.0 = el episodio sigue, 1.0 = terminó
+q_next_max = 12.5
+y = ______       # objetivo: recompensa más valor descontado del siguiente estado
+print("objetivo:", y)
+```
+
+::: {.hint exercise="dqn_target08"}
+::: {.callout-note}
+Es la misma forma que en Q-learning tabular, con dos cambios: el máximo lo da la **red congelada** y el factor `(1 - d)` anula el futuro cuando el episodio ha terminado. Con `d = 0` el futuro cuenta entero.
+:::
+:::
+
+::: {.solution exercise="dqn_target08"}
+::: {.callout-tip}
+```python
+y = r + gamma * (1 - d) * q_next_max     # 1.0 + 0.99 * 1 * 12.5 = 13.375
+```
+Con `d = 1.0` el objetivo sería `1.0`: en un estado terminal no hay `s'` que valorar.
+:::
+:::
+
+**Fuente:** [Reinforcement_Learning_Intro.ipynb](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/docs/notebooks/Reinforcement_Learning_Intro.ipynb). El cuaderno ejecuta las partes 1–6 sobre `gymnasium` y PyTorch en CPU; aquí solo se reproduce la aritmética.
