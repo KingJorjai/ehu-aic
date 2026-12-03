@@ -9,6 +9,24 @@ Team repository for the *Artificial Intelligence in Cybersecurity* course
   practical), indexed in `docs/sessions/README.md`.
 - `docs/notebooks/` - AI-track notebooks on adversarial examples and on
   reinforcement learning.
+- `notes/` - exam notes as a Quarto site (study material, Spanish), published at
+  <https://kingjorjai.github.io/ehu-aic/>.
+
+## Publishing the notes site
+
+The site lives in `notes/` and is published to GitHub Pages from the `gh-pages`
+branch of the public mirror (`KingJorjai/ehu-aic`):
+
+```sh
+git remote add github https://github.com/KingJorjai/ehu-aic.git   # once
+git push github main
+bash notes/publish.sh
+```
+
+`notes/publish.sh` renders with Quarto (`QUARTO_BIN`, default `quarto`), copies
+the output into a worktree of `gh-pages` and pushes it. It refuses to run with
+uncommitted changes, so what is online always matches a commit. To preview
+locally: `cd notes && quarto preview`.
 
 ## Project I - Phase I: network-attack detection on CIC-UNSW-NB15
 
