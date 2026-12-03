@@ -5,9 +5,10 @@ Team repository for the *Artificial Intelligence in Cybersecurity* course
 
 ## Course material
 
-- `docs/sessions/` - official Cyber-track slides, sessions 1–7 (theory and
+- `docs/sessions/` - official Cyber-track slides, sessions 1–8 (theory and
   practical), indexed in `docs/sessions/README.md`.
-- `docs/notebooks/` - AI-track notebook on adversarial examples.
+- `docs/notebooks/` - AI-track notebooks on adversarial examples and on
+  reinforcement learning.
 
 ## Project I - Phase I: network-attack detection on CIC-UNSW-NB15
 

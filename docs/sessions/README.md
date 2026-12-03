@@ -1,4 +1,4 @@
-# Course slides (sessions 1–7)
+# Course slides (sessions 1–8)
 
 Official *Cyber track* slides for the *Artificial Intelligence in Cybersecurity*
 course, kept here as the reference material for both projects. Theory and
@@ -23,9 +23,23 @@ mixed prefixes, capitalisation and spacing.
 | 6 | `session-06/session-06-practical.pdf` | Testing Against DoS Traffic (practical) | `gen_traffic` patterns and options, synthetic PCAPs, RFC 5737 addresses and `.example` domain, blind spots of the detector on distributed attacks |
 | 7 | `session-07/session-07-theory.pdf` | Malware as Data | Static vs. dynamic analysis, packing and obfuscation, byte histogram and byte-image representations, why raw bytes favour deep learning, public datasets and their limits, evaluation failure modes, extraction pipelines |
 | 7 | `session-07/session-07-practical.pdf` | Reading a Malware Feature Set (practical) | `malware_features.csv`: class balance, separability and its source, the packer shortcut, leakage through collection date |
+| 8 | `session-08/session-08-theory.pdf` | Generative Evasion | Detection as a discriminator, generator vs. adversarial example (no joint training), feature space vs. problem space, attacker constraints (source count, rate, protocol validity), the query-based search loop, low-and-slow vs. spreading the load, the two-dimensional rate/source boundary, rule updates and their cost, timescales, information asymmetry, transferability |
+| 8 | `session-08/session-08-practical.pdf` | Searching for an Evasive Attack (practical) | No new code: sessions 4–5 `nids` plus session 6 `gen_traffic`. Generate a caught synflood, then evade the same rule twice — a rate low enough to stay under `synflood_unanswered` inside one 30 s window, and `--bots N --spoof` until the per-source count drops below it. Compare raw SYN totals, not just `alerts.csv`, and propose a rule change with its false-positive cost |
 
-The AI-track notebook on adversarial examples is in
+The AI-track notebooks are in
+
 [`../notebooks/Adversarial_Examples_Intro.ipynb`](../notebooks/Adversarial_Examples_Intro.ipynb):
 random noise vs. FGSM vs. PGD (untargeted and targeted), gradients with respect
 to the input, transferability, adversarial training and the robustness/accuracy
 trade-off. It uses Fashion-MNIST and PyTorch and downloads its data on first run.
+
+[`../notebooks/Reinforcement_Learning_Intro.ipynb`](../notebooks/Reinforcement_Learning_Intro.ipynb):
+trial-and-error learning, starting with a random agent on a 5×5 grid world, then
+Q-learning, exploration (ε-greedy) and its cost, reward design and its
+unintended solutions, tabular limits pushing to a DQN (replay buffer and target
+network) and run-to-run noise. It uses `gymnasium` (installed on first run) and
+PyTorch.
+
+The theory deck itself makes the link: session 8 of the cyber track is the same
+evasion problem as the AI track's adversarial examples, found by parameter
+search instead of by gradient.
