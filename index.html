@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>AI in Cybersecurity · Apuntes de examen – Apuntes · AI in Cybersecurity</title>
+<title>Apuntes de AI in Cybersecurity – Apuntes · AI in Cybersecurity</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -36,6 +36,7 @@ ul.task-list li input[type="checkbox"] {
 <script src="site_libs/quarto-search/fuse.min.js"></script>
 <script src="site_libs/quarto-search/quarto-search.js"></script>
 <meta name="quarto:offset" content="./">
+<link href="./images/mark.svg" rel="icon" type="image/svg+xml">
 <script src="site_libs/quarto-html/quarto.js" type="module"></script>
 <script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
 <script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
@@ -43,14 +44,14 @@ ul.task-list li input[type="checkbox"] {
 <script src="site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="site_libs/quarto-html/anchor.min.js"></script>
 <link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-c5af8b62a79e3b5cf58f8de60e93022e.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-f2dd092b63432bb6e392aeca42fa1600.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-c5af8b62a79e3b5cf58f8de60e93022e.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-1c20890f20241e3ba2a0dbe0e2636815.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="site_libs/bootstrap/bootstrap-dark-cbddc70136e6d275e1ab9ded42fe8bff.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="site_libs/bootstrap/bootstrap-1c20890f20241e3ba2a0dbe0e2636815.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-f3c94ed21fae32e91215fbff91dbcdfc.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-c8b4eea807c3840445d5db48d7eedc06.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="site_libs/bootstrap/bootstrap-f3c94ed21fae32e91215fbff91dbcdfc.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script src="site_libs/quarto-contrib/live-runtime/live-runtime.js" type="module"></script>
 <link href="site_libs/quarto-contrib/live-runtime/live-runtime.css" rel="stylesheet">
 <script id="quarto-search-options" type="application/json">{
@@ -80,13 +81,14 @@ ul.task-list li input[type="checkbox"] {
     "search-label": "Search"
   }
 }</script>
+<style>html{ scroll-behavior: smooth; }</style>
 <script type="module" src="site_libs/quarto-ojs/quarto-ojs-runtime.js"></script>
 <link href="site_libs/quarto-ojs/quarto-ojs.css" rel="stylesheet">
 
 
 </head>
 
-<body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+<body class="nav-sidebar docked nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
     const toggleBodyColorMode = (bsSheetEl) => {
       const mode = bsSheetEl.getAttribute("data-mode");
       const bodyEl = window.document.querySelector("body");
@@ -263,6 +265,10 @@ ul.task-list li input[type="checkbox"] {
     <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
       <div class="navbar-container container-fluid">
       <div class="navbar-brand-container mx-auto">
+    <a href="./index.html" class="navbar-brand navbar-brand-logo">
+    <img src="./images/mark.svg" alt="AIC" class="navbar-logo light-content">
+    <img src="./images/mark.svg" alt="AIC" class="navbar-logo dark-content">
+    </a>
     <a class="navbar-brand" href="./index.html">
     <span class="navbar-title">Apuntes · AI in Cybersecurity</span>
     </a>
@@ -286,9 +292,10 @@ ul.task-list li input[type="checkbox"] {
   </li>  
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
-  <li class="nav-item">
-    <a class="nav-link" href="https://gitlab.com/jorge.are.fdz/ehu-aic"> 
-<span class="menu-text">Repo</span></a>
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/KingJorjai/ehu-aic"> <i class="bi bi-github" role="img" aria-label="Repositorio en GitHub">
+</i> 
+<span class="menu-text"></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
@@ -298,14 +305,149 @@ ul.task-list li input[type="checkbox"] {
             <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
     </nav>
+  <nav class="quarto-secondary-nav" aria-label="Toolbar">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+    </div>
+  </nav>
 </header>
 <!-- content -->
 <div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
 <!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto" aria-label="Section">
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">Pista de IA</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./ai/01-aprendizaje-supervisado.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Aprendizaje supervisado</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./ai/02-preprocesado.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preprocesado</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./ai/03-evaluacion.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Evaluación honesta</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./ai/04-no-supervisado.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Aprendizaje no supervisado</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./ai/05-series-temporales.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Series temporales</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./ai/06-redes-neuronales.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Redes neuronales</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./ai/07-adversarial.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Aprendizaje adversario</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./ai/08-rl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Aprendizaje por refuerzo</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">Pista Cyber</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./cyber/01-panorama-amenazas.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Panorama de amenazas y el problema de detección</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./cyber/02-paquetes-a-flows.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">De paquetes a flows</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./cyber/03-flows-a-features.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">De flows a features</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./cyber/04-comportamiento-y-reglas.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">De features a comportamiento y reglas</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./cyber/05-mini-nids.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">El mini-NIDS</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./cyber/06a-dos-ataques.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">DoS: ataques</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./cyber/06b-dos-botnets-defensa.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">DoS: botnets y defensa</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./cyber/07-malware-como-datos.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Malware como datos</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./cyber/08-evasion-generativa.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Evasión generativa</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
     <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
         <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
-    <h2 id="toc-title">On this page</h2>
+    <h2 id="toc-title">En esta página</h2>
    
   <ul>
   <li><a href="#cómo-usarlos" id="toc-cómo-usarlos" class="nav-link active" data-scroll-target="#cómo-usarlos">Cómo usarlos</a></li>
@@ -319,30 +461,38 @@ ul.task-list li input[type="checkbox"] {
 </nav>
     </div>
 <!-- main -->
-<main class="content" id="quarto-document-content" tabindex="-1">
+<main class="content" id="quarto-document-content" tabindex="-1"><header id="title-block-header" class="quarto-title-block"></header>
 
 
-<header id="title-block-header" class="quarto-title-block default">
-<div class="quarto-title">
-<h1 class="title">AI in Cybersecurity · Apuntes de examen</h1>
-<p class="subtitle lead">Teoría completa de las dos pistas del curso (UPV/EHU)</p>
+
+
+
+<div class="hero">
+<p class="hero-kicker">
+UPV/EHU · Artificial Intelligence in Cybersecurity
+</p>
+<h1 class="hero-title">
+Apuntes de examen
+</h1>
+<p class="hero-sub">
+Teoría completa de las dos pistas del curso —definiciones, tablas, fórmulas y cifras— con ejercicios que se ejecutan en el navegador.
+</p>
+<ul class="hero-stats">
+<li>
+<b>17</b> módulos
+</li>
+<li>
+<b>56</b> ejemplos ejecutables
+</li>
+<li>
+<b>17</b> ejercicios con solución
+</li>
+<li>
+<b>2</b> fichas de referencia
+</li>
+</ul>
 </div>
-
-
-
-<div class="quarto-title-meta">
-
-    
-  
-    
-  </div>
-  
-
-
-</header>
-
-
-<p>Estos apuntes cubren <strong>toda la teoría vista en el curso</strong>, sin ejemplos de los proyectos: definiciones, tablas, fórmulas, cifras concretas y los errores que las diapositivas señalan explícitamente. Están derivados de las diapositivas oficiales de las sesiones 1–7, del material de aprendizaje supervisado y del cuaderno de ejemplos adversarios.</p>
+<p>Estos apuntes cubren <strong>toda la teoría vista en el curso</strong>, sin ejemplos de los proyectos: definiciones, tablas, fórmulas, cifras concretas y los errores que las diapositivas señalan explícitamente. Están derivados de las diapositivas oficiales de las sesiones 1–8, del material de aprendizaje supervisado y de los cuadernos de ejemplos adversarios y de aprendizaje por refuerzo.</p>
 <section id="cómo-usarlos" class="level2">
 <h2 class="anchored" data-anchor-id="cómo-usarlos">Cómo usarlos</h2>
 <ul>
@@ -369,35 +519,75 @@ ul.task-list li input[type="checkbox"] {
 <h2 class="anchored" data-anchor-id="índice">Índice</h2>
 <section id="pista-de-ia" class="level3">
 <h3 class="anchored" data-anchor-id="pista-de-ia">Pista de IA</h3>
-<ol type="1">
-<li><a href="./ai/01-aprendizaje-supervisado.html">Aprendizaje supervisado</a> — instancias, atributos, clasificación y regresión, familias de modelos, sesgo-varianza.</li>
-<li><a href="./ai/02-preprocesado.html">Preprocesado</a> — ruido, outliers, missing values, escalado, codificación, <code>Pipeline</code>, PCA.</li>
-<li><a href="./ai/03-evaluacion.html">Evaluación honesta</a> — matriz de confusión, precision/recall/F1, k-fold y validación agrupada, fugas.</li>
-<li><a href="./ai/04-no-supervisado.html">Aprendizaje no supervisado</a> — PCA, KMeans, jerárquico, DBSCAN, silhouette.</li>
-<li><a href="./ai/05-series-temporales.html">Series temporales</a> — suavizado, STL, forecasting, ventanas.</li>
-<li><a href="./ai/06-redes-neuronales.html">Redes neuronales</a> — MLP en PyTorch, CNN, LSTM/GRU, attention y Transformer.</li>
-<li><a href="./ai/07-adversarial.html">Aprendizaje adversario</a> — FGSM, PGD, transferibilidad, adversarial training, taxonomía de ataques.</li>
-</ol>
+<div class="module-grid track-ai">
+<div class="module-card">
+<p><span class="card-num">01</span> <a href="./ai/01-aprendizaje-supervisado.html"><strong>Aprendizaje supervisado</strong></a> <span class="card-desc">Instancias, atributos, clasificación y regresión, familias de modelos, sesgo-varianza.</span></p>
+</div>
+<div class="module-card">
+<p><span class="card-num">02</span> <a href="./ai/02-preprocesado.html"><strong>Preprocesado</strong></a> <span class="card-desc">Ruido, outliers, missing values, escalado, codificación, <code>Pipeline</code>, PCA.</span></p>
+</div>
+<div class="module-card">
+<p><span class="card-num">03</span> <a href="./ai/03-evaluacion.html"><strong>Evaluación honesta</strong></a> <span class="card-desc">Matriz de confusión, precision/recall/F1, k-fold y validación agrupada, fugas.</span></p>
+</div>
+<div class="module-card">
+<p><span class="card-num">04</span> <a href="./ai/04-no-supervisado.html"><strong>Aprendizaje no supervisado</strong></a> <span class="card-desc">PCA, KMeans, jerárquico, DBSCAN, silhouette.</span></p>
+</div>
+<div class="module-card">
+<p><span class="card-num">05</span> <a href="./ai/05-series-temporales.html"><strong>Series temporales</strong></a> <span class="card-desc">Suavizado, STL, forecasting, ventanas.</span></p>
+</div>
+<div class="module-card">
+<p><span class="card-num">06</span> <a href="./ai/06-redes-neuronales.html"><strong>Redes neuronales</strong></a> <span class="card-desc">MLP en PyTorch, CNN, LSTM/GRU, attention y Transformer.</span></p>
+</div>
+<div class="module-card">
+<p><span class="card-num">07</span> <a href="./ai/07-adversarial.html"><strong>Aprendizaje adversario</strong></a> <span class="card-desc">FGSM, PGD, transferibilidad, adversarial training, taxonomía de ataques.</span></p>
+</div>
+<div class="module-card">
+<p><span class="card-num">08</span> <a href="./ai/08-rl.html"><strong>Aprendizaje por refuerzo</strong></a> <span class="card-desc">Agente y entorno, Q-learning, exploración, reward hacking, DQN.</span></p>
+</div>
+</div>
 </section>
 <section id="pista-cyber" class="level3">
 <h3 class="anchored" data-anchor-id="pista-cyber">Pista Cyber</h3>
-<ol start="8" type="1">
-<li><a href="./cyber/01-panorama-amenazas.html">Panorama de amenazas</a> — CIA, actores, kill chain, MITRE ATT&amp;CK, base-rate y costes de error.</li>
-<li><a href="./cyber/02-paquetes-a-flows.html">De paquetes a flows</a> — 5-tuple, dirección, cierre por timeout o FIN/RST, NetFlow.</li>
-<li><a href="./cyber/03-flows-a-features.html">De flows a features</a> — features por flow, ventanas por host, baseline percentil, artefactos del sensor.</li>
-<li><a href="./cyber/04-comportamiento-y-reglas.html">De features a comportamiento</a> — estados TCP, scans, floods, beacons, DGA, reglas de umbral.</li>
-<li><a href="./cyber/05-mini-nids.html">El mini-NIDS</a> — pipeline, vivo vs.&nbsp;fichero, incidentes, evasión, tablas etiquetadas.</li>
-<li><a href="./cyber/06a-dos-ataques.html">DoS: ataques</a> — recursos, floods, agotamiento de estado, reflexión y amplificación, DNS, capa 7.</li>
-<li><a href="./cyber/06b-dos-botnets-defensa.html">DoS: botnets y defensa</a> — ciclo del botnet, Mirai, detección, mitigación e IA.</li>
-<li><a href="./cyber/07-malware-como-datos.html">Malware como datos</a> — análisis estático/dinámico, PE, histograma e imagen de bytes, datasets y fallos de evaluación.</li>
-</ol>
+<div class="module-grid track-cyber">
+<div class="module-card">
+<p><span class="card-num">01</span> <a href="./cyber/01-panorama-amenazas.html"><strong>Panorama de amenazas</strong></a> <span class="card-desc">CIA, actores, kill chain, MITRE ATT&amp;CK, base-rate y costes de error.</span></p>
+</div>
+<div class="module-card">
+<p><span class="card-num">02</span> <a href="./cyber/02-paquetes-a-flows.html"><strong>De paquetes a flows</strong></a> <span class="card-desc">5-tuple, dirección, cierre por timeout o FIN/RST, NetFlow.</span></p>
+</div>
+<div class="module-card">
+<p><span class="card-num">03</span> <a href="./cyber/03-flows-a-features.html"><strong>De flows a features</strong></a> <span class="card-desc">Features por flow, ventanas por host, baseline percentil, artefactos del sensor.</span></p>
+</div>
+<div class="module-card">
+<p><span class="card-num">04</span> <a href="./cyber/04-comportamiento-y-reglas.html"><strong>De features a comportamiento</strong></a> <span class="card-desc">Estados TCP, scans, floods, beacons, DGA, reglas de umbral.</span></p>
+</div>
+<div class="module-card">
+<p><span class="card-num">05</span> <a href="./cyber/05-mini-nids.html"><strong>El mini-NIDS</strong></a> <span class="card-desc">Pipeline, vivo frente a fichero, incidentes, evasión, tablas etiquetadas.</span></p>
+</div>
+<div class="module-card">
+<p><span class="card-num">06a</span> <a href="./cyber/06a-dos-ataques.html"><strong>DoS: ataques</strong></a> <span class="card-desc">Recursos, floods, agotamiento de estado, reflexión y amplificación, DNS, capa 7.</span></p>
+</div>
+<div class="module-card">
+<p><span class="card-num">06b</span> <a href="./cyber/06b-dos-botnets-defensa.html"><strong>DoS: botnets y defensa</strong></a> <span class="card-desc">Ciclo del botnet, Mirai, detección, mitigación e IA.</span></p>
+</div>
+<div class="module-card">
+<p><span class="card-num">07</span> <a href="./cyber/07-malware-como-datos.html"><strong>Malware como datos</strong></a> <span class="card-desc">Análisis estático y dinámico, PE, histograma e imagen de bytes, datasets y fallos de evaluación.</span></p>
+</div>
+<div class="module-card">
+<p><span class="card-num">08</span> <a href="./cyber/08-evasion-generativa.html"><strong>Evasión generativa</strong></a> <span class="card-desc">Detector como discriminador, feature space frente a problem space, low and slow, carga repartida, actualizaciones de regla.</span></p>
+</div>
+</div>
 </section>
 <section id="referencia-rápida" class="level3">
 <h3 class="anchored" data-anchor-id="referencia-rápida">Referencia rápida</h3>
-<ul>
-<li><a href="./recursos/formulas.html">Todas las fórmulas</a></li>
-<li><a href="./recursos/cifras.html">Todos los nombres y cifras</a></li>
-</ul>
+<div class="module-grid">
+<div class="module-card">
+<p><span class="card-num">Ficha 1</span> <a href="./recursos/formulas.html"><strong>Todas las fórmulas</strong></a> <span class="card-desc">Cada expresión del curso, agrupada por módulo y con sus símbolos definidos.</span></p>
+</div>
+<div class="module-card">
+<p><span class="card-num">Ficha 2</span> <a href="./recursos/cifras.html"><strong>Nombres y cifras</strong></a> <span class="card-desc">Lo que conviene tener memorizado, ordenado por sesión.</span></p>
+</div>
+</div>
 
 
 <script type="ojs-module-contents">
@@ -550,7 +740,7 @@ window._ojs.runtime.interpretFromScriptTags();
     }
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);
-        var filterRegex = new RegExp("https:\/\/jorge\.are\.fdz\.gitlab\.io\/ehu-aic\/");
+        var filterRegex = new RegExp("https:\/\/kingjorjai\.github\.io\/ehu-aic\/");
       var isInternal = (href) => {
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }
@@ -954,8 +1144,22 @@ window._ojs.runtime.interpretFromScriptTags();
   window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
   </script>
 </div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>AI in Cybersecurity · UPV/EHU</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+<p>Hecho con <a href="https://quarto.org">Quarto</a></p>
+</div>
+  </div>
+</footer>
 
 
 
 
+<script src="site_libs/quarto-html/zenscroll-min.js"></script>
 </body></html>
