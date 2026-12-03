@@ -284,4 +284,4 @@ Escribe `len(paquetes)` (o `paquetes.size`). Hay 3 SYNs sin ACK de 5 paquetes, a
 :::
 :::
 
-**Fuente:** [session-03-theory.pdf](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/docs/sessions/session-03/session-03-theory.pdf)
+**Fuente:** [session-03-theory.pdf](https://github.com/KingJorjai/ehu-aic/blob/main/docs/sessions/session-03/session-03-theory.pdf)

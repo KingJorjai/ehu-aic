@@ -290,4 +290,4 @@ La línea que falta es `f1 = 2 * precision * recall / (precision + recall)`. Con
 :::
 :::
 
-**Fuente:** [session-01-theory.pdf](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/docs/sessions/session-01/session-01-theory.pdf)
+**Fuente:** [session-01-theory.pdf](https://github.com/KingJorjai/ehu-aic/blob/main/docs/sessions/session-01/session-01-theory.pdf)

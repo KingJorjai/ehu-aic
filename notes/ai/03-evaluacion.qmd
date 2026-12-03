@@ -1,5 +1,5 @@
 ---
-title: "03 · Evaluación honesta"
+title: "Evaluación honesta"
 ---
 
 ## Objetivos
@@ -214,4 +214,4 @@ f1 = 2 * precision * recall / (precision + recall)
 :::
 :::
 
-**Fuente:** [Supervised Learning.pptx](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseI/docs/Supervised%20Learning.pptx) · [session-01-theory.pdf](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/docs/sessions/session-01/session-01-theory.pdf) · [session-05-theory.pdf](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/docs/sessions/session-05/session-05-theory.pdf)
+**Fuente:** [Supervised Learning.pptx](https://github.com/KingJorjai/ehu-aic/blob/main/CIC-UNSW-DatasetProjectIPhaseI/docs/Supervised%20Learning.pptx) · [session-01-theory.pdf](https://github.com/KingJorjai/ehu-aic/blob/main/docs/sessions/session-01/session-01-theory.pdf) · [session-05-theory.pdf](https://github.com/KingJorjai/ehu-aic/blob/main/docs/sessions/session-05/session-05-theory.pdf)

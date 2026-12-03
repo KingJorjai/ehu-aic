@@ -1,5 +1,5 @@
 ---
-title: "05 · Series temporales"
+title: "Series temporales"
 ---
 
 ## Objetivos
@@ -203,4 +203,4 @@ Las diferencias son 0.5, 0.2, 0.4 y 1.0; la media es 2.1 / 4 = 0.525.
 :::
 :::
 
-**Fuente:** [Sequential_Data1.ipynb](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseII/docs/sequential/Sequential_Data1.ipynb), [auxiliary.py](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseII/docs/sequential/auxiliary.py), [h2o.csv](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseII/docs/sequential/h2o.csv) y [fase1_secuencial.ipynb](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseI/edu/fase1_secuencial.ipynb).
+**Fuente:** [Sequential_Data1.ipynb](https://github.com/KingJorjai/ehu-aic/blob/main/CIC-UNSW-DatasetProjectIPhaseII/docs/sequential/Sequential_Data1.ipynb), [auxiliary.py](https://github.com/KingJorjai/ehu-aic/blob/main/CIC-UNSW-DatasetProjectIPhaseII/docs/sequential/auxiliary.py), [h2o.csv](https://github.com/KingJorjai/ehu-aic/blob/main/CIC-UNSW-DatasetProjectIPhaseII/docs/sequential/h2o.csv) y [fase1_secuencial.ipynb](https://github.com/KingJorjai/ehu-aic/blob/main/CIC-UNSW-DatasetProjectIPhaseI/edu/fase1_secuencial.ipynb).

@@ -1,5 +1,5 @@
 ---
-title: "06 · Redes neuronales"
+title: "Redes neuronales"
 ---
 
 ## Objetivos
@@ -51,7 +51,7 @@ $$
 \end{aligned}
 $$
 
-> Cuadernos originales en [Colab](https://colab.research.google.com/) (Archivo → Subir cuaderno; Colab no abre GitLab directamente): [MLP_sklearn_to_torch.ipynb](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseI/docs/MLP_sklearn_to_torch.ipynb), [LSTM_and_Transformer_EN.ipynb](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseII/docs/sequential/LSTM_and_Transformer_EN.ipynb), [mlp_cnn_phase2.ipynb](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseII/edu/mlp_cnn_phase2.ipynb), [gru_secuencias_phase2.ipynb](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseII/edu/gru_secuencias_phase2.ipynb).
+> Cuadernos originales en [Colab](https://colab.research.google.com/) (Archivo → Subir cuaderno; Colab no abre GitLab directamente): [MLP_sklearn_to_torch.ipynb](https://github.com/KingJorjai/ehu-aic/blob/main/CIC-UNSW-DatasetProjectIPhaseI/docs/MLP_sklearn_to_torch.ipynb), [LSTM_and_Transformer_EN.ipynb](https://github.com/KingJorjai/ehu-aic/blob/main/CIC-UNSW-DatasetProjectIPhaseII/docs/sequential/LSTM_and_Transformer_EN.ipynb), [mlp_cnn_phase2.ipynb](https://github.com/KingJorjai/ehu-aic/blob/main/CIC-UNSW-DatasetProjectIPhaseII/edu/mlp_cnn_phase2.ipynb), [gru_secuencias_phase2.ipynb](https://github.com/KingJorjai/ehu-aic/blob/main/CIC-UNSW-DatasetProjectIPhaseII/edu/gru_secuencias_phase2.ipynb).
 
 ```python
 class MLPTorch(nn.Module):
@@ -297,4 +297,4 @@ Comprobación: 1×0.1 + 2×0.3 + 3×0.5 = 2.2; 1×0.2 + 2×0.4 + 3×0.6 + 0.1 = 
 :::
 :::
 
-**Fuente:** [MLP_sklearn_to_torch.ipynb](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseI/docs/MLP_sklearn_to_torch.ipynb), [LSTM_and_Transformer_EN.ipynb](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseII/docs/sequential/LSTM_and_Transformer_EN.ipynb), [mlp_cnn_phase2.ipynb](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseII/edu/mlp_cnn_phase2.ipynb) y [gru_secuencias_phase2.ipynb](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseII/edu/gru_secuencias_phase2.ipynb).
+**Fuente:** [MLP_sklearn_to_torch.ipynb](https://github.com/KingJorjai/ehu-aic/blob/main/CIC-UNSW-DatasetProjectIPhaseI/docs/MLP_sklearn_to_torch.ipynb), [LSTM_and_Transformer_EN.ipynb](https://github.com/KingJorjai/ehu-aic/blob/main/CIC-UNSW-DatasetProjectIPhaseII/docs/sequential/LSTM_and_Transformer_EN.ipynb), [mlp_cnn_phase2.ipynb](https://github.com/KingJorjai/ehu-aic/blob/main/CIC-UNSW-DatasetProjectIPhaseII/edu/mlp_cnn_phase2.ipynb) y [gru_secuencias_phase2.ipynb](https://github.com/KingJorjai/ehu-aic/blob/main/CIC-UNSW-DatasetProjectIPhaseII/edu/gru_secuencias_phase2.ipynb).

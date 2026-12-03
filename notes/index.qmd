@@ -1,7 +1,19 @@
 ---
-title: "AI in Cybersecurity · Apuntes de examen"
-subtitle: "Teoría completa de las dos pistas del curso (UPV/EHU)"
+pagetitle: "Apuntes de AI in Cybersecurity"
 ---
+
+::: {.hero}
+<p class="hero-kicker">UPV/EHU · Artificial Intelligence in Cybersecurity</p>
+<h1 class="hero-title">Apuntes de examen</h1>
+<p class="hero-sub">Teoría completa de las dos pistas del curso —definiciones, tablas, fórmulas y cifras— con ejercicios que se ejecutan en el navegador.</p>
+
+<ul class="hero-stats">
+<li><b>17</b> módulos</li>
+<li><b>56</b> ejemplos ejecutables</li>
+<li><b>17</b> ejercicios con solución</li>
+<li><b>2</b> fichas de referencia</li>
+</ul>
+:::
 
 Estos apuntes cubren **toda la teoría vista en el curso**, sin ejemplos de los
 proyectos: definiciones, tablas, fórmulas, cifras concretas y los errores que las
@@ -35,28 +47,132 @@ el día del examen. En particular, los **dos ejemplos distintos de base-rate**
 
 ### Pista de IA
 
-1. [Aprendizaje supervisado](ai/01-aprendizaje-supervisado.qmd) — instancias, atributos, clasificación y regresión, familias de modelos, sesgo-varianza.
-2. [Preprocesado](ai/02-preprocesado.qmd) — ruido, outliers, missing values, escalado, codificación, `Pipeline`, PCA.
-3. [Evaluación honesta](ai/03-evaluacion.qmd) — matriz de confusión, precision/recall/F1, k-fold y validación agrupada, fugas.
-4. [Aprendizaje no supervisado](ai/04-no-supervisado.qmd) — PCA, KMeans, jerárquico, DBSCAN, silhouette.
-5. [Series temporales](ai/05-series-temporales.qmd) — suavizado, STL, forecasting, ventanas.
-6. [Redes neuronales](ai/06-redes-neuronales.qmd) — MLP en PyTorch, CNN, LSTM/GRU, attention y Transformer.
-7. [Aprendizaje adversario](ai/07-adversarial.qmd) — FGSM, PGD, transferibilidad, adversarial training, taxonomía de ataques.
-8. [Aprendizaje por refuerzo](ai/08-rl.qmd) — agente y entorno, Q-learning, exploración, reward hacking, DQN.
+::: {.module-grid .track-ai}
+
+::: {.module-card}
+<span class="card-num">01</span>
+[**Aprendizaje supervisado**](ai/01-aprendizaje-supervisado.qmd)
+<span class="card-desc">Instancias, atributos, clasificación y regresión, familias de modelos, sesgo-varianza.</span>
+:::
+
+::: {.module-card}
+<span class="card-num">02</span>
+[**Preprocesado**](ai/02-preprocesado.qmd)
+<span class="card-desc">Ruido, outliers, missing values, escalado, codificación, `Pipeline`, PCA.</span>
+:::
+
+::: {.module-card}
+<span class="card-num">03</span>
+[**Evaluación honesta**](ai/03-evaluacion.qmd)
+<span class="card-desc">Matriz de confusión, precision/recall/F1, k-fold y validación agrupada, fugas.</span>
+:::
+
+::: {.module-card}
+<span class="card-num">04</span>
+[**Aprendizaje no supervisado**](ai/04-no-supervisado.qmd)
+<span class="card-desc">PCA, KMeans, jerárquico, DBSCAN, silhouette.</span>
+:::
+
+::: {.module-card}
+<span class="card-num">05</span>
+[**Series temporales**](ai/05-series-temporales.qmd)
+<span class="card-desc">Suavizado, STL, forecasting, ventanas.</span>
+:::
+
+::: {.module-card}
+<span class="card-num">06</span>
+[**Redes neuronales**](ai/06-redes-neuronales.qmd)
+<span class="card-desc">MLP en PyTorch, CNN, LSTM/GRU, attention y Transformer.</span>
+:::
+
+::: {.module-card}
+<span class="card-num">07</span>
+[**Aprendizaje adversario**](ai/07-adversarial.qmd)
+<span class="card-desc">FGSM, PGD, transferibilidad, adversarial training, taxonomía de ataques.</span>
+:::
+
+::: {.module-card}
+<span class="card-num">08</span>
+[**Aprendizaje por refuerzo**](ai/08-rl.qmd)
+<span class="card-desc">Agente y entorno, Q-learning, exploración, reward hacking, DQN.</span>
+:::
+
+:::
 
 ### Pista Cyber
 
-9. [Panorama de amenazas](cyber/01-panorama-amenazas.qmd) — CIA, actores, kill chain, MITRE ATT&CK, base-rate y costes de error.
-10. [De paquetes a flows](cyber/02-paquetes-a-flows.qmd) — 5-tuple, dirección, cierre por timeout o FIN/RST, NetFlow.
-11. [De flows a features](cyber/03-flows-a-features.qmd) — features por flow, ventanas por host, baseline percentil, artefactos del sensor.
-12. [De features a comportamiento](cyber/04-comportamiento-y-reglas.qmd) — estados TCP, scans, floods, beacons, DGA, reglas de umbral.
-13. [El mini-NIDS](cyber/05-mini-nids.qmd) — pipeline, vivo vs. fichero, incidentes, evasión, tablas etiquetadas.
-14. [DoS: ataques](cyber/06a-dos-ataques.qmd) — recursos, floods, agotamiento de estado, reflexión y amplificación, DNS, capa 7.
-15. [DoS: botnets y defensa](cyber/06b-dos-botnets-defensa.qmd) — ciclo del botnet, Mirai, detección, mitigación e IA.
-16. [Malware como datos](cyber/07-malware-como-datos.qmd) — análisis estático/dinámico, PE, histograma e imagen de bytes, datasets y fallos de evaluación.
-17. [Evasión generativa](cyber/08-evasion-generativa.qmd) — detector como discriminador, feature space vs. problem space, low and slow, carga repartida, actualizaciones de regla.
+::: {.module-grid .track-cyber}
+
+::: {.module-card}
+<span class="card-num">01</span>
+[**Panorama de amenazas**](cyber/01-panorama-amenazas.qmd)
+<span class="card-desc">CIA, actores, kill chain, MITRE ATT&CK, base-rate y costes de error.</span>
+:::
+
+::: {.module-card}
+<span class="card-num">02</span>
+[**De paquetes a flows**](cyber/02-paquetes-a-flows.qmd)
+<span class="card-desc">5-tuple, dirección, cierre por timeout o FIN/RST, NetFlow.</span>
+:::
+
+::: {.module-card}
+<span class="card-num">03</span>
+[**De flows a features**](cyber/03-flows-a-features.qmd)
+<span class="card-desc">Features por flow, ventanas por host, baseline percentil, artefactos del sensor.</span>
+:::
+
+::: {.module-card}
+<span class="card-num">04</span>
+[**De features a comportamiento**](cyber/04-comportamiento-y-reglas.qmd)
+<span class="card-desc">Estados TCP, scans, floods, beacons, DGA, reglas de umbral.</span>
+:::
+
+::: {.module-card}
+<span class="card-num">05</span>
+[**El mini-NIDS**](cyber/05-mini-nids.qmd)
+<span class="card-desc">Pipeline, vivo frente a fichero, incidentes, evasión, tablas etiquetadas.</span>
+:::
+
+::: {.module-card}
+<span class="card-num">06a</span>
+[**DoS: ataques**](cyber/06a-dos-ataques.qmd)
+<span class="card-desc">Recursos, floods, agotamiento de estado, reflexión y amplificación, DNS, capa 7.</span>
+:::
+
+::: {.module-card}
+<span class="card-num">06b</span>
+[**DoS: botnets y defensa**](cyber/06b-dos-botnets-defensa.qmd)
+<span class="card-desc">Ciclo del botnet, Mirai, detección, mitigación e IA.</span>
+:::
+
+::: {.module-card}
+<span class="card-num">07</span>
+[**Malware como datos**](cyber/07-malware-como-datos.qmd)
+<span class="card-desc">Análisis estático y dinámico, PE, histograma e imagen de bytes, datasets y fallos de evaluación.</span>
+:::
+
+::: {.module-card}
+<span class="card-num">08</span>
+[**Evasión generativa**](cyber/08-evasion-generativa.qmd)
+<span class="card-desc">Detector como discriminador, feature space frente a problem space, low and slow, carga repartida, actualizaciones de regla.</span>
+:::
+
+:::
 
 ### Referencia rápida
 
-- [Todas las fórmulas](recursos/formulas.qmd)
-- [Todos los nombres y cifras](recursos/cifras.qmd)
+::: {.module-grid}
+
+::: {.module-card}
+<span class="card-num">Ficha 1</span>
+[**Todas las fórmulas**](recursos/formulas.qmd)
+<span class="card-desc">Cada expresión del curso, agrupada por módulo y con sus símbolos definidos.</span>
+:::
+
+::: {.module-card}
+<span class="card-num">Ficha 2</span>
+[**Nombres y cifras**](recursos/cifras.qmd)
+<span class="card-desc">Lo que conviene tener memorizado, ordenado por sesión.</span>
+:::
+
+:::

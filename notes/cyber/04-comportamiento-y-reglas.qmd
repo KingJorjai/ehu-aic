@@ -258,4 +258,4 @@ Escribe `gaps.mean()`. La media es 60 y la desviación ≈ 0,75, así que el CV 
 :::
 :::
 
-**Fuente:** [session-04-theory.pdf](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/docs/sessions/session-04/session-04-theory.pdf)
+**Fuente:** [session-04-theory.pdf](https://github.com/KingJorjai/ehu-aic/blob/main/docs/sessions/session-04/session-04-theory.pdf)

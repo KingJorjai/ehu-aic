@@ -1,5 +1,5 @@
 ---
-title: "01 · Aprendizaje supervisado"
+title: "Aprendizaje supervisado"
 ---
 
 ## Objetivos
@@ -219,4 +219,4 @@ f1 = 2 * precision * recall / (precision + recall)
 :::
 :::
 
-**Fuente:** [Supervised Learning.pptx](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseI/docs/Supervised%20Learning.pptx) · [Supervised_Learning.ipynb](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseI/docs/Supervised_Learning.ipynb); el cuaderno de hongos es `SL_Mushroom.ipynb`.
+**Fuente:** [Supervised Learning.pptx](https://github.com/KingJorjai/ehu-aic/blob/main/CIC-UNSW-DatasetProjectIPhaseI/docs/Supervised%20Learning.pptx) · [Supervised_Learning.ipynb](https://github.com/KingJorjai/ehu-aic/blob/main/CIC-UNSW-DatasetProjectIPhaseI/docs/Supervised_Learning.ipynb); el cuaderno de hongos es `SL_Mushroom.ipynb`.

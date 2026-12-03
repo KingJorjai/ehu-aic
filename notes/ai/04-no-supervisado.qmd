@@ -1,5 +1,5 @@
 ---
-title: "04 · Aprendizaje no supervisado"
+title: "Aprendizaje no supervisado"
 ---
 
 ## Objetivos
@@ -180,4 +180,4 @@ manual = sum(np.sum((X[km.labels_ == j] - centers[j]) ** 2)
 :::
 :::
 
-**Fuente:** [Unsupervised_LearningSt.ipynb](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseI/docs/Unsupervised_LearningSt.ipynb); el cuaderno de hongos es `UL_Mushroom.ipynb`.
+**Fuente:** [Unsupervised_LearningSt.ipynb](https://github.com/KingJorjai/ehu-aic/blob/main/CIC-UNSW-DatasetProjectIPhaseI/docs/Unsupervised_LearningSt.ipynb); el cuaderno de hongos es `UL_Mushroom.ipynb`.

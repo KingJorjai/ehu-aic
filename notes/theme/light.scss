@@ -1,0 +1,67 @@
+/*-- scss:defaults --*/
+
+// Tipografía: pila del sistema, sin fuentes externas (los apuntes se usan
+// también sin conexión).
+$font-family-sans-serif: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+$font-family-monospace: "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+$font-size-root: 17px;
+$line-height-base: 1.65;
+$headings-font-weight: 650;
+$headings-line-height: 1.25;
+$enable-shadows: false;
+$enable-gradients: false;
+
+// Paleta
+$primary: #2b5d8c;
+$secondary: #5b6b7b;
+$success: #2f8f6f;
+$info: #2f6f9f;
+$warning: #b3812a;
+$danger: #b0453a;
+$body-color: #1f2933;
+$headings-color: #16202a;
+$body-bg: #ffffff;
+$link-color: #24567f;
+$link-hover-color: #16395a;
+$border-color: #dde3ea;
+
+// Componentes
+$border-radius: .5rem;
+$border-radius-sm: .35rem;
+$border-radius-lg: .8rem;
+$table-border-color: #e4e9ef;
+$table-hover-bg: rgba(#2b5d8c, .045);
+$code-color: #2b4f6b;
+$code-bg: #f6f8fa;
+
+/*-- scss:rules --*/
+
+:root {
+  --aik-surface: #f6f8fa;
+  --aik-surface-2: #eaf0f6;
+  --aik-border: #dde3ea;
+  --aik-muted: #5f6f7e;
+  --aik-accent: #2b5d8c;
+  --aik-note: #3b74a8;
+  --aik-tip: #2f8f6f;
+  --aik-warning: #b3812a;
+  --aik-important: #b0453a;
+  --aik-ai: #6d28d9;
+  --aik-cyber: #0e7490;
+  --aik-caution: #8a4fa8;
+}
+
+.navbar {
+  background-color: #2b5d8c !important;
+}
+
+.navbar a,
+.navbar .navbar-brand,
+.navbar .nav-link,
+.navbar .navbar-title {
+  color: #fff !important;
+}
+
+.navbar .nav-link:hover {
+  color: #dbe7f2 !important;
+}

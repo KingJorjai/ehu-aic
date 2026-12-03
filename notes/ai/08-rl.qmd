@@ -1,5 +1,5 @@
 ---
-title: "08 · Aprendizaje por refuerzo"
+title: "Aprendizaje por refuerzo"
 ---
 
 ## Objetivos
@@ -214,4 +214,4 @@ Con `d = 1.0` el objetivo sería `1.0`: en un estado terminal no hay `s'` que va
 :::
 :::
 
-**Fuente:** [Reinforcement_Learning_Intro.ipynb](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/docs/notebooks/Reinforcement_Learning_Intro.ipynb). El cuaderno ejecuta las partes 1–6 sobre `gymnasium` y PyTorch en CPU; aquí solo se reproduce la aritmética.
+**Fuente:** [Reinforcement_Learning_Intro.ipynb](https://github.com/KingJorjai/ehu-aic/blob/main/docs/notebooks/Reinforcement_Learning_Intro.ipynb). El cuaderno ejecuta las partes 1–6 sobre `gymnasium` y PyTorch en CPU; aquí solo se reproduce la aritmética.

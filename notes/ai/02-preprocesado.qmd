@@ -1,5 +1,5 @@
 ---
-title: "02 · Preprocesado"
+title: "Preprocesado"
 ---
 
 ## Objetivos
@@ -203,4 +203,4 @@ Los huecos son `SimpleImputer(strategy="median")`, `StandardScaler()` y `OneHotE
 :::
 :::
 
-**Fuente:** [PreprocessingStudents.ipynb](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseI/docs/PreprocessingStudents.ipynb) · [diapositiva de *Data preprocessing* en Supervised Learning.pptx](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/CIC-UNSW-DatasetProjectIPhaseI/docs/Supervised%20Learning.pptx)
+**Fuente:** [PreprocessingStudents.ipynb](https://github.com/KingJorjai/ehu-aic/blob/main/CIC-UNSW-DatasetProjectIPhaseI/docs/PreprocessingStudents.ipynb) · [diapositiva de *Data preprocessing* en Supervised Learning.pptx](https://github.com/KingJorjai/ehu-aic/blob/main/CIC-UNSW-DatasetProjectIPhaseI/docs/Supervised%20Learning.pptx)

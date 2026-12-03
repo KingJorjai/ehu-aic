@@ -1,5 +1,5 @@
 ---
-title: "07 · Aprendizaje adversario"
+title: "Aprendizaje adversario"
 ---
 
 ## Objetivos
@@ -236,4 +236,4 @@ Equivale a `torch.min(torch.max(x_adv, x - eps), x + eps)` en el código PGD. El
 :::
 :::
 
-**Fuente:** [Adversarial_Examples_Intro.ipynb](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/docs/notebooks/Adversarial_Examples_Intro.ipynb).
+**Fuente:** [Adversarial_Examples_Intro.ipynb](https://github.com/KingJorjai/ehu-aic/blob/main/docs/notebooks/Adversarial_Examples_Intro.ipynb).

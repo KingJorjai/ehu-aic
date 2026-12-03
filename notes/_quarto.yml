@@ -1,12 +1,18 @@
 project:
   type: website
+  output-dir: _site
 
 website:
   title: "Apuntes · AI in Cybersecurity"
   description: "Apuntes teóricos para el examen de AI in Cybersecurity (UPV/EHU)"
-  site-url: https://jorge.are.fdz.gitlab.io/ehu-aic/
+  site-url: https://kingjorjai.github.io/ehu-aic/
+  favicon: images/mark.svg
+  page-navigation: true
   navbar:
+    logo: images/mark.svg
+    logo-alt: "AIC"
     background: primary
+    search: true
     left:
       - text: Inicio
         href: index.qmd
@@ -15,39 +21,57 @@ website:
       - text: Cifras
         href: recursos/cifras.qmd
     right:
-      - text: Repo
-        href: https://gitlab.com/jorge.are.fdz/ehu-aic
+      - icon: github
+        href: https://github.com/KingJorjai/ehu-aic
+        aria-label: Repositorio en GitHub
   sidebar:
-    - title: "Pista de IA"
-      contents:
-        - ai/01-aprendizaje-supervisado.qmd
-        - ai/02-preprocesado.qmd
-        - ai/03-evaluacion.qmd
-        - ai/04-no-supervisado.qmd
-        - ai/05-series-temporales.qmd
-        - ai/06-redes-neuronales.qmd
-        - ai/07-adversarial.qmd
-        - ai/08-rl.qmd
-    - title: "Pista Cyber"
-      contents:
-        - cyber/01-panorama-amenazas.qmd
-        - cyber/02-paquetes-a-flows.qmd
-        - cyber/03-flows-a-features.qmd
-        - cyber/04-comportamiento-y-reglas.qmd
-        - cyber/05-mini-nids.qmd
-        - cyber/06a-dos-ataques.qmd
-        - cyber/06b-dos-botnets-defensa.qmd
-        - cyber/07-malware-como-datos.qmd
-        - cyber/08-evasion-generativa.qmd
+    style: docked
+    collapse-level: 2
+    contents:
+      - section: "Pista de IA"
+        contents:
+          - ai/01-aprendizaje-supervisado.qmd
+          - ai/02-preprocesado.qmd
+          - ai/03-evaluacion.qmd
+          - ai/04-no-supervisado.qmd
+          - ai/05-series-temporales.qmd
+          - ai/06-redes-neuronales.qmd
+          - ai/07-adversarial.qmd
+          - ai/08-rl.qmd
+      - section: "Pista Cyber"
+        contents:
+          - cyber/01-panorama-amenazas.qmd
+          - cyber/02-paquetes-a-flows.qmd
+          - cyber/03-flows-a-features.qmd
+          - cyber/04-comportamiento-y-reglas.qmd
+          - cyber/05-mini-nids.qmd
+          - cyber/06a-dos-ataques.qmd
+          - cyber/06b-dos-botnets-defensa.qmd
+          - cyber/07-malware-como-datos.qmd
+          - cyber/08-evasion-generativa.qmd
+  page-footer:
+    left: "AI in Cybersecurity · UPV/EHU"
+    right: "Hecho con [Quarto](https://quarto.org)"
 
 format:
   live-html:
     theme:
-      light: cosmo
-      dark: darkly
+      light: [cerulean, theme/base.scss, theme/light.scss]
+      dark: [slate, theme/base.scss, theme/dark.scss]
     toc: true
     toc-depth: 3
+    toc-title: "En esta página"
     code-fold: false
+    code-copy: true
+    code-overflow: wrap
+    fig-align: center
+    smooth-scroll: true
+    back-to-top: true
+    grid:
+      body-width: 800px
+      sidebar-width: 270px
+      margin-width: 250px
+      gutter-width: 2.5rem
     pyodide:
       packages:
         - numpy

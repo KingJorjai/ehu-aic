@@ -188,4 +188,4 @@ Con 17 fuentes cada una enviaría unos 103 paquetes y la regla dispararía; con 
 :::
 :::
 
-**Fuente:** [session-08-theory.pdf](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/docs/sessions/session-08/session-08-theory.pdf) y [session-08-practical.pdf](https://gitlab.com/jorge.are.fdz/ehu-aic/-/blob/main/docs/sessions/session-08/session-08-practical.pdf). La versión por gradiente del mismo problema está en el [módulo 07 de la pista de IA](../ai/07-adversarial.qmd).
+**Fuente:** [session-08-theory.pdf](https://github.com/KingJorjai/ehu-aic/blob/main/docs/sessions/session-08/session-08-theory.pdf) y [session-08-practical.pdf](https://github.com/KingJorjai/ehu-aic/blob/main/docs/sessions/session-08/session-08-practical.pdf). La versión por gradiente del mismo problema está en el [módulo 07 de la pista de IA](../ai/07-adversarial.qmd).
