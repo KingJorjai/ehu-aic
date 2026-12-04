@@ -5,12 +5,11 @@ title: "Series temporales"
 ## Objetivos
 
 - Definir una serie temporal y explicar por qué **el orden es información**.
-- Leer y visualizar una serie mensual con `pandas`, y preparar el índice para `skforecast`.
 - Detectar anomalías con media móvil, bandas de confianza y descomposición STL.
 - Crear ventanas deslizantes para convertir la serie en pares `(X, y)`.
-- Pronosticar con `LinearRegression`, `MLPRegressor`, `RandomForestRegressor`, `ForecasterRecursive`, `AutoETS` y `STL`.
-- Medir el error con MAE y RMSE, y validar con ventanas expansivas sin barajar.
+- Pronosticar con regresores, `skforecast`, backtesting y `AutoETS`, y validar sin barajar.
 - Distinguir clasificación ordenada frente a barajada, y usar bandas móviles sobre conteos por minuto.
+- Medir el error con MAE y RMSE, y entender por qué el scoreboard no es comparable.
 
 ## Contenido
 
@@ -24,22 +23,15 @@ Una serie temporal es una secuencia de observaciones indexadas por el tiempo. La
 | Barajada | `np.random.shuffle(y)` | la forma desaparece; queda una nube |
 | Barajada con índice original | `data["y"].sample(frac=1)` | el eje sigue siendo cronológico, pero los valores ya no |
 
-La consecuencia operativa: cada vez que se divida o se entrene una serie, el corte debe respetar la cronología.
+La consecuencia operativa: cada vez que se divida o se entrene una serie, el corte debe respetar la cronología. `train_test_split` aleatorio deja ver el futuro para predecir el pasado y invalida cualquier métrica.
 
 ### Leer y visualizar los datos
 
-El fichero `h2o.csv` trae cuatro columnas: `fecha`, `y`, `exog_1`, `exog_2`.
-
-```python
-data = pd.read_csv('h2o.csv', sep=',', index_col=['fecha'], parse_dates=['fecha'])
-data = data.asfreq('MS')   # datos mensuales
-```
-
-`asfreq('MS')` fija una frecuencia mensual al índice. El material lo exige de forma explícita: `ForecasterRecursive` necesita que el índice tenga una frecuencia definida. Después se dibujan `exog_1`, `exog_2` e `y` en el mismo gráfico para ver si las variables exógenas acompañan a la serie objetivo.
+El fichero `h2o.csv` trae cuatro columnas: `fecha`, `y`, `exog_1`, `exog_2`. Se carga con `fecha` como índice y `asfreq('MS')` fija una frecuencia mensual. Ese paso no es cosmético: `ForecasterRecursive` exige que el índice tenga una frecuencia definida, porque la predicción recursiva necesita saber cuánto avanza cada paso. Después se dibujan las dos variables exógenas junto a `y` para ver si acompañan a la serie objetivo.
 
 ### Suavizado para detección de anomalías
 
-La idea es comparar cada observación con la media de las últimas `window` observaciones. El helper `mostrar_media_movil` de `auxiliary.py` calcula `series.rolling(window=window).mean()` y, si se piden intervalos, construye unas bandas a partir del error absoluto medio y de la desviación de los residuos:
+La idea es comparar cada observación con la media de las últimas `window` observaciones. El helper `mostrar_media_movil` de `auxiliary.py` calcula la media móvil y, si se piden intervalos, construye unas bandas a partir del error absoluto medio y de la desviación de los residuos:
 
 $$
 \text{rolling}_t(w) = \frac{1}{w}\sum_{i=0}^{w-1} y_{t-i}
@@ -53,7 +45,7 @@ $$
 \end{aligned}
 $$
 
-Un punto se marca como anomalía si cae fuera de esas bandas. El cuaderno prueba ventanas de 2, 6, 12 y 24 meses: con ventanas cortas la media sigue demasiado de cerca a la serie; con ventanas largas se pierden detalles. La versión "a mano" reconstruye la componente suave desplazando la media (`media[w_size//2:-w_size//2] = media[w_size:]`, con `bfill`/`ffill`) y vuelve a aplicar el mismo test sobre `data[["y"]] - media`.
+Un punto se marca como anomalía si cae fuera de esas bandas. El cuaderno prueba ventanas de 2, 6, 12 y 24 meses: con ventanas cortas la media sigue demasiado de cerca a la serie; con ventanas largas se pierden detalles. La versión "a mano" reconstruye la componente suave desplazando la media y vuelve a aplicar el mismo test sobre el residuo.
 
 ### Descomposición STL
 
@@ -63,52 +55,36 @@ $$
 y_t = T_t + S_t + R_t
 $$
 
-```python
-stl = STL(data["y"], period=12, robust=True)
-stl_result = stl.fit()          # .trend, .seasonal, .resid
-threshold = 2 * stl_result.resid.std()
-anomalias = stl_result.resid[np.abs(stl_result.resid) > threshold]
-```
-
-El panel inferior (`resid`) es exactamente la señal que se reconstruía restando la media móvil. El material subraya que ambos métodos coinciden en los mismos puntos raros: la media móvil hace transparentes los mecanismos; STL es la versión seria, porque modela la estacionalidad explícitamente y necesita menos ajuste manual.
+El panel inferior (`resid`) es exactamente la señal que se reconstruía restando la media móvil. El material subraya que ambos métodos coinciden en los mismos puntos raros: la media móvil hace transparentes los mecanismos; STL es la versión seria, porque modela la estacionalidad explícitamente y necesita menos ajuste manual. El cuaderno usa `STL(..., period=12, robust=True)` y marca como anomalías los residuos cuyo valor absoluto supera `2 * resid.std()`.
 
 ### Forecasting: ventanas, modelos y validación
 
-La función `cv(fold, model, window, exog_cols=None, variable="y")` construye cada fila como una ventana de `window` valores pasados más el valor objetivo:
+La idea central es convertir la serie en una tabla: cada fila es una ventana de `w` valores pasados más el valor objetivo. El modelo aprende a predecir el último a partir de los anteriores. La predicción de **un paso** se concatena al final de la ventana y se convierte en entrada del siguiente: eso es la predicción **recursiva**, y acumula error.
 
-$$
-\text{fila}_i = \big[\,y_i,\,y_{i+1},\,\ldots,\,y_{i+w-1},\,y_{i+w}\,\big]
-$$
+| Enfoque | Idea |
+|---|---|
+| Regresores sobre lags | ventanas creadas a mano (`LinearRegression`, `RandomForestRegressor`, `MLPRegressor`) |
+| `skforecast` | `ForecasterRecursive(estimator=..., lags=10)` con `fit` / `predict(steps=...)` / `predict_interval` |
+| Backtesting | `backtesting_forecaster` + `TimeSeriesFold`: ventanas expansivas en una sola llamada |
+| `sktime` | `AutoETS(auto=True, sp=12)`: modelo estadístico, horizonte `fh` |
+| `statsmodels` | `STL(..., period=12, robust=True)`: descomposición y residuos |
 
-Entrena con `new_data[:, :-1]` contra `new_data[:, -1]` y pronostica de forma recursiva: la predicción de un paso se concatena al final de la ventana (`np.append(pred_data[1:], pred)`) y se convierte en entrada del siguiente. Con `exog_cols=["exog_1", "exog_2"]` la ventana se acorta a 3 y las columnas exógenas se alinean en `i+1:i+window+1`.
-
-| Enfoque | Código | Idea |
-|---|---|---|
-| Regresores sobre lags | `LinearRegression`, `RandomForestRegressor`, `MLPRegressor` | ventanas creadas a mano |
-| `skforecast` | `ForecasterRecursive(estimator=..., lags=10)` | `fit` / `predict(steps=...)` / `predict_interval` |
-| Backtesting | `backtesting_forecaster` + `TimeSeriesFold` | ventanas expansivas en una sola llamada |
-| `sktime` | `AutoETS(auto=True, sp=12, n_jobs=-1)` | modelo estadístico, `fh = np.arange(1, cut+1)` |
-| `statsmodels` | `STL(..., period=12, robust=True)` | descomposición y residuos |
-
-La validación usa `cvs = 4`: el índice se parte en `cvs+1 = 5` bloques y cada fold entrena con los bloques anteriores y prueba con el siguiente. Es una ventana expansiva: el conjunto de entrenamiento crece, el de test nunca se baraja y nunca se usa para ajustar.
+La validación usa folds expansivos: el índice se parte en bloques y cada fold entrena con los bloques anteriores y prueba con el siguiente. El conjunto de entrenamiento crece, el de test nunca se baraja y nunca se usa para ajustar. Con variables exógenas (`exog_1`, `exog_2`) la ventana se acorta a 3 y las columnas exógenas se alinean con el horizonte.
 
 ### Métricas
 
 $$
-\mathrm{MAE} = \frac{1}{n}\sum_{i=1}^{n}\left|y_i - \hat{y}_i\right|
-$$
-
-$$
+\mathrm{MAE} = \frac{1}{n}\sum_{i=1}^{n}\left|y_i - \hat{y}_i\right|,\qquad
 \mathrm{RMSE} = \sqrt{\frac{1}{n}\sum_{i=1}^{n}\left(y_i - \hat{y}_i\right)^2}
 $$
 
-El cuaderno guarda el MAE medio de cada enfoque en `model_results` y ordena el `Series` resultante al final. Aviso del propio material: los números vienen de tamaños de fold y ventanas distintos (los modelos con exógenas usan lags de 3, no de 10), así que sirven como guía aproximada, no como benchmark riguroso.
+El cuaderno guarda el MAE medio de cada enfoque en un `Series` y lo ordena al final. Aviso del propio material: los números vienen de tamaños de fold y ventanas distintos (los modelos con exógenas usan lags de 3, no de 10), así que sirven como guía aproximada, no como benchmark riguroso. RMSE penaliza mucho más los errores grandes que MAE.
 
 ### Clasificación ordenada frente a barajada; bandas móviles
 
-Cuando el objetivo es categórico, la traducción del *forecasting* es entrenar con flujos pasados y predecir los futuros, y comparar contra el mismo presupuesto barajado. El material propone 8 trozos (`cuts = np.linspace(0, n, 9, dtype=int)`) y 4 folds expansivos, con un `DecisionTreeClassifier(max_depth=10)` y macro-F1. El resultado honesto puede ser bajo porque una ventana de test de una sola clase hunde el macro-F1: es una propiedad del diseño, no un error de código.
+Cuando el objetivo es categórico, la traducción del *forecasting* es entrenar con flujos pasados y predecir los futuros, y comparar contra el mismo presupuesto barajado. El material propone 8 trozos y 4 folds expansivos, con un `DecisionTreeClassifier(max_depth=10)` y macro-F1. El resultado honesto puede ser bajo porque una ventana de test de una sola clase hunde el macro-F1: es una propiedad del diseño, no un error de código.
 
-Para anomalías sobre conteos por minuto se usa la misma receta de bandas: `per_min = serie.resample("1min").size()`, media móvil de `w = 15` minutos y bandas `roll ± (mae + 1.96·dev)`. Los minutos fuera de banda se marcan y se comparan con las etiquetas disponibles.
+Para anomalías sobre conteos por minuto se usa la misma receta de bandas: se re-muestrea a minutos, se calcula la media móvil de 15 minutos y se marcan los minutos fuera de banda. Los minutos marcados se comparan con las etiquetas disponibles.
 
 ::: {.callout-note}
 ## Cifras que hay que saber
