@@ -141,8 +141,8 @@ def mostrar_media_movil(series, window, intervals=False, scale=1.96, anomalies=F
     if intervals:
         mae = mean_absolute_error(series[window:], rolling_mean[window:])
         deviation = np.std(series[window:] - rolling_mean[window:])
-        lower_bond = rolling_mean - (mae + escala * deviation)
-        upper_bond = rolling_mean + (mae + escala * deviation)
+        lower_bond = rolling_mean - (mae + scale * deviation)
+        upper_bond = rolling_mean + (mae + scale * deviation)
         plt.plot(upper_bond, "r--", label="Upper Bond / Lower Bond")
         plt.plot(lower_bond, "r--")
         
