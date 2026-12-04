@@ -521,16 +521,18 @@ window.Quarto = {
   <ul class="collapse">
   <li><a href="#definiciones-y-por-qué-importa" id="toc-definiciones-y-por-qué-importa" class="nav-link" data-scroll-target="#definiciones-y-por-qué-importa">Definiciones y por qué importa</a></li>
   <li><a href="#el-clasificador-de-referencia" id="toc-el-clasificador-de-referencia" class="nav-link" data-scroll-target="#el-clasificador-de-referencia">El clasificador de referencia</a></li>
-  <li><a href="#ataque-1-ruido-aleatorio" id="toc-ataque-1-ruido-aleatorio" class="nav-link" data-scroll-target="#ataque-1-ruido-aleatorio">Ataque 1: ruido aleatorio</a></li>
-  <li><a href="#ataque-2-fgsm" id="toc-ataque-2-fgsm" class="nav-link" data-scroll-target="#ataque-2-fgsm">Ataque 2: FGSM</a></li>
-  <li><a href="#ataque-3-pgd-y-versiones-dirigidas" id="toc-ataque-3-pgd-y-versiones-dirigidas" class="nav-link" data-scroll-target="#ataque-3-pgd-y-versiones-dirigidas">Ataque 3: PGD y versiones dirigidas</a></li>
-  <li><a href="#white-box-transferibilidad-y-por-qué-funcionan" id="toc-white-box-transferibilidad-y-por-qué-funcionan" class="nav-link" data-scroll-target="#white-box-transferibilidad-y-por-qué-funcionan">White-box, transferibilidad y por qué funcionan</a></li>
+  <li><a href="#ruido-aleatorio-frente-a-ruido-dirigido" id="toc-ruido-aleatorio-frente-a-ruido-dirigido" class="nav-link" data-scroll-target="#ruido-aleatorio-frente-a-ruido-dirigido">Ruido aleatorio frente a ruido dirigido</a></li>
+  <li><a href="#fgsm-un-paso-en-la-dirección-correcta" id="toc-fgsm-un-paso-en-la-dirección-correcta" class="nav-link" data-scroll-target="#fgsm-un-paso-en-la-dirección-correcta">FGSM: un paso en la dirección correcta</a></li>
+  <li><a href="#pgd-y-ataques-dirigidos" id="toc-pgd-y-ataques-dirigidos" class="nav-link" data-scroll-target="#pgd-y-ataques-dirigidos">PGD y ataques dirigidos</a></li>
+  <li><a href="#por-qué-funcionan-dos-explicaciones" id="toc-por-qué-funcionan-dos-explicaciones" class="nav-link" data-scroll-target="#por-qué-funcionan-dos-explicaciones">Por qué funcionan: dos explicaciones</a></li>
+  <li><a href="#white-box-transferibilidad-y-por-qué-esconder-el-modelo-no-basta" id="toc-white-box-transferibilidad-y-por-qué-esconder-el-modelo-no-basta" class="nav-link" data-scroll-target="#white-box-transferibilidad-y-por-qué-esconder-el-modelo-no-basta">White-box, transferibilidad y por qué esconder el modelo no basta</a></li>
   <li><a href="#defensa-adversarial-training" id="toc-defensa-adversarial-training" class="nav-link" data-scroll-target="#defensa-adversarial-training">Defensa: adversarial training</a></li>
   <li><a href="#taxonomía-y-panorama-más-amplio" id="toc-taxonomía-y-panorama-más-amplio" class="nav-link" data-scroll-target="#taxonomía-y-panorama-más-amplio">Taxonomía y panorama más amplio</a></li>
+  <li><a href="#conexión-con-el-cyber-track" id="toc-conexión-con-el-cyber-track" class="nav-link" data-scroll-target="#conexión-con-el-cyber-track">Conexión con el cyber track</a></li>
   </ul></li>
   <li><a href="#ejercicios" id="toc-ejercicios" class="nav-link" data-scroll-target="#ejercicios">Ejercicios</a>
   <ul class="collapse">
-  <li><a href="#ruido-aleatorio-frente-a-ruido-dirigido" id="toc-ruido-aleatorio-frente-a-ruido-dirigido" class="nav-link" data-scroll-target="#ruido-aleatorio-frente-a-ruido-dirigido">Ruido aleatorio frente a ruido dirigido</a></li>
+  <li><a href="#ruido-aleatorio-frente-a-ruido-dirigido-1" id="toc-ruido-aleatorio-frente-a-ruido-dirigido-1" class="nav-link" data-scroll-target="#ruido-aleatorio-frente-a-ruido-dirigido-1">Ruido aleatorio frente a ruido dirigido</a></li>
   <li><a href="#un-paso-de-fgsm-con-gradiente-analítico" id="toc-un-paso-de-fgsm-con-gradiente-analítico" class="nav-link" data-scroll-target="#un-paso-de-fgsm-con-gradiente-analítico">Un paso de FGSM con gradiente analítico</a></li>
   <li><a href="#proyectar-al-cuadro-eps" id="toc-proyectar-al-cuadro-eps" class="nav-link" data-scroll-target="#proyectar-al-cuadro-eps">Proyectar al cuadro ±eps</a></li>
   </ul></li>
@@ -563,63 +565,31 @@ window.Quarto = {
 <section id="objetivos" class="level2">
 <h2 class="anchored" data-anchor-id="objetivos">Objetivos</h2>
 <ul>
-<li>Definir <em>adversarial example</em> y <em>adversarial machine learning</em>, y explicar por qué importa en spam, fraude, imágenes médicas y coches autónomos.</li>
-<li>Ver que el ataque usa la misma maquinaria de gradientes del entrenamiento, apuntada a la entrada en lugar de a los pesos.</li>
-<li>Comparar ruido aleatorio <code>±eps</code> con ruido elegido a propósito (FGSM) con el mismo presupuesto.</li>
-<li>Ejecutar FGSM en un paso y PGD en varios pasos con proyección a la caja <code>±eps</code>, incluida la variante dirigida.</li>
-<li>Distinguir ataques <em>white-box</em>, transferibilidad y por qué ocultar el modelo no es una defensa.</li>
-<li>Explicar por qué funcionan los ataques: 784 ajustes coordinados que se suman y atajos estadísticos en las esquinas del espacio de imagen.</li>
-<li>Entender el adversarial training como juego min-max análogo al GAN, su coste y sus límites honestos.</li>
-<li>Situar evasion, poisoning, model extraction, privacy attacks, prompt injection y evasión física dentro de la taxonomía.</li>
+<li>Definir <em>adversarial example</em> y explicar por qué importa en spam, fraude, imágenes médicas y conducción autónoma.</li>
+<li>Entender el espejo con el entrenamiento: mismo gradiente, objetivo opuesto (pesos vs.&nbsp;píxeles).</li>
+<li>Comparar ruido aleatorio, FGSM y PGD con el mismo presupuesto y explicar por qué el ruido aleatorio apenas afecta.</li>
+<li>Explicar por qué funcionan los ataques: cambios coordinados que se suman y atajos estadísticos en las esquinas del espacio.</li>
+<li>Entender el adversarial training como un juego min-max, su coste y sus límites honestos.</li>
+<li>Situar la evasión dentro de la taxonomía (poisoning, extracción, privacidad, prompt injection) y conectar con el cyber track.</li>
 </ul>
 </section>
 <section id="contenido" class="level2">
 <h2 class="anchored" data-anchor-id="contenido">Contenido</h2>
 <section id="definiciones-y-por-qué-importa" class="level3">
 <h3 class="anchored" data-anchor-id="definiciones-y-por-qué-importa">Definiciones y por qué importa</h3>
-<p>Un <strong>adversarial example</strong> es una entrada que se ha modificado deliberadamente, con cambios demasiado pequeños para que un humano los aprecie, y que hace que el modelo se equivoque con confianza. El campo que estudia cómo construirlos (ataques) y cómo resistirlos (defensas) es <strong>adversarial machine learning</strong>. Importa allí donde una decisión del modelo tiene consecuencias: filtros de spam, detección de fraude, imágenes médicas y coches autónomos.</p>
+<p>Un <strong>adversarial example</strong> es una entrada modificada deliberadamente, con cambios demasiado pequeños para que un humano los aprecie, que hace que el modelo se equivoque con confianza. El campo que estudia cómo construirlos (ataques) y cómo resistirlos (defensas) es <strong>adversarial machine learning</strong>. Importa allí donde una decisión del modelo tiene consecuencias: filtros de spam, detección de fraude, imágenes médicas, conducción autónoma.</p>
 <p>La idea clave es un espejo del entrenamiento. Al entrenar preguntamos: <em>¿cómo cambio los <strong>pesos</strong> para que la pérdida baje?</em> Un atacante pregunta: <em>¿cómo cambio los <strong>píxeles</strong> para que la pérdida suba?</em> Es el mismo gradiente, con otro objetivo.</p>
 </section>
 <section id="el-clasificador-de-referencia" class="level3">
 <h3 class="anchored" data-anchor-id="el-clasificador-de-referencia">El clasificador de referencia</h3>
-<p>El experimento usa Fashion-MNIST: imágenes en escala de grises de 28×28 píxeles, 10 clases, valores en <code>[0, 1]</code>, 60 000 entrenamiento y 10 000 test. La CNN es pequeña:</p>
-<table class="caption-top table">
-<thead>
-<tr class="header">
-<th>Capa</th>
-<th>Salida</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>Conv2d(1, 32, 3, padding=1)</code>, ReLU, <code>MaxPool2d(2)</code></td>
-<td>28×28 → 14×14</td>
-</tr>
-<tr class="even">
-<td><code>Conv2d(32, 64, 3, padding=1)</code>, ReLU, <code>MaxPool2d(2)</code></td>
-<td>14×14 → 7×7</td>
-</tr>
-<tr class="odd">
-<td><code>Flatten</code>, <code>Linear(64*7*7, 128)</code>, ReLU</td>
-<td>vector de 128</td>
-</tr>
-<tr class="even">
-<td><code>Linear(128, 10)</code></td>
-<td>un score por clase</td>
-</tr>
-</tbody>
-</table>
-<p>Se entrena con <code>Adam(lr=1e-3)</code> y <code>cross_entropy</code>. Esa cifra limpia es la referencia que hay que comparar con las versiones atacadas.</p>
+<p>El experimento usa Fashion-MNIST: imágenes en escala de grises de 28×28 píxeles, 10 clases, valores en <code>[0, 1]</code>, 60 000 entrenamiento y 10 000 test. La CNN es pequeña: dos bloques convolucionales (<code>Conv2d</code> 1→32→64 con <code>MaxPool2d</code>) seguidos de una capa densa de 128 y una salida de 10. Se entrena con <code>Adam(lr=1e-3)</code> y <code>cross_entropy</code>. Esa accuracy limpia es la referencia contra la que se comparan las versiones atacadas.</p>
 </section>
-<section id="ataque-1-ruido-aleatorio" class="level3">
-<h3 class="anchored" data-anchor-id="ataque-1-ruido-aleatorio">Ataque 1: ruido aleatorio</h3>
-<p>La primera idea obvia es estropear la imagen a lo loco: cambiar cada píxel exactamente <code>±eps</code> con signo aleatorio y recortar al rango válido.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> random_noise(model, x, y, eps):</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (x <span class="op">+</span> eps <span class="op">*</span> torch.sign(torch.randn_like(x))).clamp(<span class="dv">0</span>, <span class="dv">1</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Con <code>eps = 0.1</code> (10 % de todo el rango blanco-negro) <strong>se cambian los 784 píxeles</strong>, y sin embargo la accuracy apenas baja: el modelo ha aprendido a ignorar ese tipo de estática. Conclusión provisional: mismo presupuesto no implica mismo daño; lo decisivo es la dirección del cambio.</p>
+<section id="ruido-aleatorio-frente-a-ruido-dirigido" class="level3">
+<h3 class="anchored" data-anchor-id="ruido-aleatorio-frente-a-ruido-dirigido">Ruido aleatorio frente a ruido dirigido</h3>
+<p>La primera idea obvia es estropear la imagen a lo loco: cambiar cada píxel exactamente <code>±eps</code> con signo aleatorio. Con <code>eps = 0.1</code> (el 10 % del rango blanco-negro) se cambian los 784 píxeles y, sin embargo, la accuracy apenas baja: el modelo ha aprendido a ignorar ese tipo de estática. Mismo presupuesto, daño mínimo. Lo decisivo no es cuánto se cambia, sino <strong>la dirección</strong> del cambio.</p>
 </section>
-<section id="ataque-2-fgsm" class="level3">
-<h3 class="anchored" data-anchor-id="ataque-2-fgsm">Ataque 2: FGSM</h3>
+<section id="fgsm-un-paso-en-la-dirección-correcta" class="level3">
+<h3 class="anchored" data-anchor-id="fgsm-un-paso-en-la-dirección-correcta">FGSM: un paso en la dirección correcta</h3>
 <p>El <em>Fast Gradient Sign Method</em> hace tres cosas:</p>
 <ol type="1">
 <li>Calcular la pérdida de la imagen con su etiqueta verdadera.</li>
@@ -629,15 +599,10 @@ window.Quarto = {
 <p><span class="math display">\[
 x_{\mathrm{adv}} = \mathrm{clip}\Big(x + \varepsilon\,\mathrm{sign}\big(\nabla_x\,\mathcal{L}(f(x), y)\big),\ 0,\ 1\Big)
 \]</span></p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> fgsm(model, x, y, eps):</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    x <span class="op">=</span> x.clone().requires_grad_(<span class="va">True</span>)</span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    loss <span class="op">=</span> F.cross_entropy(model(x), y)</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    grad, <span class="op">=</span> torch.autograd.grad(loss, x)     <span class="co"># gradiente respecto a los PÍXELES</span></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (x <span class="op">+</span> eps <span class="op">*</span> grad.sign()).clamp(<span class="dv">0</span>, <span class="dv">1</span>).detach()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Con el mismo <code>eps = 0.1</code> el efecto es radicalmente distinto: la precisión cae mucho y el modelo suele no solo equivocarse, sino hacerlo con alta confianza. La perturbación, al amplificarse para visualizarla, tiene <strong>estructura</strong>: es un patrón confeccionado para cruzar la frontera de decisión de esa imagen concreta. El barrido de <code>eps</code> en <code>[0, 0.02, 0.05, 0.1, 0.15, 0.2]</code> muestra dos curvas muy separadas: ruido aleatorio casi plano, FGSM descendente.</p>
+<p>Con el mismo <code>eps = 0.1</code> el efecto es radicalmente distinto: la precisión cae mucho y el modelo suele equivocarse con alta confianza. La perturbación, amplificada para visualizarla, tiene <strong>estructura</strong>: es un patrón confeccionado para cruzar la frontera de decisión de esa imagen concreta. El barrido de <code>eps</code> en <code>[0, 0.02, 0.05, 0.1, 0.15, 0.2]</code> muestra dos curvas muy separadas: ruido aleatorio casi plano, FGSM descendente.</p>
 </section>
-<section id="ataque-3-pgd-y-versiones-dirigidas" class="level3">
-<h3 class="anchored" data-anchor-id="ataque-3-pgd-y-versiones-dirigidas">Ataque 3: PGD y versiones dirigidas</h3>
+<section id="pgd-y-ataques-dirigidos" class="level3">
+<h3 class="anchored" data-anchor-id="pgd-y-ataques-dirigidos">PGD y ataques dirigidos</h3>
 <p>FGSM da un paso grande. Un atacante paciente da <strong>muchos pasos pequeños</strong>, recalculando el gradiente cada vez y sin salirse nunca de la caja <code>±eps</code> alrededor de la imagen original. Eso es PGD (<em>Projected Gradient Descent</em>, aunque aquí se asciende la pérdida) y es el ataque estándar para medir robustez.</p>
 <p><span class="math display">\[
 \begin{aligned}
@@ -645,41 +610,27 @@ x^{(0)} &amp;\sim U[x-\varepsilon,\,x+\varepsilon] \\
 x^{(t+1)} &amp;= \Pi_{[x-\varepsilon,\,x+\varepsilon]}\Big(x^{(t)} + \alpha\,\mathrm{sign}\big(\nabla_x\,\mathcal{L}(f(x^{(t)}), y)\big)\Big)
 \end{aligned}
 \]</span></p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> pgd(model, x, y, eps, steps<span class="op">=</span><span class="dv">10</span>, alpha<span class="op">=</span><span class="va">None</span>, targeted<span class="op">=</span><span class="va">False</span>):</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    alpha <span class="op">=</span> alpha <span class="cf">if</span> alpha <span class="kw">is</span> <span class="kw">not</span> <span class="va">None</span> <span class="cf">else</span> <span class="fl">2.5</span> <span class="op">*</span> eps <span class="op">/</span> steps</span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    x_adv <span class="op">=</span> (x <span class="op">+</span> torch.empty_like(x).uniform_(<span class="op">-</span>eps, eps)).clamp(<span class="dv">0</span>, <span class="dv">1</span>)</span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(steps):</span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>        x_adv.requires_grad_(<span class="va">True</span>)</span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>        loss <span class="op">=</span> F.cross_entropy(model(x_adv), y)</span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>        grad, <span class="op">=</span> torch.autograd.grad(loss, x_adv)</span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>        step <span class="op">=</span> <span class="op">-</span>alpha <span class="op">*</span> grad.sign() <span class="cf">if</span> targeted <span class="cf">else</span> alpha <span class="op">*</span> grad.sign()</span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>        x_adv <span class="op">=</span> x_adv.detach() <span class="op">+</span> step</span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>        x_adv <span class="op">=</span> torch.<span class="bu">min</span>(torch.<span class="bu">max</span>(x_adv, x <span class="op">-</span> eps), x <span class="op">+</span> eps).clamp(<span class="dv">0</span>, <span class="dv">1</span>)</span>
-<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> x_adv.detach()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Tres detalles del código que suelen preguntarse: el <strong>inicio aleatorio</strong> dentro de la caja, el tamaño de paso <code>alpha = 2.5*eps/steps</code>, y la <strong>proyección</strong> <code>min(max(x_adv, x-eps), x+eps)</code> tras cada paso. En la versión <strong>dirigida</strong> se invierte el signo y la etiqueta <code>y</code> pasa a ser la clase deseada: el ejemplo del material toma 1000 imágenes que no son <em>Sneaker</em> (clase 7) y las empuja a que el modelo diga “Sneaker” con <code>eps=0.15</code> y 20 pasos.</p>
+<p>Tres detalles que suelen preguntarse: el <strong>inicio aleatorio</strong> dentro de la caja, el tamaño de paso <code>alpha = 2.5*eps/steps</code>, y la <strong>proyección</strong> tras cada paso. En la versión <strong>dirigida</strong> se invierte el signo y la etiqueta <code>y</code> pasa a ser la clase deseada: el material toma 1000 imágenes que no son <em>Sneaker</em> y las empuja a que el modelo diga “Sneaker” con <code>eps=0.15</code> y 20 pasos.</p>
 </section>
-<section id="white-box-transferibilidad-y-por-qué-funcionan" class="level3">
-<h3 class="anchored" data-anchor-id="white-box-transferibilidad-y-por-qué-funcionan">White-box, transferibilidad y por qué funcionan</h3>
-<p>Estos ataques son <strong>white-box</strong>: el atacante ve el modelo y puede calcular sus gradientes. En la práctica no siempre hay ese acceso, pero los adversarial examples creados en un modelo suelen engañar a otros entrenados con datos similares (<strong>transferibilidad</strong>). Ocultar el modelo, por tanto, no es una defensa fiable.</p>
-<p>Dos explicaciones complementarias del material:</p>
+<section id="por-qué-funcionan-dos-explicaciones" class="level3">
+<h3 class="anchored" data-anchor-id="por-qué-funcionan-dos-explicaciones">Por qué funcionan: dos explicaciones</h3>
 <ol type="1">
 <li><strong>Los ajustes se suman.</strong> La salida es, aproximadamente, una suma sobre los píxeles de “valor del píxel × cuánto importa”. Si se empujan los 784 píxeles en la dirección que importa, 784 cambios invisibles se acumulan y producen un efecto enorme. El ruido aleatorio apunta en direcciones arbitrarias y los efectos se cancelan.</li>
 <li><strong>Atajos estadísticos.</strong> El modelo aprendió patrones que separan las clases en imágenes típicas, pero nunca se le preguntó qué hacer en las esquinas extrañas del espacio de imagen; el atacante va justo ahí.</li>
 </ol>
-<p>El experimento de la línea recta lo hace visible: se toma una imagen bien clasificada, se calcula <code>direction = grad.sign()</code> y se desliza <code>x0 + t*direction</code> con <code>t</code> de −0.3 a +0.3 en 61 puntos. En <code>t = 0</code> el modelo está seguro y acierta; al moverse en la dirección del ataque la confianza en la clase correcta se desploma en unas centésimas. La región de “certeza” es mucho más fina de lo que parecía.</p>
+<p>El experimento de la línea recta lo hace visible: se toma una imagen bien clasificada, se calcula <code>direction = grad.sign()</code> y se desliza <code>x0 + t*direction</code> con <code>t</code> de −0.3 a +0.3. En <code>t = 0</code> el modelo está seguro y acierta; al moverse en la dirección del ataque la confianza en la clase correcta se desploma en unas centésimas. La región de “certeza” es mucho más fina de lo que parecía.</p>
+</section>
+<section id="white-box-transferibilidad-y-por-qué-esconder-el-modelo-no-basta" class="level3">
+<h3 class="anchored" data-anchor-id="white-box-transferibilidad-y-por-qué-esconder-el-modelo-no-basta">White-box, transferibilidad y por qué esconder el modelo no basta</h3>
+<p>Estos ataques son <strong>white-box</strong>: el atacante ve el modelo y puede calcular sus gradientes. En la práctica no siempre hay ese acceso, pero los adversarial examples creados en un modelo suelen engañar a otros entrenados con datos similares (<strong>transferibilidad</strong>). Ocultar el modelo, por tanto, no es una defensa fiable.</p>
 </section>
 <section id="defensa-adversarial-training" class="level3">
 <h3 class="anchored" data-anchor-id="defensa-adversarial-training">Defensa: adversarial training</h3>
 <p>La defensa más fiable es casi trivial: <strong>atacar el batch primero</strong> y entrenar para clasificar correctamente las imágenes atacadas.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> xb, yb <span class="kw">in</span> batches(X_train, y_train):</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    xb <span class="op">=</span> pgd(robust_model, xb, yb, ADV_EPS, steps<span class="op">=</span><span class="dv">5</span>)   <span class="co"># la línea extra</span></span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    loss <span class="op">=</span> F.cross_entropy(robust_model(xb), yb)</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    optimizer.zero_grad()<span class="op">;</span> loss.backward()<span class="op">;</span> optimizer.step()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Es un juego de dos jugadores como el GAN: un atacante que maximiza la pérdida y un modelo que la minimiza; aquí el oponente no es otra red, sino unos pasos de gradiente.</p>
 <p><span class="math display">\[
 \min_{\theta}\ \mathbb{E}_{(x,y)}\Big[\max_{\|\delta\|_{\infty}\le \varepsilon}\ \mathcal{L}\big(f_{\theta}(x+\delta),\,y\big)\Big]
 \]</span></p>
-<p>El entrenamiento tarda más (cada paso incluye 5 pasos de ataque) y la evaluación debe hacerse con un ataque <strong>más fuerte</strong> que el practicado: PGD-20 frente a PGD-5 en entrenamiento. Así se ve la mejora bajo ataque, pero también el peaje en la columna limpia (<code>eps = 0</code>): la robustez cuesta exactitud ordinaria. Las perturbaciones contra el modelo robusto se parecen menos a grano aleatorio y más a trazos y bordes de la prenda: para engañarlo hay que cambiar lo que la imagen parece ser. Es una pista sugestiva, no una ley.</p>
+<p>Es un juego de dos jugadores como el GAN: un atacante que maximiza la pérdida y un modelo que la minimiza; aquí el oponente no es otra red, sino unos pasos de gradiente. El entrenamiento tarda más (cada paso incluye 5 pasos de ataque) y la evaluación debe hacerse con un ataque <strong>más fuerte</strong> que el practicado: PGD-20 frente a PGD-5 en entrenamiento. Así se ve la mejora bajo ataque, pero también el peaje en la columna limpia (<code>eps = 0</code>): la robustez cuesta exactitud ordinaria. Las perturbaciones contra el modelo robusto se parecen menos a grano aleatorio y más a trazos y bordes de la prenda: para engañarlo hay que cambiar lo que la imagen parece ser. Es una pista sugestiva, no una ley.</p>
 <p><strong>Límites honestos:</strong> cubre el tipo de ataque con el que se entrenó (aquí <code>eps = 0.1</code>); presupuestos mayores u otros ataques siguen funcionando; cuesta precisión limpia y tiempo; muchas defensas publicadas resultaron rompibles con un atacante más listo; las defensas <em>certified</em> solo cubren presupuestos pequeños o modelos simples. No hay garantías.</p>
 </section>
 <section id="taxonomía-y-panorama-más-amplio" class="level3">
@@ -726,6 +677,10 @@ x^{(t+1)} &amp;= \Pi_{[x-\varepsilon,\,x+\varepsilon]}\Big(x^{(t)} + \alpha\,\ma
 </tbody>
 </table>
 <p>La evasión también funciona en el mundo físico: pegatinas en señales, gafas o impresiones. Por eso se toma en serio en sistemas críticos. La conexión con los GAN es la misma forma: mejorar un modelo enfrentándolo a un oponente.</p>
+</section>
+<section id="conexión-con-el-cyber-track" class="level3">
+<h3 class="anchored" data-anchor-id="conexión-con-el-cyber-track">Conexión con el cyber track</h3>
+<p>La sesión 8 del cyber track es el mismo problema de evasión, pero encontrado por <strong>búsqueda de parámetros</strong> en lugar de por gradiente: un detector fijo de reglas de umbral y un atacante que ajusta rate y número de fuentes hasta que la alerta desaparece. El adversarial example (gradiente) y la evasión por búsqueda (queries) comparten la idea —encontrar entradas que engañen a un discriminador fijo— y se diferencian en que aquí no hay gradiente que seguir. Ver <a href="../cyber/08-evasion-generativa.html">Evasión generativa</a>.</p>
 <div class="callout callout-style-default callout-note callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -740,9 +695,8 @@ x^{(t+1)} &amp;= \Pi_{[x-\varepsilon,\,x+\varepsilon]}\Big(x^{(t)} + \alpha\,\ma
 <li>Fashion-MNIST: imágenes <strong>28×28</strong> en grises, <strong>10</strong> clases, valores en <code>[0,1]</code>; <strong>60 000</strong> train / <strong>10 000</strong> test; <strong>784</strong> píxeles por imagen.</li>
 <li>CNN: <code>1 → 32 → 64</code> canales con dos <code>MaxPool2d(2)</code> (<strong>28 → 14 → 7</strong>), <code>Linear(64*7*7, 128)</code> y <code>Linear(128, 10)</code>; <code>Adam(lr=1e-3)</code>.</li>
 <li>Presupuesto <code>eps = 0.1</code> (10 % del rango); barrido <code>eps = [0, 0.02, 0.05, 0.1, 0.15, 0.2]</code>.</li>
-<li>Ruido aleatorio: <code>x + eps * sign(randn_like(x))</code>, recortado a <code>[0,1]</code>.</li>
-<li>FGSM: un paso, <code>x + eps * sign(∇x L)</code>; mismo <code>eps = 0.1</code> que el ruido aleatorio.</li>
-<li>PGD: <strong><code>steps=10</code></strong> por defecto, <code>alpha = 2.5*eps/steps</code>, inicio <code>uniform(-eps, eps)</code>, proyección a <code>[x-eps, x+eps]</code>.</li>
+<li>FGSM: un paso, <code>x + eps * sign(grad)</code>; mismo <code>eps = 0.1</code> que el ruido aleatorio.</li>
+<li>PGD: <strong>10 pasos</strong> en el experimento; <code>alpha = 2.5 * eps / steps</code>; proyección a la caja ±eps.</li>
 <li>Ataque dirigido: clase destino <strong>7 = “Sneaker”</strong>, 1000 imágenes que no son sneaker, <code>eps=0.15</code>, 20 pasos.</li>
 <li>Línea de confianza: <code>t</code> de <strong>−0.3 a +0.3</strong>, <strong>61</strong> puntos sobre <code>direction = grad.sign()</code>.</li>
 <li>Adversarial training: PGD-5 con <code>ADV_EPS = 0.1</code>; evaluación con <strong>PGD-20</strong>; batch 128, 6 epochs.</li>
@@ -769,7 +723,7 @@ x^{(t+1)} &amp;= \Pi_{[x-\varepsilon,\,x+\varepsilon]}\Big(x^{(t)} + \alpha\,\ma
 <li><strong>La caída en imágenes limpias es real</strong>: es el compromiso exactitud/robustez, no un artefacto.</li>
 <li><strong>No prometas robustez general</strong>: adversarial training cubre el presupuesto entrenado; las defensas publicadas se han roto y las certificadas solo sirven para presupuestos pequeños.</li>
 <li><strong>PGD “desciende” en nombre pero asciende la pérdida</strong> en el ataque no dirigido; el nombre viene del problema de optimización proyectada.</li>
-<li><strong>Las attention maps / visualizaciones sugieren, no prueban</strong>: las perturbaciones del modelo robusto parecen trazos, pero eso varía entre ejecuciones.</li>
+<li><strong>Las visualizaciones sugieren, no prueban</strong>: las perturbaciones del modelo robusto parecen trazos, pero eso varía entre ejecuciones.</li>
 <li><strong>Evasión física no es exactamente la caja digital</strong>: una pegatina debe ser imprimible y estable ante cambios de ángulo e iluminación.</li>
 </ul>
 </div>
@@ -778,14 +732,14 @@ x^{(t+1)} &amp;= \Pi_{[x-\varepsilon,\,x+\varepsilon]}\Big(x^{(t)} + \alpha\,\ma
 </section>
 <section id="ejercicios" class="level2">
 <h2 class="anchored" data-anchor-id="ejercicios">Ejercicios</h2>
-<section id="ruido-aleatorio-frente-a-ruido-dirigido" class="level3">
-<h3 class="anchored" data-anchor-id="ruido-aleatorio-frente-a-ruido-dirigido">Ruido aleatorio frente a ruido dirigido</h3>
+<section id="ruido-aleatorio-frente-a-ruido-dirigido-1" class="level3">
+<h3 class="anchored" data-anchor-id="ruido-aleatorio-frente-a-ruido-dirigido-1">Ruido aleatorio frente a ruido dirigido</h3>
 <div>
 <div id="pyodide-1" class="exercise-cell">
 
 </div>
 <script type="pyodide-1-contents">
-eyJhdHRyIjp7ImVkaXQiOnRydWUsImV2YWwiOnRydWV9LCJjb2RlIjoiaW1wb3J0IG51bXB5IGFzIG5wXG5cbnJuZyA9IG5wLnJhbmRvbS5kZWZhdWx0X3JuZygwKVxueCA9IG5wLmZ1bGwoKDQsIDQpLCAwLjUpXG53ID0gbnAuYXJyYXkoW1sgMS4wLCAtMC41LCAgMC4yNSwgMC4wIF0sXG4gICAgICAgICAgICAgIFsgMC41LCAgMS4wLCAtMC4yNSwgMC4xIF0sXG4gICAgICAgICAgICAgIFstMC4yLCAgMC4zLCAgMS4wLCAgMC40IF0sXG4gICAgICAgICAgICAgIFsgMC4xLCAtMC4xLCAgMC4yLCAgMS4wIF1dKVxuZXBzID0gMC4xXG5hbGVhdG9yaW8gPSB4ICsgZXBzICogbnAuc2lnbihybmcuc3RhbmRhcmRfbm9ybWFsKHguc2hhcGUpKVxuZGlyaWdpZG8gPSB4ICsgZXBzICogbnAuc2lnbih3KVxucHJpbnQoXCJzdW1hIHcqZGVsdGEgY29uIHJ1aWRvIGFsZWF0b3JpbzpcIiwgcm91bmQoZmxvYXQobnAuc3VtKHcgKiAoYWxlYXRvcmlvIC0geCkpKSwgMykpXG5wcmludChcInN1bWEgdypkZWx0YSBjb24gcnVpZG8gZGlyaWdpZG8gOlwiLCByb3VuZChmbG9hdChucC5zdW0odyAqIChkaXJpZ2lkbyAtIHgpKSksIDMpKSJ9
+eyJhdHRyIjp7ImVkaXQiOnRydWUsImV2YWwiOnRydWV9LCJjb2RlIjoiaW1wb3J0IG51bXB5IGFzIG5wXG5ybmcgPSBucC5yYW5kb20uZGVmYXVsdF9ybmcoMClcbnggPSBucC5mdWxsKCg0LCA0KSwgMC41KVxudyA9IG5wLmFycmF5KFtbIDEuMCwgLTAuNSwgIDAuMjUsIDAuMCBdLFxuICAgICAgICAgICAgICBbIDAuNSwgIDEuMCwgLTAuMjUsIDAuMSBdLFxuICAgICAgICAgICAgICBbLTAuMiwgIDAuMywgIDEuMCwgIDAuNCBdLFxuICAgICAgICAgICAgICBbIDAuMSwgLTAuMSwgIDAuMiwgIDEuMCBdXSlcbmVwcyA9IDAuMVxuYWxlYXRvcmlvID0geCArIGVwcyAqIG5wLnNpZ24ocm5nLnN0YW5kYXJkX25vcm1hbCh4LnNoYXBlKSlcbmRpcmlnaWRvID0geCArIGVwcyAqIG5wLnNpZ24odylcbnByaW50KFwic3VtYSB3KmRlbHRhIGNvbiBydWlkbyBhbGVhdG9yaW86XCIsIHJvdW5kKGZsb2F0KG5wLnN1bSh3ICogKGFsZWF0b3JpbyAtIHgpKSksIDMpKVxucHJpbnQoXCJzdW1hIHcqZGVsdGEgY29uIHJ1aWRvIGRpcmlnaWRvIDpcIiwgcm91bmQoZmxvYXQobnAuc3VtKHcgKiAoZGlyaWdpZG8gLSB4KSkpLCAzKSkifQ==
 </script>
 </div>
 </section>
@@ -796,7 +750,7 @@ eyJhdHRyIjp7ImVkaXQiOnRydWUsImV2YWwiOnRydWV9LCJjb2RlIjoiaW1wb3J0IG51bXB5IGFzIG5w
 
 </div>
 <script type="pyodide-2-contents">
-eyJhdHRyIjp7ImVkaXQiOnRydWUsImV2YWwiOnRydWV9LCJjb2RlIjoiaW1wb3J0IG51bXB5IGFzIG5wXG5cbmRlZiBzaWdtb2lkKHopOlxuICAgIHJldHVybiAxLjAgLyAoMS4wICsgbnAuZXhwKC16KSlcblxueCA9IG5wLmFycmF5KFswLjIsIDAuNiwgMC40XSlcbncgPSBucC5hcnJheShbMS41LCAtMi4wLCAwLjVdKVxuYiwgeSwgZXBzID0gLTAuMywgMS4wLCAwLjFcblxucCA9IHNpZ21vaWQoeCBAIHcgKyBiKVxuZ3JhZCA9IChwIC0geSkgKiB3ICAgICAgICAgICMgZC9keCBkZSBCQ0UgY29uIGxvZ8Otc3RpY2E6IChwIC0geSkgKiB3XG54X2FkdiA9IG5wLmNsaXAoeCArIGVwcyAqIG5wLnNpZ24oZ3JhZCksIDAsIDEpXG5wX2FkdiA9IHNpZ21vaWQoeF9hZHYgQCB3ICsgYilcbnByaW50KFwicCBsaW1waWE6XCIsIHJvdW5kKHAsIDQpLCBcInwgcCBhdGFjYWRhOlwiLCByb3VuZChwX2FkdiwgNCkpXG5wcmludChcInhfYWR2OlwiLCB4X2FkdikifQ==
+eyJhdHRyIjp7ImVkaXQiOnRydWUsImV2YWwiOnRydWV9LCJjb2RlIjoiaW1wb3J0IG51bXB5IGFzIG5wXG5kZWYgc2lnbW9pZCh6KTpcbiAgICByZXR1cm4gMS4wIC8gKDEuMCArIG5wLmV4cCgteikpXG54ID0gbnAuYXJyYXkoWzAuMiwgMC42LCAwLjRdKVxudyA9IG5wLmFycmF5KFsxLjUsIC0yLjAsIDAuNV0pXG5iLCB5LCBlcHMgPSAtMC4zLCAxLjAsIDAuMVxucCA9IHNpZ21vaWQoeCBAIHcgKyBiKVxuZ3JhZCA9IChwIC0geSkgKiB3XG54X2FkdiA9IG5wLmNsaXAoeCArIGVwcyAqIG5wLnNpZ24oZ3JhZCksIDAsIDEpXG5wX2FkdiA9IHNpZ21vaWQoeF9hZHYgQCB3ICsgYilcbnByaW50KFwicCBsaW1waWE6XCIsIHJvdW5kKHAsIDQpLCBcInwgcCBhdGFjYWRhOlwiLCByb3VuZChwX2FkdiwgNCkpXG5wcmludChcInhfYWR2OlwiLCB4X2FkdikifQ==
 </script>
 </div>
 </section>
@@ -807,7 +761,7 @@ eyJhdHRyIjp7ImVkaXQiOnRydWUsImV2YWwiOnRydWV9LCJjb2RlIjoiaW1wb3J0IG51bXB5IGFzIG5w
 
 </div>
 <script type="pyodide-3-contents">
-eyJhdHRyIjp7ImVkaXQiOnRydWUsImV2YWwiOnRydWUsImV4ZXJjaXNlIjoicGdkX3Byb3llY2Npb24wNyJ9LCJjb2RlIjoiaW1wb3J0IG51bXB5IGFzIG5wXG5cbnggPSBucC5hcnJheShbMC41MCwgMC41MF0pXG5lcHMgPSAwLjEwXG54X2FkdiA9IG5wLmFycmF5KFswLjcwLCAwLjM3XSkgICAjIGFjYWJhbW9zIGRlIGRhciB1biBwYXNvXG54X2FkdiA9IF9fX19fXyAgICAgICAgICAgICAgICAgICAjIHZvbHZlciBhIGxhIGNhamEgW3ggLSBlcHMsIHggKyBlcHNdXG5wcmludCh4X2FkdikgICAgICAgICAgICAgICAgICAgICAjIGVzcGVyYWRvOiBbMC42IDAuNF0ifQ==
+eyJhdHRyIjp7ImVkaXQiOnRydWUsImV2YWwiOnRydWUsImV4ZXJjaXNlIjoicGdkX3Byb3llY2Npb24wNyJ9LCJjb2RlIjoiaW1wb3J0IG51bXB5IGFzIG5wXG54ID0gbnAuYXJyYXkoWzAuNTAsIDAuNTBdKVxuZXBzID0gMC4xMFxueF9hZHYgPSBucC5hcnJheShbMC43MCwgMC4zN10pXG54X2FkdiA9IF9fX19fX1xucHJpbnQoeF9hZHYpICAgICAgICAgICAgICAgICAgICAgIyBlc3BlcmFkbzogWzAuNiAwLjRdIn0=
 </script>
 </div>
 <div class="hint webr-ojs-exercise exercise-hint d-none" data-exercise="pgd_proyeccion07">
@@ -836,12 +790,12 @@ Tip
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>x_adv <span class="op">=</span> np.clip(x_adv, x <span class="op">-</span> eps, x <span class="op">+</span> eps)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>x_adv <span class="op">=</span> np.clip(x_adv, x <span class="op">-</span> eps, x <span class="op">+</span> eps)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Equivale a <code>torch.min(torch.max(x_adv, x - eps), x + eps)</code> en el código PGD. El 0.70 baja a 0.60 y el 0.37 sube a 0.40.</p>
 </div>
 </div>
 </div>
-<p><strong>Fuente:</strong> <a href="https://github.com/KingJorjai/ehu-aic/blob/main/docs/notebooks/Adversarial_Examples_Intro.ipynb">Adversarial_Examples_Intro.ipynb</a>.</p>
+<p><strong>Fuente:</strong> <a href="https://github.com/KingJorjai/ehu-aic/blob/main/docs/notebooks/Adversarial_Examples_Intro.ipynb">Adversarial_Examples_Intro.ipynb</a>. El cuaderno ejecuta la CNN, FGSM y PGD sobre Fashion-MNIST con PyTorch; aquí se reproduce la aritmética y el razonamiento.</p>
 
 
 <script type="pyodide-data">

@@ -519,17 +519,21 @@ window.Quarto = {
   <li><a href="#objetivos" id="toc-objetivos" class="nav-link active" data-scroll-target="#objetivos">Objetivos</a></li>
   <li><a href="#contenido" id="toc-contenido" class="nav-link" data-scroll-target="#contenido">Contenido</a>
   <ul class="collapse">
-  <li><a href="#de-sklearn-a-pytorch-el-mismo-mlp" id="toc-de-sklearn-a-pytorch-el-mismo-mlp" class="nav-link" data-scroll-target="#de-sklearn-a-pytorch-el-mismo-mlp">De sklearn a PyTorch: el mismo MLP</a></li>
-  <li><a href="#tensores-batches-y-la-arquitectura" id="toc-tensores-batches-y-la-arquitectura" class="nav-link" data-scroll-target="#tensores-batches-y-la-arquitectura">Tensores, batches y la arquitectura</a></li>
-  <li><a href="#cnn-localidad-padding-y-pooling" id="toc-cnn-localidad-padding-y-pooling" class="nav-link" data-scroll-target="#cnn-localidad-padding-y-pooling">CNN: localidad, padding y pooling</a></li>
-  <li><a href="#estados-recurrentes-y-ventanas-deslizantes" id="toc-estados-recurrentes-y-ventanas-deslizantes" class="nav-link" data-scroll-target="#estados-recurrentes-y-ventanas-deslizantes">Estados recurrentes y ventanas deslizantes</a></li>
-  <li><a href="#transformers-attention-en-lugar-de-recurrencia" id="toc-transformers-attention-en-lugar-de-recurrencia" class="nav-link" data-scroll-target="#transformers-attention-en-lugar-de-recurrencia">Transformers: attention en lugar de recurrencia</a></li>
-  <li><a href="#gru-sobre-secuencias-de-10-flujos" id="toc-gru-sobre-secuencias-de-10-flujos" class="nav-link" data-scroll-target="#gru-sobre-secuencias-de-10-flujos">GRU sobre secuencias de 10 flujos</a></li>
+  <li><a href="#por-qué-escribir-a-mano-lo-que-sklearn-ya-hace" id="toc-por-qué-escribir-a-mano-lo-que-sklearn-ya-hace" class="nav-link" data-scroll-target="#por-qué-escribir-a-mano-lo-que-sklearn-ya-hace">¿Por qué escribir a mano lo que sklearn ya hace?</a></li>
+  <li><a href="#las-cinco-piezas-del-entrenamiento" id="toc-las-cinco-piezas-del-entrenamiento" class="nav-link" data-scroll-target="#las-cinco-piezas-del-entrenamiento">Las cinco piezas del entrenamiento</a></li>
+  <li><a href="#por-qué-normalizar-y-por-qué-hacer-batches" id="toc-por-qué-normalizar-y-por-qué-hacer-batches" class="nav-link" data-scroll-target="#por-qué-normalizar-y-por-qué-hacer-batches">Por qué normalizar y por qué hacer batches</a></li>
+  <li><a href="#cnn-solo-donde-hay-localidad" id="toc-cnn-solo-donde-hay-localidad" class="nav-link" data-scroll-target="#cnn-solo-donde-hay-localidad">CNN: solo donde hay localidad</a></li>
+  <li><a href="#memoria-recurrente-y-el-aplastamiento-del-multi-paso" id="toc-memoria-recurrente-y-el-aplastamiento-del-multi-paso" class="nav-link" data-scroll-target="#memoria-recurrente-y-el-aplastamiento-del-multi-paso">Memoria recurrente y el aplastamiento del multi-paso</a></li>
+  <li><a href="#attention-cada-posición-mira-a-todas" id="toc-attention-cada-posición-mira-a-todas" class="nav-link" data-scroll-target="#attention-cada-posición-mira-a-todas">Attention: cada posición mira a todas</a></li>
+  <li><a href="#gru-la-misma-idea-más-ligera" id="toc-gru-la-misma-idea-más-ligera" class="nav-link" data-scroll-target="#gru-la-misma-idea-más-ligera">GRU: la misma idea, más ligera</a></li>
+  <li><a href="#cuándo-no-usar-redes-neuronales" id="toc-cuándo-no-usar-redes-neuronales" class="nav-link" data-scroll-target="#cuándo-no-usar-redes-neuronales">Cuándo no usar redes neuronales</a></li>
   </ul></li>
+  <li><a href="#cifras-que-hay-que-saber" id="toc-cifras-que-hay-que-saber" class="nav-link" data-scroll-target="#cifras-que-hay-que-saber">Cifras que hay que saber</a></li>
+  <li><a href="#trampas-de-examen" id="toc-trampas-de-examen" class="nav-link" data-scroll-target="#trampas-de-examen">Trampas de examen</a></li>
   <li><a href="#ejercicios" id="toc-ejercicios" class="nav-link" data-scroll-target="#ejercicios">Ejercicios</a>
   <ul class="collapse">
-  <li><a href="#mlp-de-sklearn-sobre-datos-sintéticos" id="toc-mlp-de-sklearn-sobre-datos-sintéticos" class="nav-link" data-scroll-target="#mlp-de-sklearn-sobre-datos-sintéticos">MLP de sklearn sobre datos sintéticos</a></li>
-  <li><a href="#crear-ventanas-para-una-secuencia" id="toc-crear-ventanas-para-una-secuencia" class="nav-link" data-scroll-target="#crear-ventanas-para-una-secuencia">Crear ventanas para una secuencia</a></li>
+  <li><a href="#mlp-sobre-datos-sintéticos" id="toc-mlp-sobre-datos-sintéticos" class="nav-link" data-scroll-target="#mlp-sobre-datos-sintéticos">MLP sobre datos sintéticos</a></li>
+  <li><a href="#ventanas-para-una-secuencia" id="toc-ventanas-para-una-secuencia" class="nav-link" data-scroll-target="#ventanas-para-una-secuencia">Ventanas para una secuencia</a></li>
   <li><a href="#completar-una-capa-lineal" id="toc-completar-una-capa-lineal" class="nav-link" data-scroll-target="#completar-una-capa-lineal">Completar una capa lineal</a></li>
   </ul></li>
   </ul>
@@ -561,281 +565,108 @@ window.Quarto = {
 <section id="objetivos" class="level2">
 <h2 class="anchored" data-anchor-id="objetivos">Objetivos</h2>
 <ul>
-<li>Reconstruir un <code>MLPClassifier</code> de sklearn pieza a pieza en PyTorch: tensores, <code>TensorDataset</code>/<code>DataLoader</code>, <code>nn.Module</code>, <code>forward</code>, pérdida, optimizador y bucle de entrenamiento.</li>
-<li>Entender para qué sirven <code>dropout</code> y el peso por clase, y por qué normalizar antes de entrenar.</li>
-<li>Identificar cuándo una CNN aporta algo (localidad espacial) y cuándo no (datos tabulares).</li>
-<li>Crear ventanas deslizantes, mantener un estado recurrente y entrenar un <code>LSTMModel</code> para predicción de un paso y multi-paso recursiva.</li>
-<li>Explicar attention con <code>Q</code>, <code>K</code>, <code>V</code>, el papel de <code>PositionalEncoding</code> y cómo se ensambla un <code>TransformerModel</code>.</li>
-<li>Usar <code>nn.GRU</code> / <code>nn.LSTM</code> sobre secuencias de 10 flujos y entender que la puntuación es por ventana, no por fila.</li>
+<li>Entender por qué se escribe un MLP a mano en PyTorch aunque sklearn ya lo hace, y qué se gana.</li>
+<li>Explicar qué hace una CNN y por qué solo ayuda cuando hay localidad real.</li>
+<li>Entender la memoria recurrente (hidden state) y por qué una predicción multi-paso se aplana.</li>
+<li>Explicar attention (Q, K, V) y por qué necesita positional encoding.</li>
+<li>Saber cuándo un modelo secuencial no mejora automáticamente a uno tabular.</li>
 </ul>
 </section>
 <section id="contenido" class="level2">
 <h2 class="anchored" data-anchor-id="contenido">Contenido</h2>
-<section id="de-sklearn-a-pytorch-el-mismo-mlp" class="level3">
-<h3 class="anchored" data-anchor-id="de-sklearn-a-pytorch-el-mismo-mlp">De sklearn a PyTorch: el mismo MLP</h3>
-<p>El punto de partida es <code>load_breast_cancer</code>: 569 ejemplos, 30 features (mean radius, texture, perimeter…) y etiqueta 0 = malignant, 1 = benign. La división es estratificada 80/20: 455 entrenamiento y 114 test. Como una feature está en 10–30 y otra en 0.05–0.2, se aplica <code>StandardScaler</code> (<code>fit_transform</code> en train, <code>transform</code> en test): sin normalizar, la red daría más peso a las features de mayor escala. En sklearn todo cabe en dos líneas:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>mlp_sklearn <span class="op">=</span> MLPClassifier(hidden_layer_sizes<span class="op">=</span>(<span class="dv">16</span>, <span class="dv">8</span>), max_iter<span class="op">=</span><span class="dv">1000</span>, random_state<span class="op">=</span><span class="dv">0</span>)</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>mlp_sklearn.fit(X_train_scaled, y_train)   <span class="co"># accuracy en test: 95.61 %</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>PyTorch obliga a decidirlo todo:</p>
-<table class="caption-top table">
-<colgroup>
-<col style="width: 50%">
-<col style="width: 50%">
-</colgroup>
-<thead>
-<tr class="header">
-<th>sklearn</th>
-<th>PyTorch</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>MLPClassifier(hidden_layer_sizes=(16,8))</code></td>
-<td>clase con <code>nn.Linear</code> y <code>forward()</code></td>
-</tr>
-<tr class="even">
-<td>Reparto interno en batches</td>
-<td><code>TensorDataset</code> + <code>DataLoader</code></td>
-</tr>
-<tr class="odd">
-<td>Optimizador fijo</td>
-<td><code>optim.Adam(...)</code>, elegido por nosotros</td>
-</tr>
-<tr class="even">
-<td><code>.fit(X, y)</code></td>
-<td>bucle manual: forward → loss → backward → step</td>
-</tr>
-<tr class="odd">
-<td><code>.predict(X)</code></td>
-<td><code>sigmoid()</code> + umbral, elegidos por nosotros</td>
-</tr>
-</tbody>
-</table>
+<section id="por-qué-escribir-a-mano-lo-que-sklearn-ya-hace" class="level3">
+<h3 class="anchored" data-anchor-id="por-qué-escribir-a-mano-lo-que-sklearn-ya-hace">¿Por qué escribir a mano lo que sklearn ya hace?</h3>
+<p>El cuaderno <code>MLP_sklearn_to_torch.ipynb</code> reconstruye exactamente el mismo MLP dos veces: una con <code>MLPClassifier</code> y otra con PyTorch. La accuracy es prácticamente idéntica (95.61 % frente a 97.37 %). La pregunta honesta es: ¿por qué 5 veces más código?</p>
+<p>La respuesta no es el resultado, es el <strong>control</strong>. sklearn decide por ti el optimizador, el tamaño de batch, la función de pérdida y el bucle. PyTorch te da las piezas (capas, pérdidas, optimizadores) para montar cualquier arquitectura —un MLP, una CNN, un transformer— sin depender de lo que alguna librería haya decidido ofrecer. Además puedes:</p>
+<ul>
+<li>penalizar más los falsos negativos con <code>pos_weight</code> en la pérdida;</li>
+<li>apagar neuronas al azar con <code>Dropout</code> para evitar sobreajuste;</li>
+<li>cambiar el optimizador sin cambiar de librería.</li>
+</ul>
+<p>Ese control es lo que hace que las redes neuronales sean un campo de diseño, no solo un algoritmo.</p>
 </section>
-<section id="tensores-batches-y-la-arquitectura" class="level3">
-<h3 class="anchored" data-anchor-id="tensores-batches-y-la-arquitectura">Tensores, batches y la arquitectura</h3>
-<p>Los arrays de NumPy se convierten en tensores <code>float32</code>. Las etiquetas se ajustan con <code>.view(-1, 1)</code>: en sklearn <code>y</code> era un vector plano; aquí cada etiqueta es su propia fila, <code>(N, 1)</code>. <code>batch_size=32</code> significa que la red ve 32 ejemplos a la vez y ajusta pesos tras cada batch; <code>shuffle=True</code> cambia el orden en cada epoch para evitar patrones espurios.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>X_train_tensor <span class="op">=</span> torch.tensor(X_train_scaled, dtype<span class="op">=</span>torch.float32)</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>y_train_tensor <span class="op">=</span> torch.tensor(y_train, dtype<span class="op">=</span>torch.float32).view(<span class="op">-</span><span class="dv">1</span>, <span class="dv">1</span>)</span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>train_loader <span class="op">=</span> DataLoader(TensorDataset(X_train_tensor, y_train_tensor),</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>                          batch_size<span class="op">=</span><span class="dv">32</span>, shuffle<span class="op">=</span><span class="va">True</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p><span class="math display">\[
-\begin{aligned}
-\hat{y} &amp;= \sigma\big(W_3\,\mathrm{ReLU}(W_2\,\mathrm{ReLU}(W_1x+b_1)+b_2)+b_3\big) \\
-\mathcal{L}_{\mathrm{BCE}} &amp;= -\big[y\log\hat{y}+(1-y)\log(1-\hat{y})\big] \\
-\theta &amp;\leftarrow \theta - \eta\,\nabla_{\theta}\mathcal{L}
-\end{aligned}
-\]</span></p>
-<blockquote class="blockquote">
-<p>Cuadernos originales en <a href="https://colab.research.google.com/">Colab</a> (Archivo → Subir cuaderno; Colab no abre GitLab directamente): <a href="https://github.com/KingJorjai/ehu-aic/blob/main/CIC-UNSW-DatasetProjectIPhaseI/docs/MLP_sklearn_to_torch.ipynb">MLP_sklearn_to_torch.ipynb</a>, <a href="https://github.com/KingJorjai/ehu-aic/blob/main/CIC-UNSW-DatasetProjectIPhaseII/docs/sequential/LSTM_and_Transformer_EN.ipynb">LSTM_and_Transformer_EN.ipynb</a>, <a href="https://github.com/KingJorjai/ehu-aic/blob/main/CIC-UNSW-DatasetProjectIPhaseII/edu/mlp_cnn_phase2.ipynb">mlp_cnn_phase2.ipynb</a>, <a href="https://github.com/KingJorjai/ehu-aic/blob/main/CIC-UNSW-DatasetProjectIPhaseII/edu/gru_secuencias_phase2.ipynb">gru_secuencias_phase2.ipynb</a>.</p>
-</blockquote>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> MLPTorch(nn.Module):</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, n_features):</span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>        <span class="bu">super</span>().<span class="fu">__init__</span>()</span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.layer1, <span class="va">self</span>.layer2, <span class="va">self</span>.layer3 <span class="op">=</span> (nn.Linear(n_features, <span class="dv">16</span>),</span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>                                                  nn.Linear(<span class="dv">16</span>, <span class="dv">8</span>), nn.Linear(<span class="dv">8</span>, <span class="dv">1</span>))</span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> forward(<span class="va">self</span>, x):                      <span class="co"># mismo (16, 8) que sklearn</span></span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>        x <span class="op">=</span> torch.relu(<span class="va">self</span>.layer1(x))</span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>        x <span class="op">=</span> torch.relu(<span class="va">self</span>.layer2(x))</span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">self</span>.layer3(x)                  <span class="co"># logit: sin ReLU final</span></span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> MLPTorch(X_train_tensor.shape[<span class="dv">1</span>])</span>
-<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>loss_function <span class="op">=</span> nn.BCEWithLogitsLoss()</span>
-<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>optimizer <span class="op">=</span> optim.Adam(model.parameters(), lr<span class="op">=</span><span class="fl">0.001</span>)</span>
-<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> epoch <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">100</span>):</span>
-<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> batch_X, batch_y <span class="kw">in</span> train_loader:</span>
-<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>        optimizer.zero_grad()                  <span class="co"># 1. limpiar gradientes</span></span>
-<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>        loss <span class="op">=</span> loss_function(model(batch_X), batch_y)  <span class="co"># 2. forward + 3. pérdida</span></span>
-<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>        loss.backward()<span class="op">;</span> optimizer.step()      <span class="co"># 4. backward + 5. actualizar</span></span>
-<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a><span class="co"># salida pre-renderizada: total de parámetros 641 = 496 + 136 + 9;</span></span>
-<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a><span class="co"># accuracy sklearn 95.61 % | accuracy PyTorch escrito a mano 97.37 %</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>La evaluación es <code>model.eval()</code> + <code>torch.no_grad()</code> + <code>torch.sigmoid(logit)</code> + umbral 0.5; las diferencias de accuracy vienen de inicialización, optimizador y orden de batches, no de otra arquitectura. Escribirlo a mano da control: <code>nn.BCEWithLogitsLoss(pos_weight=torch.tensor([2.0]))</code> penaliza más los falsos negativos, y <code>nn.Dropout(p=0.3)</code> apaga aleatoriamente el 30 % de las neuronas (<code>MLPWithDropout</code>).</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> MLPWithDropout(nn.Module):</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, n_features):</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>        <span class="bu">super</span>().<span class="fu">__init__</span>()</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.layer1 <span class="op">=</span> nn.Linear(n_features, <span class="dv">16</span>)</span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.dropout <span class="op">=</span> nn.Dropout(p<span class="op">=</span><span class="fl">0.3</span>)</span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.layer2, <span class="va">self</span>.layer3 <span class="op">=</span> nn.Linear(<span class="dv">16</span>, <span class="dv">8</span>), nn.Linear(<span class="dv">8</span>, <span class="dv">1</span>)</span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> forward(<span class="va">self</span>, x):</span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">self</span>.layer3(torch.relu(<span class="va">self</span>.layer2(<span class="va">self</span>.dropout(torch.relu(<span class="va">self</span>.layer1(x))))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<section id="las-cinco-piezas-del-entrenamiento" class="level3">
+<h3 class="anchored" data-anchor-id="las-cinco-piezas-del-entrenamiento">Las cinco piezas del entrenamiento</h3>
+<p>Todo entrenamiento supervisado de una red se reduce a cinco pasos que se repiten por cada batch:</p>
+<ol type="1">
+<li><strong>Limpiar gradientes</strong> (<code>zero_grad</code>): si no, se acumulan entre batches.</li>
+<li><strong>Forward</strong>: pasar los datos por la red.</li>
+<li><strong>Pérdida</strong>: medir cuánto se ha equivocado.</li>
+<li><strong>Backward</strong>: calcular cómo cambió cada peso el error.</li>
+<li><strong>Actualizar</strong> (<code>step</code>): mover los pesos en la dirección que reduce el error.</li>
+</ol>
+<p>sklearn hace esto dentro de <code>.fit()</code>; escribirlo a mano te obliga a verlo, y por eso los errores típicos (olvidar <code>zero_grad</code>, usar ReLU en la última capa) se entienden mejor.</p>
 </section>
-<section id="cnn-localidad-padding-y-pooling" class="level3">
-<h3 class="anchored" data-anchor-id="cnn-localidad-padding-y-pooling">CNN: localidad, padding y pooling</h3>
-<p>Una CNN desliza filtros pequeños; en imágenes hay vecindad real (píxeles contiguos forman trazos). <code>Conv2d(c_in, c_out, k, padding=p)</code> conserva forma espacial; <code>MaxPool2d(2)</code> reduce cada dimensión a la mitad; <code>Flatten</code> prepara el vector para <code>Linear</code>.</p>
+<section id="por-qué-normalizar-y-por-qué-hacer-batches" class="level3">
+<h3 class="anchored" data-anchor-id="por-qué-normalizar-y-por-qué-hacer-batches">Por qué normalizar y por qué hacer batches</h3>
+<p>Si una feature está en 10–30 y otra en 0.05–0.2, la red puede dar más peso a la primera solo por su escala. <code>StandardScaler</code> pone todo en la misma escala. Y los batches (32 ejemplos a la vez) existen por dos motivos: la memoria no aguanta el dataset completo, y el ruido del gradiente de cada batch actúa como regularización.</p>
+</section>
+<section id="cnn-solo-donde-hay-localidad" class="level3">
+<h3 class="anchored" data-anchor-id="cnn-solo-donde-hay-localidad">CNN: solo donde hay localidad</h3>
+<p>Una CNN desliza filtros pequeños sobre la entrada. En una imagen eso tiene sentido porque los píxeles contiguos forman trazos. El padding conserva el tamaño; el pooling lo reduce a la mitad. En datos tabulares no hay vecindad entre columnas: reordenarlas cambia el resultado de la red sin cambiar el problema. Ahí una CNN no aporta nada y un MLP (o un árbol) es mejor.</p>
+<p>El tamaño de salida de una convolución se calcula como:</p>
 <p><span class="math display">\[
 L_{\text{out}} = \left\lfloor \frac{L + 2p - k}{s} \right\rfloor + 1
 \]</span></p>
-<p>Con <code>padding=1</code> y kernel 3 (stride 1) el tamaño se conserva (8×8 → 8×8); el pooling lo reduce. En <code>load_digits</code> (8×8, 10 clases): <code>Conv2d(1,16,3,padding=1)</code>, <code>MaxPool2d(2)</code>, <code>Conv2d(16,32,3,padding=1)</code>, <code>Flatten</code>, <code>Linear(32*4*4, 10)</code>, con <code>CrossEntropyLoss</code>. <code>Conv1d</code> desliza el filtro a lo largo de la longitud; <code>AdaptiveAvgPool1d(n)</code> colapsa cualquier longitud a <code>n</code> posiciones para que <code>Linear</code> tenga entrada fija.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> CNN(nn.Module):</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>):</span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>        <span class="bu">super</span>().<span class="fu">__init__</span>()</span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.net <span class="op">=</span> nn.Sequential(</span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>            nn.Conv2d(<span class="dv">1</span>, <span class="dv">16</span>, <span class="dv">3</span>, padding<span class="op">=</span><span class="dv">1</span>), nn.ReLU(), nn.MaxPool2d(<span class="dv">2</span>),</span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>            nn.Conv2d(<span class="dv">16</span>, <span class="dv">32</span>, <span class="dv">3</span>, padding<span class="op">=</span><span class="dv">1</span>), nn.ReLU(), nn.Flatten(),</span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>            nn.Linear(<span class="dv">32</span><span class="op">*</span><span class="dv">4</span><span class="op">*</span><span class="dv">4</span>, <span class="dv">10</span>))</span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> forward(<span class="va">self</span>, x): <span class="cf">return</span> <span class="va">self</span>.net(x)</span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>sec <span class="op">=</span> nn.Sequential(nn.Conv1d(<span class="dv">1</span>, <span class="dv">8</span>, <span class="dv">3</span>, padding<span class="op">=</span><span class="dv">1</span>),   <span class="co"># (batch, canales, longitud)</span></span>
-<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>                    nn.AdaptiveAvgPool1d(<span class="dv">1</span>), nn.Flatten())</span>
-<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a><span class="co"># salida pre-renderizada con x = torch.randn(2, 1, 8, 8):</span></span>
-<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a><span class="co"># Conv2d -&gt; [2,16,8,8] | pool -&gt; [2,16,4,4] | Conv2d -&gt; [2,32,4,4] | Flatten -&gt; [2,512]</span></span>
-<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a><span class="co"># Conv1d sobre (2,1,30) -&gt; [2,8,30] | AdaptiveAvgPool1d(1) -&gt; [2,8,1] | Flatten -&gt; [2,8]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Advertencia conceptual: en datos tabulares no hay vecindad entre columnas; reordenarlas cambia el resultado sin cambiar el problema. La CNN solo gana donde hay localidad auténtica.</p>
+<p>Con <code>padding=1</code> y kernel 3 (stride 1) el tamaño se conserva (8×8 → 8×8); el pooling lo reduce.</p>
 </section>
-<section id="estados-recurrentes-y-ventanas-deslizantes" class="level3">
-<h3 class="anchored" data-anchor-id="estados-recurrentes-y-ventanas-deslizantes">Estados recurrentes y ventanas deslizantes</h3>
-<p>Un MLP o una CNN no distinguen “antes” de “después”. La idea del LSTM es el <strong>hidden state</strong>, un vector que se actualiza paso a paso y actúa como memoria. Con <code>nn.LSTMCell(input_size=1, hidden_size=4)</code> se inicializan <code>h</code> y <code>c</code> a cero y se alimenta 1, 2, 3: el <code>h</code> tras el 3 depende también del 1 y el 2; <code>nn.LSTM</code> ejecuta internamente ese bucle. La serie sintética del cuaderno tiene 3 años de datos diarios (365×3), tendencia <code>0.02·día</code>, estacionalidad <code>10·sin(2π·día/365)</code> y ruido <code>N(0,1.5)</code>; se normaliza y se parte por tiempo (180 días de test más 30 de contexto), nunca con <code>train_test_split</code>.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> create_windows(serie, window_size):</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    X, y <span class="op">=</span> [], []</span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">len</span>(serie) <span class="op">-</span> window_size):</span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>        X.append(serie[i:i <span class="op">+</span> window_size])<span class="op">;</span> y.append(serie[i <span class="op">+</span> window_size])</span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.array(X), np.array(y)</span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="co"># X_train (885, 30) -&gt; tensor (885, 30, 1) con .unsqueeze(-1)</span></span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> LSTMModel(nn.Module):</span>
-<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, hidden_size<span class="op">=</span><span class="dv">32</span>):</span>
-<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>        <span class="bu">super</span>().<span class="fu">__init__</span>()</span>
-<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.lstm <span class="op">=</span> nn.LSTM(input_size<span class="op">=</span><span class="dv">1</span>, hidden_size<span class="op">=</span>hidden_size, batch_first<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.fc <span class="op">=</span> nn.Linear(hidden_size, <span class="dv">1</span>)</span>
-<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> forward(<span class="va">self</span>, x):</span>
-<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>        seq_out, (h_final, c_final) <span class="op">=</span> <span class="va">self</span>.lstm(x)   <span class="co"># (batch, 30, 32)</span></span>
-<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">self</span>.fc(seq_out[:, <span class="op">-</span><span class="dv">1</span>, :])            <span class="co"># solo el último paso</span></span>
-<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>optimizer <span class="op">=</span> optim.Adam(model.parameters(), lr<span class="op">=</span><span class="fl">0.01</span>)</span>
-<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> epoch <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">40</span>):</span>
-<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> xb, yb <span class="kw">in</span> train_loader:</span>
-<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>        optimizer.zero_grad()<span class="op">;</span> loss_fn(model(xb), yb).backward()<span class="op">;</span> optimizer.step()</span>
-<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a><span class="co"># salida pre-renderizada: sequence_output [4,30,32]; parámetros LSTM 4513</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Se conserva solo el último estado, que ha acumulado los 30 días. La predicción de <strong>un paso</strong> entrega días reales y parece muy buena; la <strong>multi-paso recursiva</strong> realimenta sus predicciones (<code>np.append(current_window, pred)</code>), acumula error y se aplana hacia la media: no es un bug. El baseline <code>WindowMLP</code> aplana la ventana (<code>Linear(30,32)</code> → ReLU → <code>Linear(32,1)</code>): MSE 0.0311 frente a 0.0330 del LSTM; con ventana fija empatan y la recurrencia se justifica con longitud variable.</p>
+<section id="memoria-recurrente-y-el-aplastamiento-del-multi-paso" class="level3">
+<h3 class="anchored" data-anchor-id="memoria-recurrente-y-el-aplastamiento-del-multi-paso">Memoria recurrente y el aplastamiento del multi-paso</h3>
+<p>Un MLP o una CNN no distinguen “antes” de “después”. El LSTM mantiene un <strong>hidden state</strong>, un vector que se actualiza paso a paso y actúa como memoria: el estado tras el tercer día depende también del primero y el segundo.</p>
+<p>En predicción de <strong>un paso</strong> el resultado parece muy bueno. En la <strong>multi-paso recursiva</strong> se realimentan las propias predicciones y la curva se aplana hacia la media. <strong>No es un bug</strong>: es la acumulación de error. Con una ventana fija, un MLP simple empata o supera al LSTM; la recurrencia se justifica cuando la longitud varía.</p>
 </section>
-<section id="transformers-attention-en-lugar-de-recurrencia" class="level3">
-<h3 class="anchored" data-anchor-id="transformers-attention-en-lugar-de-recurrencia">Transformers: attention en lugar de recurrencia</h3>
-<p>El LSTM va paso a paso: para que el día 1 influya en el 30, la información atraviesa 29 actualizaciones y se diluye; además no se paraleliza. El transformer permite que cada posición mire directamente a todas. Cada posición tiene tres papeles: <strong>Query</strong> (qué busca), <strong>Key</strong> (qué ofrece), <strong>Value</strong> (qué aporta).</p>
+<section id="attention-cada-posición-mira-a-todas" class="level3">
+<h3 class="anchored" data-anchor-id="attention-cada-posición-mira-a-todas">Attention: cada posición mira a todas</h3>
+<p>El LSTM va paso a paso: para que el primer día influya en el último, la información atraviesa 29 actualizaciones y se diluye, además de no paralelizarse. El transformer permite que cada posición mire directamente a todas las demás.</p>
+<p>Cada posición tiene tres papeles: <strong>Query</strong> (qué busca), <strong>Key</strong> (qué ofrece), <strong>Value</strong> (qué aporta). La salida es un promedio ponderado de los Values, con pesos que miden la afinidad Query–Key. Como un promedio no distingue el orden, se suma un <strong>positional encoding</strong> (senos y cosenos de frecuencias distintas) que da a cada posición una firma única.</p>
 <p><span class="math display">\[
-\begin{aligned}
-\mathrm{Attention}(Q,K,V) &amp;= \mathrm{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right)V \\
-\text{weights}_{ij} &amp;= \frac{\exp(Q_i\cdot K_j/\sqrt{d_k})}{\sum_j \exp(Q_i\cdot K_j/\sqrt{d_k})} \\
-\text{output}_i &amp;= \sum_j \text{weights}_{ij}\,V_j
-\end{aligned}
+\mathrm{Attention}(Q,K,V) = \mathrm{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right)V
 \]</span></p>
-<p>Un promedio ponderado no distingue el orden, así que se añade <strong>posicional encoding</strong> con senos y cosenos de frecuencias distintas (<code>frequency = exp(-log(10000)·i/d_model)</code>, pares con <code>sin</code>, impares con <code>cos</code>, guardado con <code>register_buffer</code>): cada columna es una firma distinta por posición.</p>
-<p><span class="math display">\[
-\begin{aligned}
-PE_{(p,2i)} &amp;= \sin\!\left(p / 10000^{2i/d_{\text{model}}}\right) \\
-PE_{(p,2i+1)} &amp;= \cos\!\left(p / 10000^{2i/d_{\text{model}}}\right)
-\end{aligned}
-\]</span></p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> TransformerModel(nn.Module):</span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, d_model<span class="op">=</span><span class="dv">32</span>, nhead<span class="op">=</span><span class="dv">4</span>, num_layers<span class="op">=</span><span class="dv">2</span>,</span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>                 dim_feedforward<span class="op">=</span><span class="dv">64</span>, dropout<span class="op">=</span><span class="fl">0.1</span>):</span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>        <span class="bu">super</span>().<span class="fu">__init__</span>()</span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.input_projection <span class="op">=</span> nn.Linear(<span class="dv">1</span>, d_model)</span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.positional_encoding <span class="op">=</span> PositionalEncoding(d_model)</span>
-<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>        layer <span class="op">=</span> nn.TransformerEncoderLayer(d_model<span class="op">=</span>d_model, nhead<span class="op">=</span>nhead,</span>
-<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>            dim_feedforward<span class="op">=</span>dim_feedforward, dropout<span class="op">=</span>dropout, batch_first<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.encoder <span class="op">=</span> nn.TransformerEncoder(layer, num_layers<span class="op">=</span>num_layers)</span>
-<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.fc <span class="op">=</span> nn.Linear(d_model, <span class="dv">1</span>)</span>
-<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> forward(<span class="va">self</span>, x):</span>
-<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>        x <span class="op">=</span> <span class="va">self</span>.positional_encoding(<span class="va">self</span>.input_projection(x))</span>
-<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">self</span>.fc(<span class="va">self</span>.encoder(x)[:, <span class="op">-</span><span class="dv">1</span>, :])   <span class="co"># última posición, como en el LSTM</span></span>
-<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a><span class="co"># salida pre-renderizada: LSTM 4513 parámetros | Transformer 17185</span></span>
-<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a><span class="co"># MSE: MLP 0.0311 | LSTM 0.0330 | Transformer 0.0326</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>No hace falta <em>causal mask</em>: los 30 días son pasados respecto al valor predicho; el masking evita copiar el futuro en generación de texto. Las attention weights se visualizan (fila inferior = posición predictiva), pero son sugestivas, no una explicación formal. En problemas pequeños el transformer no es mejor automáticamente: necesita más datos y ajuste de learning rate; su ventaja es paralelismo, acceso directo a posiciones lejanas y escalado.</p>
-<table class="caption-top table">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
-<thead>
-<tr class="header">
-<th>Modelo</th>
-<th>Cómo trata la secuencia</th>
-<th>Cuándo brilla</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>WindowMLP</code></td>
-<td>ignora el orden, ventana aplanada</td>
-<td>ventana corta y fija, pocos datos</td>
-</tr>
-<tr class="even">
-<td><code>LSTMModel</code></td>
-<td>paso a paso con memoria</td>
-<td>secuencias largas, dependencias lejanas</td>
-</tr>
-<tr class="odd">
-<td><code>TransformerModel</code></td>
-<td>todas las posiciones a la vez</td>
-<td>paralelismo, escala</td>
-</tr>
-</tbody>
-</table>
+<p>No hace falta <em>causal mask</em> aquí: los 30 días son todos pasados respecto al valor predicho. El masking solo importa al generar texto, donde no se puede mirar el futuro.</p>
 </section>
-<section id="gru-sobre-secuencias-de-10-flujos" class="level3">
-<h3 class="anchored" data-anchor-id="gru-sobre-secuencias-de-10-flujos">GRU sobre secuencias de 10 flujos</h3>
-<p>La adaptación didáctica usa ventanas de <code>N = 10</code> elementos consecutivos con salto <code>N//2 = 5</code>; la etiqueta de la ventana es el máximo de las etiquetas de sus elementos. <code>nn.GRU</code> y <code>nn.LSTM</code> compiten en la misma idea de memoria paso a paso; la GRU es más ligera.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> GRU(nn.Module):</span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, nf, h<span class="op">=</span><span class="dv">16</span>):</span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>        <span class="bu">super</span>().<span class="fu">__init__</span>()</span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.gru <span class="op">=</span> nn.GRU(nf, h, batch_first<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.fc <span class="op">=</span> nn.Linear(h, <span class="dv">2</span>)</span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> forward(<span class="va">self</span>, x):</span>
-<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>        o, _ <span class="op">=</span> <span class="va">self</span>.gru(x)<span class="op">;</span> <span class="cf">return</span> <span class="va">self</span>.fc(o[:, <span class="op">-</span><span class="dv">1</span>, :])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>Cifras que hay que saber
-</div>
-</div>
-<div class="callout-body-container callout-body">
+<section id="gru-la-misma-idea-más-ligera" class="level3">
+<h3 class="anchored" data-anchor-id="gru-la-misma-idea-más-ligera">GRU: la misma idea, más ligera</h3>
+<p>La GRU usa el mismo concepto de memoria paso a paso que el LSTM, pero con menos parámetros. En el cuaderno compiten las dos sobre ventanas de 10 flujos. La unidad de evaluación es la <strong>ventana</strong>, no el flujo individual: basta un elemento de la clase positiva para que la ventana cuente como positiva.</p>
+</section>
+<section id="cuándo-no-usar-redes-neuronales" class="level3">
+<h3 class="anchored" data-anchor-id="cuándo-no-usar-redes-neuronales">Cuándo no usar redes neuronales</h3>
+<ul>
+<li>Con pocos datos y relaciones simples, un modelo lineal o un árbol suelen ganar.</li>
+<li>Con datos tabulares sin localidad, una CNN no aporta.</li>
+<li>Con series cortas y ventana fija, un MLP empata al LSTM.</li>
+<li>El transformer no es mejor automáticamente en problemas pequeños: necesita más datos y más ajuste; su ventaja es paralelismo y acceso directo a posiciones lejanas.</li>
+</ul>
+</section>
+</section>
+<section id="cifras-que-hay-que-saber" class="level2">
+<h2 class="anchored" data-anchor-id="cifras-que-hay-que-saber">Cifras que hay que saber</h2>
 <ul>
 <li><code>load_breast_cancer</code>: <strong>569</strong> ejemplos, <strong>30</strong> features; 455 train / 114 test; MLP <code>(16, 8)</code>, <strong>641</strong> parámetros, <code>batch_size=32</code>, 100 epochs, <code>lr=0.001</code>, dropout <code>p=0.3</code>.</li>
 <li>Accuracy: sklearn <strong>95.61 %</strong>, PyTorch <strong>97.37 %</strong>.</li>
-<li>Serie sintética: 3 años = <strong>1095</strong> días; <code>0.02·d</code>, <code>10 sin(2π d/365)</code>, ruido <code>N(0,1.5)</code>; 180 días de test + 30 de contexto.</li>
-<li><code>window_size=30</code> → <code>X_train (885, 30)</code> → <code>(885, 30, 1)</code>; <code>hidden_size=32</code>, <code>lr=0.01</code>, 40 epochs; recursivo de <strong>60</strong> días.</li>
+<li>Serie sintética: 3 años = <strong>1095</strong> días; tendencia <code>0.02·d</code>, estacionalidad <code>10 sin(2π d/365)</code>, ruido <code>N(0,1.5)</code>; 180 días de test + 30 de contexto; <code>window_size=30</code>.</li>
 <li>LSTM <strong>4513</strong> parámetros; Transformer <strong>17185</strong> (<code>d_model=32</code>, <code>nhead=4</code>, 2 capas, <code>dim_feedforward=64</code>, <code>dropout=0.1</code>, <code>lr=0.005</code>).</li>
 <li>MSE: MLP <strong>0.0311</strong>, LSTM <strong>0.0330</strong>, Transformer <strong>0.0326</strong>; GRU sobre ventanas de <strong>10</strong> con salto <strong>5</strong>.</li>
 </ul>
-</div>
-</div>
-<div class="callout callout-style-default callout-warning callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Warning</span>Trampas de examen
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<ul>
-<li><strong><code>fit_transform</code> sobre todo el dataset</strong> filtra el test; el scaler se ajusta solo con train.</li>
-<li><strong>Olvidar <code>.view(-1, 1)</code> o <code>.unsqueeze(-1)</code></strong>: las formas no encajan con <code>BCEWithLogitsLoss</code> / <code>nn.LSTM</code>.</li>
-<li><strong><code>torch.relu</code> en la última capa</strong> sería un error: la salida es un logit; la sigmoidea se aplica al evaluar.</li>
-<li><strong>Olvidar <code>optimizer.zero_grad()</code></strong>: los gradientes se acumulan entre batches.</li>
-<li><strong><code>train_test_split</code> en series temporales</strong> deja ver el futuro; el corte debe ser cronológico.</li>
-<li><strong>Comparar un paso con recursivo</strong>: en el recursivo se realimentan predicciones y la curva plana no es un fallo.</li>
-<li><strong>Decir que el LSTM gana siempre</strong>: con ventana fija el MLP empata; la recurrencia ayuda con longitud variable.</li>
-<li><strong>Quitar <code>PositionalEncoding</code></strong>: attention es ciega al orden.</li>
-<li><strong>Puntuar la GRU por flujo</strong>: la unidad es la ventana de 10 y basta un elemento de la clase positiva; no es comparable fila a fila.</li>
-<li><strong>Esperar que una CNN mejore datos tabulares</strong>: si reordenar columnas cambia el resultado, no hay localidad.</li>
-</ul>
-</div>
-</div>
 </section>
+<section id="trampas-de-examen" class="level2">
+<h2 class="anchored" data-anchor-id="trampas-de-examen">Trampas de examen</h2>
+<ul>
+<li><code>fit_transform</code> sobre todo el dataset filtra el test; el scaler se ajusta solo con train.</li>
+<li>Olvidar <code>.view(-1, 1)</code> o <code>.unsqueeze(-1)</code>: las formas no encajan.</li>
+<li><code>torch.relu</code> en la última capa: la salida es un logit; la sigmoidea se aplica al evaluar.</li>
+<li>Olvidar <code>optimizer.zero_grad()</code>: los gradientes se acumulan entre batches.</li>
+<li><code>train_test_split</code> en series temporales deja ver el futuro; el corte debe ser cronológico.</li>
+<li>Comparar un paso con recursivo: en el recursivo se realimentan predicciones y la curva plana no es un fallo.</li>
+<li>Decir que el LSTM gana siempre: con ventana fija el MLP empata.</li>
+<li>Quitar <code>PositionalEncoding</code>: attention es ciega al orden.</li>
+<li>Puntuar la GRU por flujo: la unidad es la ventana de 10.</li>
+<li>Esperar que una CNN mejore datos tabulares: si reordenar columnas cambia el resultado, no hay localidad.</li>
+</ul>
 </section>
 <section id="ejercicios" class="level2">
 <h2 class="anchored" data-anchor-id="ejercicios">Ejercicios</h2>
-<section id="mlp-de-sklearn-sobre-datos-sintéticos" class="level3">
-<h3 class="anchored" data-anchor-id="mlp-de-sklearn-sobre-datos-sintéticos">MLP de sklearn sobre datos sintéticos</h3>
+<section id="mlp-sobre-datos-sintéticos" class="level3">
+<h3 class="anchored" data-anchor-id="mlp-sobre-datos-sintéticos">MLP sobre datos sintéticos</h3>
 <div>
 <div id="pyodide-1" class="exercise-cell">
 
@@ -845,8 +676,8 @@ eyJhdHRyIjp7ImVkaXQiOnRydWUsImV2YWwiOnRydWV9LCJjb2RlIjoiaW1wb3J0IG51bXB5IGFzIG5w
 </script>
 </div>
 </section>
-<section id="crear-ventanas-para-una-secuencia" class="level3">
-<h3 class="anchored" data-anchor-id="crear-ventanas-para-una-secuencia">Crear ventanas para una secuencia</h3>
+<section id="ventanas-para-una-secuencia" class="level3">
+<h3 class="anchored" data-anchor-id="ventanas-para-una-secuencia">Ventanas para una secuencia</h3>
 <div>
 <div id="pyodide-2" class="exercise-cell">
 
@@ -892,7 +723,8 @@ Tip
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> x <span class="op">@</span> W <span class="op">+</span> b</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Los huecos son <code>x @ W + b</code>:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> x <span class="op">@</span> W <span class="op">+</span> b</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Comprobación: 1×0.1 + 2×0.3 + 3×0.5 = 2.2; 1×0.2 + 2×0.4 + 3×0.6 + 0.1 = 2.9.</p>
 </div>
 </div>

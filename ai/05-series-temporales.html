@@ -563,12 +563,11 @@ window.Quarto = {
 <h2 class="anchored" data-anchor-id="objetivos">Objetivos</h2>
 <ul>
 <li>Definir una serie temporal y explicar por qué <strong>el orden es información</strong>.</li>
-<li>Leer y visualizar una serie mensual con <code>pandas</code>, y preparar el índice para <code>skforecast</code>.</li>
 <li>Detectar anomalías con media móvil, bandas de confianza y descomposición STL.</li>
 <li>Crear ventanas deslizantes para convertir la serie en pares <code>(X, y)</code>.</li>
-<li>Pronosticar con <code>LinearRegression</code>, <code>MLPRegressor</code>, <code>RandomForestRegressor</code>, <code>ForecasterRecursive</code>, <code>AutoETS</code> y <code>STL</code>.</li>
-<li>Medir el error con MAE y RMSE, y validar con ventanas expansivas sin barajar.</li>
+<li>Pronosticar con regresores, <code>skforecast</code>, backtesting y <code>AutoETS</code>, y validar sin barajar.</li>
 <li>Distinguir clasificación ordenada frente a barajada, y usar bandas móviles sobre conteos por minuto.</li>
+<li>Medir el error con MAE y RMSE, y entender por qué el scoreboard no es comparable.</li>
 </ul>
 </section>
 <section id="contenido" class="level2">
@@ -607,18 +606,15 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
-<p>La consecuencia operativa: cada vez que se divida o se entrene una serie, el corte debe respetar la cronología.</p>
+<p>La consecuencia operativa: cada vez que se divida o se entrene una serie, el corte debe respetar la cronología. <code>train_test_split</code> aleatorio deja ver el futuro para predecir el pasado y invalida cualquier métrica.</p>
 </section>
 <section id="leer-y-visualizar-los-datos" class="level3">
 <h3 class="anchored" data-anchor-id="leer-y-visualizar-los-datos">Leer y visualizar los datos</h3>
-<p>El fichero <code>h2o.csv</code> trae cuatro columnas: <code>fecha</code>, <code>y</code>, <code>exog_1</code>, <code>exog_2</code>.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>data <span class="op">=</span> pd.read_csv(<span class="st">'h2o.csv'</span>, sep<span class="op">=</span><span class="st">','</span>, index_col<span class="op">=</span>[<span class="st">'fecha'</span>], parse_dates<span class="op">=</span>[<span class="st">'fecha'</span>])</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>data <span class="op">=</span> data.asfreq(<span class="st">'MS'</span>)   <span class="co"># datos mensuales</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p><code>asfreq('MS')</code> fija una frecuencia mensual al índice. El material lo exige de forma explícita: <code>ForecasterRecursive</code> necesita que el índice tenga una frecuencia definida. Después se dibujan <code>exog_1</code>, <code>exog_2</code> e <code>y</code> en el mismo gráfico para ver si las variables exógenas acompañan a la serie objetivo.</p>
+<p>El fichero <code>h2o.csv</code> trae cuatro columnas: <code>fecha</code>, <code>y</code>, <code>exog_1</code>, <code>exog_2</code>. Se carga con <code>fecha</code> como índice y <code>asfreq('MS')</code> fija una frecuencia mensual. Ese paso no es cosmético: <code>ForecasterRecursive</code> exige que el índice tenga una frecuencia definida, porque la predicción recursiva necesita saber cuánto avanza cada paso. Después se dibujan las dos variables exógenas junto a <code>y</code> para ver si acompañan a la serie objetivo.</p>
 </section>
 <section id="suavizado-para-detección-de-anomalías" class="level3">
 <h3 class="anchored" data-anchor-id="suavizado-para-detección-de-anomalías">Suavizado para detección de anomalías</h3>
-<p>La idea es comparar cada observación con la media de las últimas <code>window</code> observaciones. El helper <code>mostrar_media_movil</code> de <code>auxiliary.py</code> calcula <code>series.rolling(window=window).mean()</code> y, si se piden intervalos, construye unas bandas a partir del error absoluto medio y de la desviación de los residuos:</p>
+<p>La idea es comparar cada observación con la media de las últimas <code>window</code> observaciones. El helper <code>mostrar_media_movil</code> de <code>auxiliary.py</code> calcula la media móvil y, si se piden intervalos, construye unas bandas a partir del error absoluto medio y de la desviación de los residuos:</p>
 <p><span class="math display">\[
 \text{rolling}_t(w) = \frac{1}{w}\sum_{i=0}^{w-1} y_{t-i}
 \]</span></p>
@@ -629,7 +625,7 @@ window.Quarto = {
 \text{banda}_{\pm} &amp;= \mathrm{rolling}_t(w) \pm \left(\mathrm{MAE}_{\text{bandas}} + 1.96\,\mathrm{dev}\right)
 \end{aligned}
 \]</span></p>
-<p>Un punto se marca como anomalía si cae fuera de esas bandas. El cuaderno prueba ventanas de 2, 6, 12 y 24 meses: con ventanas cortas la media sigue demasiado de cerca a la serie; con ventanas largas se pierden detalles. La versión “a mano” reconstruye la componente suave desplazando la media (<code>media[w_size//2:-w_size//2] = media[w_size:]</code>, con <code>bfill</code>/<code>ffill</code>) y vuelve a aplicar el mismo test sobre <code>data[["y"]] - media</code>.</p>
+<p>Un punto se marca como anomalía si cae fuera de esas bandas. El cuaderno prueba ventanas de 2, 6, 12 y 24 meses: con ventanas cortas la media sigue demasiado de cerca a la serie; con ventanas largas se pierden detalles. La versión “a mano” reconstruye la componente suave desplazando la media y vuelve a aplicar el mismo test sobre el residuo.</p>
 </section>
 <section id="descomposición-stl" class="level3">
 <h3 class="anchored" data-anchor-id="descomposición-stl">Descomposición STL</h3>
@@ -637,76 +633,59 @@ window.Quarto = {
 <p><span class="math display">\[
 y_t = T_t + S_t + R_t
 \]</span></p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>stl <span class="op">=</span> STL(data[<span class="st">"y"</span>], period<span class="op">=</span><span class="dv">12</span>, robust<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>stl_result <span class="op">=</span> stl.fit()          <span class="co"># .trend, .seasonal, .resid</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>threshold <span class="op">=</span> <span class="dv">2</span> <span class="op">*</span> stl_result.resid.std()</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>anomalias <span class="op">=</span> stl_result.resid[np.<span class="bu">abs</span>(stl_result.resid) <span class="op">&gt;</span> threshold]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>El panel inferior (<code>resid</code>) es exactamente la señal que se reconstruía restando la media móvil. El material subraya que ambos métodos coinciden en los mismos puntos raros: la media móvil hace transparentes los mecanismos; STL es la versión seria, porque modela la estacionalidad explícitamente y necesita menos ajuste manual.</p>
+<p>El panel inferior (<code>resid</code>) es exactamente la señal que se reconstruía restando la media móvil. El material subraya que ambos métodos coinciden en los mismos puntos raros: la media móvil hace transparentes los mecanismos; STL es la versión seria, porque modela la estacionalidad explícitamente y necesita menos ajuste manual. El cuaderno usa <code>STL(..., period=12, robust=True)</code> y marca como anomalías los residuos cuyo valor absoluto supera <code>2 * resid.std()</code>.</p>
 </section>
 <section id="forecasting-ventanas-modelos-y-validación" class="level3">
 <h3 class="anchored" data-anchor-id="forecasting-ventanas-modelos-y-validación">Forecasting: ventanas, modelos y validación</h3>
-<p>La función <code>cv(fold, model, window, exog_cols=None, variable="y")</code> construye cada fila como una ventana de <code>window</code> valores pasados más el valor objetivo:</p>
-<p><span class="math display">\[
-\text{fila}_i = \big[\,y_i,\,y_{i+1},\,\ldots,\,y_{i+w-1},\,y_{i+w}\,\big]
-\]</span></p>
-<p>Entrena con <code>new_data[:, :-1]</code> contra <code>new_data[:, -1]</code> y pronostica de forma recursiva: la predicción de un paso se concatena al final de la ventana (<code>np.append(pred_data[1:], pred)</code>) y se convierte en entrada del siguiente. Con <code>exog_cols=["exog_1", "exog_2"]</code> la ventana se acorta a 3 y las columnas exógenas se alinean en <code>i+1:i+window+1</code>.</p>
+<p>La idea central es convertir la serie en una tabla: cada fila es una ventana de <code>w</code> valores pasados más el valor objetivo. El modelo aprende a predecir el último a partir de los anteriores. La predicción de <strong>un paso</strong> se concatena al final de la ventana y se convierte en entrada del siguiente: eso es la predicción <strong>recursiva</strong>, y acumula error.</p>
 <table class="caption-top table">
 <colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
+<col style="width: 50%">
+<col style="width: 50%">
 </colgroup>
 <thead>
 <tr class="header">
 <th>Enfoque</th>
-<th>Código</th>
 <th>Idea</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td>Regresores sobre lags</td>
-<td><code>LinearRegression</code>, <code>RandomForestRegressor</code>, <code>MLPRegressor</code></td>
-<td>ventanas creadas a mano</td>
+<td>ventanas creadas a mano (<code>LinearRegression</code>, <code>RandomForestRegressor</code>, <code>MLPRegressor</code>)</td>
 </tr>
 <tr class="even">
 <td><code>skforecast</code></td>
-<td><code>ForecasterRecursive(estimator=..., lags=10)</code></td>
-<td><code>fit</code> / <code>predict(steps=...)</code> / <code>predict_interval</code></td>
+<td><code>ForecasterRecursive(estimator=..., lags=10)</code> con <code>fit</code> / <code>predict(steps=...)</code> / <code>predict_interval</code></td>
 </tr>
 <tr class="odd">
 <td>Backtesting</td>
-<td><code>backtesting_forecaster</code> + <code>TimeSeriesFold</code></td>
-<td>ventanas expansivas en una sola llamada</td>
+<td><code>backtesting_forecaster</code> + <code>TimeSeriesFold</code>: ventanas expansivas en una sola llamada</td>
 </tr>
 <tr class="even">
 <td><code>sktime</code></td>
-<td><code>AutoETS(auto=True, sp=12, n_jobs=-1)</code></td>
-<td>modelo estadístico, <code>fh = np.arange(1, cut+1)</code></td>
+<td><code>AutoETS(auto=True, sp=12)</code>: modelo estadístico, horizonte <code>fh</code></td>
 </tr>
 <tr class="odd">
 <td><code>statsmodels</code></td>
-<td><code>STL(..., period=12, robust=True)</code></td>
-<td>descomposición y residuos</td>
+<td><code>STL(..., period=12, robust=True)</code>: descomposición y residuos</td>
 </tr>
 </tbody>
 </table>
-<p>La validación usa <code>cvs = 4</code>: el índice se parte en <code>cvs+1 = 5</code> bloques y cada fold entrena con los bloques anteriores y prueba con el siguiente. Es una ventana expansiva: el conjunto de entrenamiento crece, el de test nunca se baraja y nunca se usa para ajustar.</p>
+<p>La validación usa folds expansivos: el índice se parte en bloques y cada fold entrena con los bloques anteriores y prueba con el siguiente. El conjunto de entrenamiento crece, el de test nunca se baraja y nunca se usa para ajustar. Con variables exógenas (<code>exog_1</code>, <code>exog_2</code>) la ventana se acorta a 3 y las columnas exógenas se alinean con el horizonte.</p>
 </section>
 <section id="métricas" class="level3">
 <h3 class="anchored" data-anchor-id="métricas">Métricas</h3>
 <p><span class="math display">\[
-\mathrm{MAE} = \frac{1}{n}\sum_{i=1}^{n}\left|y_i - \hat{y}_i\right|
-\]</span></p>
-<p><span class="math display">\[
+\mathrm{MAE} = \frac{1}{n}\sum_{i=1}^{n}\left|y_i - \hat{y}_i\right|,\qquad
 \mathrm{RMSE} = \sqrt{\frac{1}{n}\sum_{i=1}^{n}\left(y_i - \hat{y}_i\right)^2}
 \]</span></p>
-<p>El cuaderno guarda el MAE medio de cada enfoque en <code>model_results</code> y ordena el <code>Series</code> resultante al final. Aviso del propio material: los números vienen de tamaños de fold y ventanas distintos (los modelos con exógenas usan lags de 3, no de 10), así que sirven como guía aproximada, no como benchmark riguroso.</p>
+<p>El cuaderno guarda el MAE medio de cada enfoque en un <code>Series</code> y lo ordena al final. Aviso del propio material: los números vienen de tamaños de fold y ventanas distintos (los modelos con exógenas usan lags de 3, no de 10), así que sirven como guía aproximada, no como benchmark riguroso. RMSE penaliza mucho más los errores grandes que MAE.</p>
 </section>
 <section id="clasificación-ordenada-frente-a-barajada-bandas-móviles" class="level3">
 <h3 class="anchored" data-anchor-id="clasificación-ordenada-frente-a-barajada-bandas-móviles">Clasificación ordenada frente a barajada; bandas móviles</h3>
-<p>Cuando el objetivo es categórico, la traducción del <em>forecasting</em> es entrenar con flujos pasados y predecir los futuros, y comparar contra el mismo presupuesto barajado. El material propone 8 trozos (<code>cuts = np.linspace(0, n, 9, dtype=int)</code>) y 4 folds expansivos, con un <code>DecisionTreeClassifier(max_depth=10)</code> y macro-F1. El resultado honesto puede ser bajo porque una ventana de test de una sola clase hunde el macro-F1: es una propiedad del diseño, no un error de código.</p>
-<p>Para anomalías sobre conteos por minuto se usa la misma receta de bandas: <code>per_min = serie.resample("1min").size()</code>, media móvil de <code>w = 15</code> minutos y bandas <code>roll ± (mae + 1.96·dev)</code>. Los minutos fuera de banda se marcan y se comparan con las etiquetas disponibles.</p>
+<p>Cuando el objetivo es categórico, la traducción del <em>forecasting</em> es entrenar con flujos pasados y predecir los futuros, y comparar contra el mismo presupuesto barajado. El material propone 8 trozos y 4 folds expansivos, con un <code>DecisionTreeClassifier(max_depth=10)</code> y macro-F1. El resultado honesto puede ser bajo porque una ventana de test de una sola clase hunde el macro-F1: es una propiedad del diseño, no un error de código.</p>
+<p>Para anomalías sobre conteos por minuto se usa la misma receta de bandas: se re-muestrea a minutos, se calcula la media móvil de 15 minutos y se marcan los minutos fuera de banda. Los minutos marcados se comparan con las etiquetas disponibles.</p>
 <div class="callout callout-style-default callout-note callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -814,7 +793,7 @@ Tip
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>mae <span class="op">=</span> np.<span class="bu">abs</span>(real <span class="op">-</span> pred).mean()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>mae <span class="op">=</span> np.<span class="bu">abs</span>(real <span class="op">-</span> pred).mean()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Las diferencias son 0.5, 0.2, 0.4 y 1.0; la media es 2.1 / 4 = 0.525.</p>
 </div>
 </div>
